@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Spicci — Report · andamento</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>body{margin:24px;background:#dcdde3;display:flex;justify-content:center}</style>
+</head>
+<body>
+<!-- Mockup approvato: Report · andamento. Schermo 390x844 px (1 px = 1 dp). Colori e misure sono negli stili in linea; i nomi dei token sono in ../tokens.json. -->
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F9F9FF; color: #1A1B20; font-family: Roboto, system-ui, sans-serif">
+<div style="height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px">
+<div style="width: 48px; height: 48px"></div>
+<div style="flex-grow: 1; text-align: center; font-size: 22px; line-height: 28px; color: #1A1B20">Report</div>
+<div style="width: 48px; height: 48px"></div>
+</div>
+<div role="tablist" style="height: 48px; flex-shrink: 0; display: flex; border-bottom: 1px solid #C4C6D0">
+<button type="button" role="tab" aria-selected="false" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: 500; color: #44474F"><span>Categorie</span><span style="width: 64px; height: 3px; border-radius: 3px 3px 0 0; background: #F9F9FF"></span></button>
+<button type="button" role="tab" aria-selected="true" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: 500; color: #445E91"><span>Andamento</span><span style="width: 64px; height: 3px; border-radius: 3px 3px 0 0; background: #445E91"></span></button>
+<button type="button" role="tab" aria-selected="false" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; font-size: 14px; font-weight: 500; color: #44474F"><span>Mesi</span><span style="width: 64px; height: 3px; border-radius: 3px 3px 0 0; background: #F9F9FF"></span></button>
+</div>
+<div style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 0">
+<div style="height: 48px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between">
+<button type="button" aria-label="Mese precedente" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #44474F"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<div style="font-size: 16px; font-weight: 500; color: #1A1B20">Novembre 2026</div>
+<button type="button" aria-label="Mese successivo" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #44474F"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 32px; line-height: 40px; font-weight: 500; color: #1A1B20">987,40 €</div>
+<div style="font-size: 14px; color: #44474F">Speso al giorno 15 di 30</div>
+</div>
+<svg role="img" aria-label="Spesa cumulata di novembre: 987,40 euro al giorno 15, sopra il ritmo uniforme di 700 euro, sotto il budget di 1.400 euro" width="358" height="236" viewBox="0 0 358 236" style="font-family: Roboto, system-ui, sans-serif">
+<line x1="44" y1="208" x2="346" y2="208" stroke="#C4C6D0"></line>
+<line x1="44" y1="122.1" x2="346" y2="122.1" stroke="#C4C6D0" stroke-dasharray="2 4"></line>
+<line x1="44" y1="36.3" x2="346" y2="36.3" stroke="#44474F" stroke-width="1.5" stroke-dasharray="6 4"></line>
+<line x1="44" y1="208" x2="346" y2="36.3" stroke="#74777F" stroke-width="1.5"></line>
+<path d="M44.0 208.0 V128.3 H54.1 V128.3 H64.1 V128.3 H74.2 V123.2 H84.3 V120.0 H94.3 V118.2 H104.4 V115.0 H114.5 V113.5 H124.5 V112.8 H134.6 V105.2 H144.7 V102.9 H154.7 V99.9 H164.8 V98.8 H174.9 V89.8 H184.9 V86.9 H195.0" fill="none" stroke="#445E91" stroke-width="3" stroke-linejoin="round"></path>
+<circle cx="195.0" cy="86.9" r="6" fill="#445E91" stroke="#F9F9FF" stroke-width="2"></circle>
+<text x="38" y="212" text-anchor="end" font-size="11" font-weight="400" fill="#44474F">0</text><text x="38" y="126.13333333333333" text-anchor="end" font-size="11" font-weight="400" fill="#44474F">700</text><text x="38" y="40.26666666666665" text-anchor="end" font-size="11" font-weight="400" fill="#44474F">1.400</text>
+<text x="54.06666666666666" y="226" text-anchor="middle" font-size="11" font-weight="400" fill="#44474F">1</text><text x="144.66666666666666" y="226" text-anchor="middle" font-size="11" font-weight="400" fill="#44474F">10</text><text x="245.33333333333331" y="226" text-anchor="middle" font-size="11" font-weight="400" fill="#44474F">20</text><text x="346" y="226" text-anchor="middle" font-size="11" font-weight="400" fill="#44474F">30</text>
+<text x="346" y="30.26666666666665" text-anchor="end" font-size="11" font-weight="500" fill="#44474F">Budget</text>
+<text x="187" y="76.87893333333334" text-anchor="end" font-size="11" font-weight="700" fill="#1A1B20">987,40 €</text>
+</svg>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #44474F"><span style="width: 24px; height: 3px; border-radius: 2px; background: #445E91"></span><span>Spesa cumulata</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #44474F"><span style="width: 24px; height: 2px; background: #74777F"></span><span>Ritmo uniforme: 700,00 € a oggi</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #44474F"><span style="width: 24px; height: 0; border-top: 2px dashed #44474F"></span><span>Budget: 1.400,00 €</span></div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 20px; background: #E8E7EE; color: #1A1B20"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg><span>Per restare nel budget: 25,78 € al giorno per 16 giorni, oggi incluso.</span></div>
+</div>
+<nav aria-label="Navigazione principale" style="height: 80px; flex-shrink: 0; display: flex; background: #EDEDF4">
+<button type="button" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; flex: 1 1 0; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #44474F">
+<span style="width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"></path><path d="M5 10v10h14V10"></path></svg></span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 500">Home</span>
+</button>
+<button type="button" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; flex: 1 1 0; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #1A1B20">
+<span style="width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; background: #DBE2F9; color: #3F4759"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10"></path><path d="M12 20V4"></path><path d="M19 20v-7"></path></svg></span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 700">Report</span>
+</button>
+<button type="button" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; flex: 1 1 0; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #44474F">
+<span style="width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3"></path><path d="M12 19v3"></path><path d="M2 12h3"></path><path d="M19 12h3"></path><path d="M4.9 4.9l2.1 2.1"></path><path d="M17 17l2.1 2.1"></path><path d="M4.9 19.1L7 17"></path><path d="M17 7l2.1-2.1"></path></svg></span>
+<span style="font-size: 12px; line-height: 16px; font-weight: 500">Impostazioni</span>
+</button>
+</nav>
+
+</div>
+</body>
+</html>

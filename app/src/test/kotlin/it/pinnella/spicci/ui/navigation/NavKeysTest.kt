@@ -1,0 +1,24 @@
+package it.pinnella.spicci.ui.navigation
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class NavKeysTest {
+    @Test
+    fun homeTabLeavesOnlyHome() {
+        assertEquals(listOf(HomeKey), backStackForTab(TopLevelTab.Home))
+    }
+
+    @Test
+    fun otherTabsSitAboveHome() {
+        assertEquals(listOf(HomeKey, ReportKey), backStackForTab(TopLevelTab.Report))
+        assertEquals(listOf(HomeKey, SettingsKey), backStackForTab(TopLevelTab.Settings))
+    }
+
+    @Test
+    fun selectedTabIsTheTopMostTab() {
+        assertEquals(TopLevelTab.Home, selectedTab(listOf(HomeKey)))
+        assertEquals(TopLevelTab.Report, selectedTab(listOf(HomeKey, ReportKey)))
+        assertEquals(TopLevelTab.Home, selectedTab(emptyList()))
+    }
+}

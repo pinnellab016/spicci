@@ -4,7 +4,8 @@ Aggiornato il 17 novembre 2026, fine sessione M0.
 
 ## Dove siamo
 
-**Tappa M0 (Scheletro): completata, in attesa del collaudo dell'utente.** Non iniziare M1 prima del suo via.
+**Tappa M0 (Scheletro): completata e collaudata dall'utente il 17/11/2026 ("Tutto ok" su tutte le prove,
+comprese le due copie del keystore).** Prossima tappa: M1 (Inserimento). Si parte solo con il via dell'utente.
 
 L'APK release firmato (`versionCode 1`, `versionName 0.1.0`) è installato sul telefono virtuale
 `Medium_Phone_API_37.0`. L'app mostra tre schede vuote (Home, Report, Impostazioni) e segue il tema chiaro e scuro.
@@ -64,7 +65,7 @@ kotlinx.serialization-json 1.13.0, Reorderable 3.1.0, Turbine 1.2.1, Roborazzi 1
   `c8e1f8109dbdd5b5ff7c2859f5a0904e2cf3c8b42b0264d9e58e5b3e3f88ad59`.
   Ogni APK consegnato deve mostrare questa impronta.
 - Credenziali in `D:\gradle-home\gradle.properties` (righe `SPICCI_*`), scritte dall'utente. L'agente non legge quel file.
-- Le due copie di riserva del keystore spettano all'utente: da confermare nel collaudo.
+- Le due copie di riserva del keystore spettano all'utente: confermate nel collaudo M0.
 
 ## Cosa è stato fatto in M0
 

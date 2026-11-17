@@ -56,4 +56,31 @@ Leggere prima di lavorare:
 - Commit piccoli, messaggio all'imperativo, un argomento per commit.
 
 ## Comandi
-Da compilare in M0, dopo averli provati su questo PC.
+Provati in M0 su questo PC (Windows, PowerShell, dalla radice del repository).
+
+Ambiente: le variabili utente `ANDROID_HOME`, `JAVA_HOME` (Java di Android Studio) e
+`GRADLE_USER_HOME=D:\gradle-home` sono impostate. Una shell aperta prima di M0 non le vede:
+in quel caso ricaricarle con
+`foreach ($v in "ANDROID_HOME","JAVA_HOME","GRADLE_USER_HOME") { Set-Item "env:$v" ([Environment]::GetEnvironmentVariable($v,"User")) }`.
+
+```
+.\gradlew.bat testDebugUnitTest                  # test JVM (Robolectric incluso)
+.\gradlew.bat lintDebug                          # lint, HardcodedText come errore
+.\gradlew.bat assembleDebug                      # APK debug (it.pinnella.spicci.debug), solo per prove
+.\gradlew.bat assembleRelease                    # APK release firmato -> app\build\outputs\apk\release\app-release.apk
+.\gradlew.bat checkReleaseManifestPermissions    # fallisce se compare un permesso non ammesso
+.\gradlew.bat lintDebug testDebugUnitTest assembleDebug assembleRelease checkReleaseManifestPermissions   # come la CI
+```
+
+- Firma: le righe `SPICCI_*` stanno in `D:\gradle-home\gradle.properties` (fuori dal repository,
+  scritte dall'utente). Non leggere né stampare quel file. Senza quelle righe il release esce non firmato.
+- Verifica firma: `& "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" verify --print-certs app\build\outputs\apk\release\app-release.apk`
+  (impronta SHA-256 attesa in `docs/STATO.md`).
+- Telefono virtuale: `& "$env:ANDROID_HOME\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-load`
+  in background, poi attendere con
+  `adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'`.
+  `android emulator start` rinuncia dopo 300 s: con poca RAM libera l'avvio può superarli.
+- Installazione: `adb install -r app\build\outputs\apk\release\app-release.apk`.
+- Documentazione ufficiale: `android --no-metrics docs search "..."` e `android --no-metrics docs fetch kb://...`.
+- CI: `gh run list --limit 3`, `gh run watch <id> --exit-status`.
+- Non ancora provati (da provare quando servono): `recordRoborazziDebug`, `maestro test .maestro/`.

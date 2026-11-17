@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Spicci</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_report">Report</string>
+    <string name="nav_settings">Impostazioni</string>
+
+    <!-- Empty tabs (M0) -->
+    <string name="home_empty">Qui vedrai quanto ti resta del budget e le spese del mese.</string>
+    <string name="report_empty">Qui vedrai la ripartizione per categoria, l\'andamento e il confronto tra mesi.</string>
+    <string name="settings_empty">Qui imposterai budget, categorie, metodi di pagamento e backup.</string>
+</resources>

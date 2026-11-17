@@ -27,11 +27,24 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing data lives outside the repository, in the user's Gradle home
+    // gradle.properties. Without it (for example in CI) the release APK stays unsigned.
+    val storeFilePath = providers.gradleProperty("SPICCI_STORE_FILE").orNull
+    val releaseSigning = storeFilePath?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = providers.gradleProperty("SPICCI_STORE_PASSWORD").get()
+            keyAlias = providers.gradleProperty("SPICCI_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("SPICCI_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
         }
         release {
+            signingConfig = releaseSigning
             // R8 is switched on in M7, as planned.
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

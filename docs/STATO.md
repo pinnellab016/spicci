@@ -4,7 +4,8 @@ Aggiornato il 28 novembre 2026, fine sessione M1.
 
 ## Dove siamo
 
-**Tappa M1 (Inserimento): completata, in attesa del collaudo dell'utente.** Non iniziare M2 prima del suo via.
+**Tappa M1 (Inserimento): completata e collaudata dall'utente il 28/11/2026 ("Tutto ok").**
+Prossima tappa: M2 (Spesa completa). Si parte solo con il via dell'utente.
 M0 è stata collaudata il 17/11/2026 ("Tutto ok").
 
 **Fino a M4 l'app si usa solo con dati di prova** (il backup arriva in M4).

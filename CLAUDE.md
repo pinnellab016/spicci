@@ -83,4 +83,9 @@ in quel caso ricaricarle con
 - Installazione: `adb install -r app\build\outputs\apk\release\app-release.apk`.
 - Documentazione ufficiale: `android --no-metrics docs search "..."` e `android --no-metrics docs fetch kb://...`.
 - CI: `gh run list --limit 3`, `gh run watch <id> --exit-status`.
-- Non ancora provati (da provare quando servono): `recordRoborazziDebug`, `maestro test .maestro/`.
+- Maestro (provato in M1, con il telefono virtuale acceso e l'APK release installato): `maestro test .maestro/`.
+  Statistiche disattivate con la variabile utente `MAESTRO_CLI_NO_ANALYTICS=1`. Screenshot di errore e quelli
+  di `takeScreenshot` finiscono in `%USERPROFILE%\.maestro	ests\<data>\`.
+  Compose espone la selezione all'accessibilità come `checked`: nei flussi usare `checked: true`, non `selected`.
+- Tema del telefono virtuale: `adb shell cmd uimode night yes` / `no`.
+- Non ancora provato: `recordRoborazziDebug` (Roborazzi non è ancora tra le dipendenze).

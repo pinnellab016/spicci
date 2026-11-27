@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -126,7 +127,10 @@ class ExpenseEntryFlowTest {
         compose.onNodeWithTag(NewCategoryTags.CREATE).performClick()
 
         // Back in New expense: the draft is intact and the new category is selected.
-        waitForText("Alimentari")
+        // Wait for New category to be gone (its name field also shows "Alimentari").
+        compose.waitUntilDoesNotExist(hasTestTag(NewCategoryTags.NAME), 5_000)
+        waitForTag(NewExpenseTags.AMOUNT)
+        compose.waitUntilAtLeastOneExists(hasTestTag(NewExpenseTags.category(1)), 5_000)
         compose.onNodeWithTag(NewExpenseTags.AMOUNT)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("18,3 €"))))
         val categoryId = runBlocking { container.categoryRepository.observeActive().first().single().id }
@@ -194,5 +198,31 @@ class ExpenseEntryFlowTest {
         compose.onNodeWithTag("close").performClick()
         waitForTag(HomeTags.EMPTY)
         assertEquals(0, savedExpenses().size)
+
+        // Reopened: a fresh, empty draft.
+        compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
+        waitForTag(NewExpenseTags.AMOUNT)
+        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0 €")
+    }
+
+    @Test
+    fun newExpenseReopensEmptyAfterSaving() {
+        val id = runBlocking {
+            (container.categoryRepository.create("Casa", 0, "home") as CreateCategoryResult.Created).id
+        }
+        launchApp()
+        compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
+        waitForTag(NewExpenseTags.category(id))
+        typeAmount("7")
+        compose.onNodeWithTag(NewExpenseTags.category(id)).performClick()
+        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        waitForTag(HomeTags.LIST)
+
+        compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
+        waitForTag(NewExpenseTags.category(id))
+        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0 €")
+        compose.onNodeWithTag(NewExpenseTags.category(id)).assertIsNotSelected()
+        compose.onNodeWithText("Oggi").assertIsDisplayed()
+        assertEquals(1, savedExpenses().size)
     }
 }

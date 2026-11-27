@@ -137,7 +137,7 @@ fun NewExpenseContent(
                 modifier = Modifier.padding(horizontal = Spacing.s4),
                 verticalArrangement = Arrangement.spacedBy(Spacing.s2),
             ) {
-                ErrorText(state.errors)
+                ErrorText(state.errors, state.saveFailed)
                 AmountKeypad(onKey = onKey, modifier = Modifier.fillMaxWidth())
             }
             Button(
@@ -363,9 +363,10 @@ private fun Modifier.dashedCircleBorder(color: Color): Modifier = drawBehind {
 }
 
 @Composable
-private fun ErrorText(errors: Set<ExpenseError>) {
+private fun ErrorText(errors: Set<ExpenseError>, saveFailed: Boolean) {
     // One message at a time, in the order the user meets the fields.
     val message = when {
+        saveFailed -> R.string.new_expense_error_save_failed
         ExpenseError.AmountNotPositive in errors -> R.string.new_expense_error_amount
         ExpenseError.CategoryMissing in errors -> R.string.new_expense_error_category
         ExpenseError.DateInFuture in errors -> R.string.new_expense_error_future_date

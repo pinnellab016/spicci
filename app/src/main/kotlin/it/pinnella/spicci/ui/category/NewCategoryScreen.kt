@@ -111,11 +111,15 @@ fun NewCategoryContent(
                     onValueChange = onNameChange,
                     label = { Text(stringResource(R.string.new_category_name)) },
                     singleLine = true,
-                    isError = state.nameTaken,
-                    supportingText = if (state.nameTaken) {
-                        { Text(stringResource(R.string.new_category_name_taken)) }
-                    } else {
-                        null
+                    isError = state.nameTaken || state.createFailed,
+                    supportingText = when {
+                        state.nameTaken -> {
+                            { Text(stringResource(R.string.new_category_name_taken)) }
+                        }
+                        state.createFailed -> {
+                            { Text(stringResource(R.string.new_category_error_create_failed)) }
+                        }
+                        else -> null
                     },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,

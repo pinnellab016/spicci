@@ -11,6 +11,7 @@ import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.ui.components.CategoryIcon
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,8 @@ data class NewCategoryUiState(
     /** The name clashes with an active category: shown under the field until the name changes. */
     val nameTaken: Boolean = false,
     val saving: Boolean = false,
+    /** The database refused the category: the form stays, the user can retry. */
+    val createFailed: Boolean = false,
     /** Set once the category is stored: the screen closes and hands the id back. */
     val createdId: Long? = null,
 ) {
@@ -56,7 +59,7 @@ class NewCategoryViewModel(
 
     fun onNameChange(name: String) {
         savedState[KEY_NAME] = name
-        _uiState.update { it.copy(name = name, nameTaken = false) }
+        _uiState.update { it.copy(name = name, nameTaken = false, createFailed = false) }
     }
 
     fun selectColor(index: Int) {
@@ -73,11 +76,19 @@ class NewCategoryViewModel(
     fun create() {
         val state = _uiState.value
         if (!state.canCreate) return
-        _uiState.update { it.copy(saving = true) }
+        _uiState.update { it.copy(saving = true, createFailed = false) }
         viewModelScope.launch {
-            when (val result = categories.create(state.name, state.colorIndex, state.iconKey)) {
+            val result = try {
+                categories.create(state.name, state.colorIndex, state.iconKey)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            when (result) {
                 is CreateCategoryResult.Created -> _uiState.update { it.copy(saving = false, createdId = result.id) }
                 CreateCategoryResult.NameTaken -> _uiState.update { it.copy(saving = false, nameTaken = true) }
+                null -> _uiState.update { it.copy(saving = false, createFailed = true) }
             }
         }
     }

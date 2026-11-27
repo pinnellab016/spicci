@@ -18,6 +18,7 @@ import it.pinnella.spicci.domain.validation.ExpenseError
 import it.pinnella.spicci.domain.validation.validateExpenseDraft
 import java.time.Clock
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,8 @@ data class NewExpenseUiState(
     /** Shown only after a save attempt, and cleared field by field as the user fixes them. */
     val errors: Set<ExpenseError> = emptySet(),
     val saving: Boolean = false,
+    /** The database refused the expense: the draft stays, the user can retry. */
+    val saveFailed: Boolean = false,
     /** True once the expense is stored: the screen closes. */
     val saved: Boolean = false,
 )
@@ -41,6 +44,10 @@ data class NewExpenseUiState(
 /**
  * State of New expense. The draft lives in [SavedStateHandle], so it survives the trip to
  * New category (this entry stays on the back stack) and the process being killed.
+ *
+ * Date rule (F1): the date is today unless the user picked one. Only a picked date is stored;
+ * otherwise "today" is read again on resume and at save time, so a draft left open across
+ * midnight or a time zone change is saved with the real today.
  */
 class NewExpenseViewModel(
     private val expenses: ExpenseRepository,
@@ -52,7 +59,7 @@ class NewExpenseViewModel(
     private val _uiState = MutableStateFlow(
         NewExpenseUiState(
             amount = AmountInput(savedState.get<String>(KEY_AMOUNT).orEmpty()),
-            date = savedState.get<Long>(KEY_DATE)?.let(LocalDate::ofEpochDay) ?: today(),
+            date = chosenDate() ?: today(),
             today = today(),
             selectedCategoryId = savedState.get<Long>(KEY_CATEGORY),
         ),
@@ -89,15 +96,17 @@ class NewExpenseViewModel(
         _uiState.update { it.copy(date = date, today = today, errors = it.errors - ExpenseError.DateInFuture) }
     }
 
-    /** Refreshes "today" (the screen may stay open across midnight). */
+    /** Refreshes "today" (the screen may stay open across midnight) and, if not picked, the date. */
     fun refreshToday() {
-        _uiState.update { it.copy(today = today()) }
+        val today = today()
+        _uiState.update { it.copy(today = today, date = chosenDate() ?: today) }
     }
 
     fun save() {
+        if (_uiState.value.saving || _uiState.value.saved) return
+        refreshToday()
         val state = _uiState.value
-        if (state.saving || state.saved) return
-        val today = today()
+        val today = state.today
         val draft = ExpenseDraft(
             amountCents = state.amount.toCents(),
             date = state.date,
@@ -108,14 +117,22 @@ class NewExpenseViewModel(
             _uiState.update { it.copy(errors = errors, today = today) }
             return
         }
-        _uiState.update { it.copy(saving = true, errors = emptySet()) }
+        _uiState.update { it.copy(saving = true, saveFailed = false, errors = emptySet()) }
         viewModelScope.launch {
-            expenses.add(draft, today, createdAtMillis = clock.millis())
-            _uiState.update { it.copy(saving = false, saved = true) }
+            try {
+                expenses.add(draft, today, createdAtMillis = clock.millis())
+                _uiState.update { it.copy(saving = false, saved = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(saving = false, saveFailed = true) }
+            }
         }
     }
 
     private fun today(): LocalDate = LocalDate.now(clock)
+
+    private fun chosenDate(): LocalDate? = savedState.get<Long>(KEY_DATE)?.let(LocalDate::ofEpochDay)
 
     companion object {
         private const val KEY_AMOUNT = "amount"

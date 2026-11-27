@@ -14,9 +14,13 @@ class DomainPurityTest {
         val files = domainDir.walkTopDown().filter { it.extension == "kt" }.toList()
         assertTrue(files.isNotEmpty())
 
+        // "Now" must come from an injected Clock: no clock-less now() and no system clock.
+        val clockless = Regex(
+            "\\b(LocalDate|YearMonth|LocalDateTime|LocalTime|Instant|ZonedDateTime)\\.now\\(\\s*\\)|systemDefaultZone|systemUTC",
+        )
         val offending = files.flatMap { file ->
             file.readLines()
-                .filter { line -> line.startsWith("import android") || line.contains("LocalDate.now()") }
+                .filter { line -> line.startsWith("import android") || clockless.containsMatchIn(line) }
                 .map { "${file.name}: $it" }
         }
         assertTrue("Forbidden lines in domain:\n${offending.joinToString("\n")}", offending.isEmpty())

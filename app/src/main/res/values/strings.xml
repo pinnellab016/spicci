@@ -56,6 +56,7 @@
     <string name="new_expense_error_amount">Scrivi un importo maggiore di zero.</string>
     <string name="new_expense_error_category">Scegli una categoria.</string>
     <string name="new_expense_error_future_date">Scegli una data di oggi o passata.</string>
+    <string name="new_expense_error_save_failed">Non sono riuscito a salvare la spesa. Tocca Salva per riprovare.</string>
     <string name="keypad_comma">Virgola</string>
     <string name="keypad_backspace">Cancella cifra</string>
     <string name="date_picker_confirm">OK</string>
@@ -68,6 +69,7 @@
     <string name="new_category_icon">Icona</string>
     <string name="new_category_create">Crea categoria</string>
     <string name="new_category_name_taken">Hai già una categoria con questo nome. Scegline un altro.</string>
+    <string name="new_category_error_create_failed">Non sono riuscito a creare la categoria. Tocca Crea categoria per riprovare.</string>
     <!-- Category colours, in the order of tokens.json (index 0..9) -->
     <string-array name="category_color_names">
         <item>Colore lampone</item>

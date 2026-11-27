@@ -16,11 +16,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Set up JDK 17
+      # Gradle runs on 21 because Robolectric needs Java 21 to simulate Android 37 (bytecode stays 17).
+      - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Gradle (wrapper check and cache)
         uses: gradle/actions/setup-gradle@v6

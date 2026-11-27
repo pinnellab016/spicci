@@ -49,7 +49,7 @@ Riconfermate il 17/11/2026 su Google Maven, Maven Central e note di rilascio di 
 | kotlinx.serialization | 1.13.0 (solo `core`, per le chiavi di Navigation 3) |
 | JUnit / Robolectric / androidx.test core / coroutines-test | 4.13.2 / 4.18 / 1.7.0 / 1.11.0 |
 | SDK | minSdk 34, compileSdk 37, targetSdk 37, Build Tools 36.0.0 |
-| JDK | Java di Android Studio (JBR 25.0.4) in locale; Temurin 17 in CI; bytecode 17 |
+| JDK | Java di Android Studio (JBR 25.0.4) in locale; Temurin 21 in CI (da M1: Robolectric con SDK 37 richiede Java 21); bytecode 17 |
 | Azioni GitHub | checkout v7, setup-java v6, gradle/actions/setup-gradle v6, upload-artifact v7 |
 
 Rilevate ma non ancora usate (da aggiungere quando servono, versioni del 17/11/2026): DataStore 1.3.0,
@@ -159,6 +159,7 @@ e frecce del mese). Differenze volute:
 | --- | --- |
 | M1: avviso di Room, chiave esterna composta della spesa senza indice | Indice `(subcategoryId, categoryId)` al posto di `(subcategoryId)`: copre la chiave e serve anche le ricerche per sottocategoria |
 | M1: test Compose, Espresso 3.5 (portato da `ui-test-junit4`) chiama `InputManager.getInstance()`, assente nell'API 37 | Test Compose con `@Config(sdk = [35])`, il ripiego previsto dal piano. Gli altri test restano sull'SDK predefinito |
+| M1: CI rossa, "Android SDK 37 requires Java 21 (have Java 17)" nei test Robolectric | CI portata a Temurin 21; in locale Gradle usa già Java 25. Bytecode sempre 17 |
 | M1: Robolectric simula uno schermo di 320×470 dp: tastierino e Salva fuori schermo | Test Compose con `qualifiers = "w390dp-h844dp-port"`, le misure dei mockup |
 | M1: Maestro, primo flusso fallito per la finestra "System UI isn't responding" subito dopo l'accensione | Problema del telefono virtuale, non dell'app: rilanciato, verde |
 | M1: Maestro non vede `selected` sulle categorie | Compose espone la selezione come `checked`: il flusso usa `checked: true` |

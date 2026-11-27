@@ -21,4 +21,12 @@ class NavKeysTest {
         assertEquals(TopLevelTab.Report, selectedTab(listOf(HomeKey, ReportKey)))
         assertEquals(TopLevelTab.Home, selectedTab(emptyList()))
     }
+
+    @Test
+    fun bottomBarOnlyUnderTabs() {
+        assertEquals(true, showsBottomBar(listOf(HomeKey)))
+        assertEquals(true, showsBottomBar(listOf(HomeKey, SettingsKey)))
+        assertEquals(false, showsBottomBar(listOf(HomeKey, NewExpenseKey)))
+        assertEquals(false, showsBottomBar(listOf(HomeKey, NewExpenseKey, NewCategoryKey)))
+    }
 }

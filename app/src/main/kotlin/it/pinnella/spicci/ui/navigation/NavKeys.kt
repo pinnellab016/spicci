@@ -15,6 +15,14 @@ data object ReportKey : NavKey
 @Serializable
 data object SettingsKey : NavKey
 
+/** Full-screen: New expense. Hides the bottom bar. */
+@Serializable
+data object NewExpenseKey : NavKey
+
+/** Full-screen: New category, opened from New expense. Hides the bottom bar. */
+@Serializable
+data object NewCategoryKey : NavKey
+
 /** The three tabs of the bottom bar, in display order. */
 enum class TopLevelTab(
     val key: NavKey,
@@ -37,3 +45,7 @@ fun backStackForTab(tab: TopLevelTab): List<NavKey> =
 fun selectedTab(backStack: List<NavKey>): TopLevelTab =
     backStack.asReversed().firstNotNullOfOrNull { key -> TopLevelTab.entries.find { it.key == key } }
         ?: TopLevelTab.Home
+
+/** The bottom bar shows only when a tab is on top; full-screen destinations hide it. */
+fun showsBottomBar(backStack: List<NavKey>): Boolean =
+    backStack.lastOrNull().let { top -> TopLevelTab.entries.any { it.key == top } }

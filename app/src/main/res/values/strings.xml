@@ -7,8 +7,105 @@
     <string name="nav_report">Report</string>
     <string name="nav_settings">Impostazioni</string>
 
-    <!-- Empty tabs (M0) -->
-    <string name="home_empty">Qui vedrai quanto ti resta del budget e le spese del mese.</string>
+    <!-- Tabs still empty (filled in later milestones) -->
     <string name="report_empty">Qui vedrai la ripartizione per categoria, l\'andamento e il confronto tra mesi.</string>
     <string name="settings_empty">Qui imposterai budget, categorie, metodi di pagamento e backup.</string>
+
+    <!-- Default payment methods, written into the database only when it is created -->
+    <string name="payment_method_cash">Contanti</string>
+    <string name="payment_method_card">Carta</string>
+    <string name="payment_method_transfer">Bonifico</string>
+
+    <!-- Shared -->
+    <string name="action_close">Chiudi</string>
+
+    <!-- Home -->
+    <string name="home_add_expense">Aggiungi spesa</string>
+    <!-- %1$s: month with its preposition, from the array month_with_preposition ("a novembre") -->
+    <string name="home_empty_title">Ancora nessuna spesa %1$s</string>
+    <string name="home_empty_body">Tocca + per aggiungere la prima. Le categorie le crei mentre inserisci.</string>
+    <!-- %1$s: short date such as "dom 15 nov" -->
+    <string name="home_day_today">Oggi · %1$s</string>
+    <string name="home_day_yesterday">Ieri · %1$s</string>
+    <string-array name="month_with_preposition">
+        <item>a gennaio</item>
+        <item>a febbraio</item>
+        <item>a marzo</item>
+        <item>ad aprile</item>
+        <item>a maggio</item>
+        <item>a giugno</item>
+        <item>a luglio</item>
+        <item>ad agosto</item>
+        <item>a settembre</item>
+        <item>a ottobre</item>
+        <item>a novembre</item>
+        <item>a dicembre</item>
+    </string-array>
+
+    <!-- New expense -->
+    <string name="new_expense_title">Nuova spesa</string>
+    <!-- %1$s: amount as shown, such as "18,30 €" -->
+    <string name="new_expense_amount_description">Importo %1$s</string>
+    <string name="new_expense_category">Categoria</string>
+    <string name="new_expense_new_category">Nuova</string>
+    <string name="new_expense_save">Salva</string>
+    <string name="new_expense_date_today">Oggi</string>
+    <string name="new_expense_date_yesterday">Ieri</string>
+    <!-- %1$s: the date shown on the chip -->
+    <string name="new_expense_date_description">Data: %1$s. Tocca per cambiarla</string>
+    <string name="new_expense_error_amount">Scrivi un importo maggiore di zero.</string>
+    <string name="new_expense_error_category">Scegli una categoria.</string>
+    <string name="new_expense_error_future_date">Scegli una data di oggi o passata.</string>
+    <string name="keypad_comma">Virgola</string>
+    <string name="keypad_backspace">Cancella cifra</string>
+    <string name="date_picker_confirm">OK</string>
+    <string name="date_picker_cancel">Annulla</string>
+
+    <!-- New category -->
+    <string name="new_category_title">Nuova categoria</string>
+    <string name="new_category_name">Nome</string>
+    <string name="new_category_color">Colore</string>
+    <string name="new_category_icon">Icona</string>
+    <string name="new_category_create">Crea categoria</string>
+    <string name="new_category_name_taken">Hai già una categoria con questo nome. Scegline un altro.</string>
+    <!-- Category colours, in the order of tokens.json (index 0..9) -->
+    <string-array name="category_color_names">
+        <item>Colore lampone</item>
+        <item>Colore mattone</item>
+        <item>Colore ambra</item>
+        <item>Colore oliva</item>
+        <item>Colore verde</item>
+        <item>Colore petrolio</item>
+        <item>Colore azzurro</item>
+        <item>Colore blu</item>
+        <item>Colore indaco</item>
+        <item>Colore prugna</item>
+    </string-array>
+
+    <!-- Category icons, read aloud by screen readers -->
+    <string name="icon_cart">Carrello</string>
+    <string name="icon_restaurant">Ristorante</string>
+    <string name="icon_coffee">Caffè</string>
+    <string name="icon_home">Casa</string>
+    <string name="icon_bolt">Fulmine</string>
+    <string name="icon_car">Auto</string>
+    <string name="icon_fuel">Carburante</string>
+    <string name="icon_bus">Autobus</string>
+    <string name="icon_flight">Aereo</string>
+    <string name="icon_heart">Cuore</string>
+    <string name="icon_medication">Medicinali</string>
+    <string name="icon_fitness">Palestra</string>
+    <string name="icon_star">Stella</string>
+    <string name="icon_movie">Film</string>
+    <string name="icon_book">Libro</string>
+    <string name="icon_school">Scuola</string>
+    <string name="icon_child">Bambini</string>
+    <string name="icon_pets">Animali</string>
+    <string name="icon_clothes">Abbigliamento</string>
+    <string name="icon_bag">Borsa</string>
+    <string name="icon_gift">Regalo</string>
+    <string name="icon_phone">Telefono</string>
+    <string name="icon_tag">Etichetta</string>
+    <string name="icon_card">Carta di credito</string>
+    <string name="icon_wallet">Portafoglio</string>
 </resources>

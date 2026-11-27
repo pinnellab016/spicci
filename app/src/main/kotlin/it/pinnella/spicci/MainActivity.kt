@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SpicciTheme {
-                AppScaffold()
+                AppScaffold((application as SpicciApp).container)
             }
         }
     }

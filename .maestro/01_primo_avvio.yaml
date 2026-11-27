@@ -1,0 +1,46 @@
+# Criterio 3: al primo avvio, senza categorie, si crea una categoria e si salva la prima spesa
+# senza tornare alla Home. La bozza (importo) sopravvive alla creazione della categoria.
+appId: it.pinnella.spicci
+name: 01 Primo avvio
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Ancora nessuna spesa .*"
+- tapOn:
+    id: "add_expense"
+- assertVisible: "Nuova spesa"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_8"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_3"
+- assertVisible:
+    id: "amount"
+    text: "18,3 €"
+- tapOn:
+    id: "new_category"
+- assertVisible: "Nuova categoria"
+- tapOn:
+    id: "category_name"
+- inputText: "Alimentari"
+- tapOn:
+    id: "create_category"
+# Di nuovo in Nuova spesa: importo intatto, categoria nuova selezionata.
+- assertVisible: "Nuova spesa"
+- assertVisible:
+    id: "amount"
+    text: "18,3 €"
+# Compose espone la selezione all'accessibilità come "checked".
+- assertVisible:
+    id: "category_1"
+    checked: true
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_list"
+- assertVisible: "Alimentari"
+- assertVisible: "18,30 €"
+- assertVisible: "Oggi · .*"

@@ -1,0 +1,36 @@
+# Criteri 1 e 2: con una categoria già creata, dopo l'importo bastano due tocchi (categoria, Salva).
+appId: it.pinnella.spicci
+name: 02 Spesa rapida
+---
+- launchApp:
+    clearState: true
+# Preparazione: una categoria, senza salvare spese.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Svago"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "close"
+- assertVisible: "Ancora nessuna spesa .*"
+# La spesa rapida.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_2"
+- tapOn: "Svago"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_list"
+- assertVisible: "Svago"
+- assertVisible: "5,20 €"
+- assertVisible: "Oggi · .*"

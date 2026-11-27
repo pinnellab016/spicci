@@ -1,6 +1,6 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 27 novembre 2026, fine sessione M1.
+Aggiornato il 28 novembre 2026, fine sessione M1.
 
 ## Dove siamo
 
@@ -24,7 +24,7 @@ Verifiche di uscita M1 (`docs/sessioni/M1.md` e piano, sezione 7):
 | Primo avvio senza uscire dall'inserimento (criterio 3) | Verde: `ExpenseEntryFlowTest.firstLaunchCreatesACategoryWithoutLeavingTheEntry` |
 | Maestro `01_primo_avvio`, `02_spesa_rapida` sull'APK release | Verdi |
 | Lint e controllo dei permessi | Verdi in locale (lint: solo avvisi su versioni più recenti delle librerie) |
-| CI | CI_PLACEHOLDER |
+| CI | Verde: GitHub Actions run 46079531026 (commit con JDK 21; il run precedente era rosso per Java 17, vedi Problemi) |
 | `versionCode 2`, `versionName 0.2.0` | Sì |
 | Schermate confrontate con i mockup, chiaro e scuro | Sì, con screenshot dal telefono virtuale (vedi "Confronto con i mockup") |
 

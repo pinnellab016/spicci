@@ -64,6 +64,7 @@ import it.pinnella.spicci.domain.validation.ExpenseError
 import it.pinnella.spicci.ui.components.AmountKeypad
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.SpicciTopBar
+import it.pinnella.spicci.ui.components.WithItalianLocale
 import it.pinnella.spicci.ui.components.formatShortDate
 import it.pinnella.spicci.ui.components.pickerMillisToDate
 import it.pinnella.spicci.ui.components.toPickerMillis
@@ -158,7 +159,7 @@ fun NewExpenseContent(
         }
     }
 
-    if (showDatePicker) {
+    if (showDatePicker) WithItalianLocale {
         ExpenseDatePicker(
             date = state.date,
             today = state.today,
@@ -415,6 +416,7 @@ private fun ExpenseDatePicker(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.date_picker_cancel)) }
         },
     ) {
-        DatePicker(state = pickerState)
+        // The dialog window has its own configuration: Italian again inside it.
+        WithItalianLocale { DatePicker(state = pickerState) }
     }
 }

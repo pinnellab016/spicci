@@ -37,6 +37,8 @@ internal val LightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE2E2E9),
     outline = Color(0xFF74777F),
     outlineVariant = Color(0xFFC4C6D0),
+    inverseSurface = Color(0xFF2F3036),
+    inverseOnSurface = Color(0xFFF0F0F7),
 )
 
 internal val DarkColors = darkColorScheme(
@@ -70,12 +72,16 @@ internal val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF33353A),
     outline = Color(0xFF8E9099),
     outlineVariant = Color(0xFF44474F),
+    inverseSurface = Color(0xFFE2E2E9),
+    inverseOnSurface = Color(0xFF2F3036),
 )
 
-/** App colours that Material 3 has no role for: the "+" accent and the ten category colours. */
+/** App colours that Material 3 has no role for: the "+" accent, the snackbar action and the ten category colours. */
 data class SpicciColors(
     val accent: Color,
     val onAccent: Color,
+    /** Turquoise action ("Annulla") on inverseSurface: readable on the snackbar of each theme. */
+    val inverseAccent: Color,
     /** Index 0..9, in this order: lampone, mattone, ambra, oliva, verde, petrolio, azzurro, blu, indaco, prugna. */
     val categories: List<Color>,
     val onCategory: Color,
@@ -84,6 +90,7 @@ data class SpicciColors(
 internal val LightSpicciColors = SpicciColors(
     accent = Color(0xFF73EEDD),
     onAccent = Color(0xFF00332D),
+    inverseAccent = Color(0xFF69E5D5),
     categories = listOf(
         Color(0xFF9A4059),
         Color(0xFF9B4429),
@@ -102,6 +109,7 @@ internal val LightSpicciColors = SpicciColors(
 internal val DarkSpicciColors = SpicciColors(
     accent = Color(0xFF69E5D5),
     onAccent = Color(0xFF002E29),
+    inverseAccent = Color(0xFF00655C),
     categories = listOf(
         Color(0xFFFBB3C2),
         Color(0xFFFFB49F),

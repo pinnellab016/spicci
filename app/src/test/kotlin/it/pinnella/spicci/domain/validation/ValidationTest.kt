@@ -59,4 +59,50 @@ class ValidationTest {
         assertFalse(isNameAvailable("ÌTALIA", listOf("ìtalia")))
         assertEquals("città", normalizeName("  CITTÀ "))
     }
+
+    @Test
+    fun subcategoryMustBelongToTheChosenCategory() {
+        val draft = ExpenseDraft(100, today, categoryId = 1, subcategoryId = 10)
+        assertEquals(emptySet<ExpenseError>(), validateExpenseDraft(draft, today, subcategoryOwnerId = 1))
+        assertEquals(
+            setOf(ExpenseError.SubcategoryNotInCategory),
+            validateExpenseDraft(draft, today, subcategoryOwnerId = 2),
+        )
+        // Unknown subcategory.
+        assertEquals(
+            setOf(ExpenseError.SubcategoryNotInCategory),
+            validateExpenseDraft(draft, today, subcategoryOwnerId = null),
+        )
+        // Subcategory without a category.
+        assertEquals(
+            setOf(ExpenseError.CategoryMissing, ExpenseError.SubcategoryNotInCategory),
+            validateExpenseDraft(draft.copy(categoryId = null), today, subcategoryOwnerId = 1),
+        )
+    }
+
+    @Test
+    fun noSubcategoryNeedsNoOwner() {
+        assertEquals(
+            emptySet<ExpenseError>(),
+            validateExpenseDraft(ExpenseDraft(100, today, 1, paymentMethodId = 3, note = "pizza"), today),
+        )
+    }
+
+    @Test
+    fun noteIsOneTrimmedLineOrNothing() {
+        assertEquals(null, normalizeNote(null))
+        assertEquals(null, normalizeNote(""))
+        assertEquals(null, normalizeNote("   "))
+        assertEquals(null, normalizeNote("\n\r\n"))
+        assertEquals("pizza", normalizeNote("  pizza "))
+        assertEquals("pizza con amici", normalizeNote("pizza\ncon amici"))
+        assertEquals("a b", normalizeNote("a\r\n\r\nb"))
+    }
+
+    @Test
+    fun namesInOneListMustBeDistinct() {
+        assertTrue(areNamesDistinct(emptyList()))
+        assertTrue(areNamesDistinct(listOf("Mercato", "Supermercato")))
+        assertFalse(areNamesDistinct(listOf("Mercato", " mercato ")))
+    }
 }

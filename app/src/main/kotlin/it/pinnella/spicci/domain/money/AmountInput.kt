@@ -68,5 +68,14 @@ data class AmountInput(val text: String = "") {
         private val WELL_FORMED = Regex("""^$|^(0|[1-9][0-9]{0,5})(,[0-9]{0,2})?$""")
 
         fun isWellFormed(text: String): Boolean = WELL_FORMED.matches(text)
+
+        /**
+         * The keypad text of a stored amount, always with two decimals: 1830 -> "18,30", 500 -> "5,00".
+         * Null when the amount cannot be typed on the keypad (not positive, or over [MAX_CENTS]).
+         */
+        fun fromCents(cents: Long): AmountInput? {
+            if (cents <= 0 || cents > MAX_CENTS) return null
+            return AmountInput("${cents / 100},${(cents % 100).toString().padStart(2, '0')}")
+        }
     }
 }

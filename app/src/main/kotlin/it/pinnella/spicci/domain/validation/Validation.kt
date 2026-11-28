@@ -3,11 +3,15 @@ package it.pinnella.spicci.domain.validation
 import java.time.LocalDate
 import java.util.Locale
 
-/** What the New expense screen has collected so far (M1: amount, date, category). */
+/** What the expense editor has collected so far. Optional fields are null when not given. */
 data class ExpenseDraft(
     val amountCents: Long?,
     val date: LocalDate,
     val categoryId: Long?,
+    val subcategoryId: Long? = null,
+    val paymentMethodId: Long? = null,
+    /** Already normalised with [normalizeNote]: never blank. */
+    val note: String? = null,
 )
 
 enum class ExpenseError {
@@ -16,14 +20,35 @@ enum class ExpenseError {
     CategoryMissing,
     /** Dates after today cannot be saved (docs/SPEC.md, rule 10). */
     DateInFuture,
+    /** The subcategory belongs to another category (docs/SPEC.md, "Modello dati"). */
+    SubcategoryNotInCategory,
 }
 
-/** Empty set when the draft can be saved. */
-fun validateExpenseDraft(draft: ExpenseDraft, today: LocalDate): Set<ExpenseError> = buildSet {
+/**
+ * Empty set when the draft can be saved. [subcategoryOwnerId] is the category the chosen
+ * subcategory belongs to (null when no subcategory is chosen or it does not exist).
+ */
+fun validateExpenseDraft(
+    draft: ExpenseDraft,
+    today: LocalDate,
+    subcategoryOwnerId: Long? = null,
+): Set<ExpenseError> = buildSet {
     if (draft.amountCents == null || draft.amountCents <= 0) add(ExpenseError.AmountNotPositive)
     if (draft.categoryId == null) add(ExpenseError.CategoryMissing)
     if (draft.date.isAfter(today)) add(ExpenseError.DateInFuture)
+    if (draft.subcategoryId != null && (subcategoryOwnerId == null || subcategoryOwnerId != draft.categoryId)) {
+        add(ExpenseError.SubcategoryNotInCategory)
+    }
 }
+
+/**
+ * The note as stored: one line (line breaks become spaces), outer spaces removed, and null
+ * when nothing is left.
+ */
+fun normalizeNote(text: String?): String? =
+    text?.replace(LINE_BREAKS, " ")?.trim()?.takeIf { it.isNotEmpty() }
+
+private val LINE_BREAKS = Regex("[\r\n\u2028\u2029]+")
 
 /**
  * True when [name] does not clash with any of [activeNames]. The comparison ignores case and
@@ -33,6 +58,9 @@ fun isNameAvailable(name: String, activeNames: List<String>): Boolean {
     val wanted = normalizeName(name)
     return activeNames.none { normalizeName(it) == wanted }
 }
+
+/** True when no two names clash with each other under the [isNameAvailable] rule. */
+fun areNamesDistinct(names: List<String>): Boolean = names.map(::normalizeName).toSet().size == names.size
 
 /** Trimmed and lower case with Italian rules: the form used to compare names. */
 fun normalizeName(name: String): String = name.trim().lowercase(ITALIAN)

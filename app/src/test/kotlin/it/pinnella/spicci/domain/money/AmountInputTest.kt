@@ -107,4 +107,21 @@ class AmountInputTest {
     fun malformedTextIsRejected() {
         AmountInput("12,345")
     }
+
+    @Test
+    fun storedAmountBecomesKeypadTextWithTwoDecimals() {
+        assertEquals("18,30", AmountInput.fromCents(1830)?.text)
+        assertEquals("5,00", AmountInput.fromCents(500)?.text)
+        assertEquals("0,05", AmountInput.fromCents(5)?.text)
+        assertEquals("999999,99", AmountInput.fromCents(AmountInput.MAX_CENTS)?.text)
+        assertEquals(1830L, AmountInput.fromCents(1830)?.toCents())
+        assertEquals(AmountInput.MAX_CENTS, AmountInput.fromCents(AmountInput.MAX_CENTS)?.toCents())
+    }
+
+    @Test
+    fun amountsTheKeypadCannotTypeHaveNoText() {
+        assertEquals(null, AmountInput.fromCents(0))
+        assertEquals(null, AmountInput.fromCents(-100))
+        assertEquals(null, AmountInput.fromCents(AmountInput.MAX_CENTS + 1))
+    }
 }

@@ -25,3 +25,19 @@ data class Expense(
     /** Creation moment in milliseconds UTC; only orders expenses within the same day. */
     val createdAt: Long,
 )
+
+data class Subcategory(
+    val id: Long,
+    /** The only category it belongs to. */
+    val categoryId: Long,
+    val name: String,
+    val position: Int,
+    val archived: Boolean,
+)
+
+data class PaymentMethod(
+    val id: Long,
+    val name: String,
+    val position: Int,
+    val archived: Boolean,
+)

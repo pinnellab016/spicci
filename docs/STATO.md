@@ -30,7 +30,7 @@ Verifiche di uscita M2 (`docs/sessioni/M2.md`):
 | Test Compose UI: Modifica, Elimina e Annulla, Duplica | Verdi: `ExpenseEditFlowTest` (9 test, compresi Annulla dopo una nuova spesa e scadenza dei 10 secondi) |
 | Maestro `01`, `02`, `03_modifica_elimina_annulla`, `04_duplica` sull'APK release | Verdi (04 rilanciato da solo dopo un arresto del telefono virtuale, vedi Problemi) |
 | Lint e controllo dei permessi | Verdi in locale (lint: solo l'avviso su Gradle 9.9.3 e quello già noto sui cambi di lingua) |
-| CI | Verde: GitHub Actions run 46141311491; vedi in fondo l'ultimo run dopo la revisione |
+| CI | Verde: GitHub Actions run 46141311491 (fine lavori) e 46146196513 (dopo le correzioni della revisione) |
 | `versionCode 3`, `versionName 0.3.0` | Sì |
 | Schermate confrontate con i mockup, chiaro e scuro | Sì, snackbar in scuro compreso (vedi "Confronto con i mockup (M2)") |
 

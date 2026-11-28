@@ -1,6 +1,7 @@
 package it.pinnella.spicci.ui
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
 import it.pinnella.spicci.data.repo.CategoryRepository
@@ -23,6 +24,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -72,14 +74,19 @@ class ExpenseEditorViewModelTest {
         }
     }
 
+    private val created = mutableListOf<ExpenseEditorViewModel>()
+
     @After
     fun tearDown() {
+        // Stop the ViewModels' database readers before closing the database, so nothing leaks into later tests.
+        created.forEach { it.viewModelScope.cancel() }
         db.close()
         Dispatchers.resetMain()
     }
 
     private fun editor(mode: EditorMode, savedState: SavedStateHandle = SavedStateHandle()) =
         ExpenseEditorViewModel(mode, expenses, categories, methods, recentlyDeleted, clock, savedState)
+            .also { created += it }
 
     private fun ExpenseEditorViewModel.waitFor(condition: (ExpenseEditorUiState) -> Boolean): ExpenseEditorUiState {
         val deadline = System.currentTimeMillis() + 5_000
@@ -182,10 +189,10 @@ class ExpenseEditorViewModelTest {
         vm.onSubcategoryNameChange("Mercato")
         vm.confirmSubcategory()
         val state = vm.waitFor { it.subcategoryDialog == null && it.selectedSubcategoryId != null }
-        val created = runBlocking { categories.observeAllSubcategories().first().single() }
-        assertEquals(food, created.categoryId)
-        assertEquals(created.id, state.selectedSubcategoryId)
-        assertEquals(listOf(created.id), vm.waitFor { it.subcategories.isNotEmpty() }.subcategories.map { it.id })
+        val createdSub = runBlocking { categories.observeAllSubcategories().first().single() }
+        assertEquals(food, createdSub.categoryId)
+        assertEquals(createdSub.id, state.selectedSubcategoryId)
+        assertEquals(listOf(createdSub.id), vm.waitFor { it.subcategories.isNotEmpty() }.subcategories.map { it.id })
     }
 
     @Test
@@ -304,6 +311,70 @@ class ExpenseEditorViewModelTest {
         assertEquals(99L, saved.createdAt)
         assertEquals(1005L, saved.amountCents)
         assertEquals(fun_, saved.categoryId)
+    }
+
+    @Test
+    fun inEditTheFirstDigitStartsANewAmount() {
+        val id = stored(1830)
+        val vm = editor(EditorMode.Edit(id))
+        vm.waitFor { !it.loading }
+        assertEquals("18,30", vm.uiState.value.amount.text)
+        vm.type("25")
+        // "25", not "18,3025": no need to delete the old amount first.
+        assertEquals("25", vm.uiState.value.amount.text)
+        vm.save()
+        vm.waitFor { it.done }
+        assertEquals(2500L, month().single().amountCents)
+    }
+
+    @Test
+    fun inEditACommaFirstStartsFromZero() {
+        val id = stored(1830)
+        val vm = editor(EditorMode.Edit(id))
+        vm.waitFor { !it.loading }
+        vm.type(",5")
+        assertEquals("0,5", vm.uiState.value.amount.text)
+    }
+
+    @Test
+    fun inEditTheBackspaceCorrectsTheShownAmount() {
+        val id = stored(1830)
+        val vm = editor(EditorMode.Edit(id))
+        vm.waitFor { !it.loading }
+        vm.onKey(KeypadKey.Backspace)
+        assertEquals("18,3", vm.uiState.value.amount.text)
+        // After the first key the keypad works as usual.
+        vm.type("5")
+        assertEquals("18,35", vm.uiState.value.amount.text)
+    }
+
+    @Test
+    fun inDuplicateTheFirstDigitAlsoStartsANewAmount() {
+        val original = stored(4500)
+        val vm = editor(EditorMode.Duplicate(original))
+        vm.waitFor { !it.loading }
+        vm.type("47")
+        assertEquals("47", vm.uiState.value.amount.text)
+    }
+
+    @Test
+    fun newExpenseKeepsTyping() {
+        val vm = editor(EditorMode.New)
+        vm.type("18")
+        vm.type("3")
+        assertEquals("183", vm.uiState.value.amount.text)
+    }
+
+    @Test
+    fun replaceOnFirstKeySurvivesTheProcess() {
+        val id = stored(1830)
+        val saved = SavedStateHandle()
+        editor(EditorMode.Edit(id), saved).waitFor { !it.loading }
+        // The process dies before any key: the restored screen still replaces on the first digit.
+        val again = editor(EditorMode.Edit(id), saved)
+        again.waitFor { !it.loading }
+        again.type("9")
+        assertEquals("9", again.uiState.value.amount.text)
     }
 
     @Test

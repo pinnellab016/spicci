@@ -122,6 +122,8 @@ class ExpenseEditorViewModel(
     /** What the user has entered, plus the progress flags. Draft fields are mirrored in [savedState]. */
     private data class Form(
         val amount: AmountInput = AmountInput(),
+        /** True from the Edit/Duplicate prefill until the first key: see [onKey]. */
+        val replaceAmountOnType: Boolean = false,
         val chosenDate: LocalDate? = null,
         val categoryId: Long? = null,
         val subcategoryId: Long? = null,
@@ -179,10 +181,20 @@ class ExpenseEditorViewModel(
         if (mode != EditorMode.New && savedState.get<Boolean>(KEY_PREFILLED) != true) prefill()
     }
 
+    /**
+     * After Edit or Duplicate has filled in the amount, the first digit or comma starts a new amount
+     * (typing "5" on "18,30" gives "5"); the backspace instead corrects the amount shown. Either way,
+     * from the second key on the keypad works as usual.
+     */
     fun onKey(key: KeypadKey) = input { f ->
-        val amount = f.amount.press(key)
+        val start = if (f.replaceAmountOnType && key != KeypadKey.Backspace) AmountInput() else f.amount
+        val amount = start.press(key)
         val positive = (amount.toCents() ?: 0) > 0
-        f.copy(amount = amount, errors = if (positive) f.errors - ExpenseError.AmountNotPositive else f.errors)
+        f.copy(
+            amount = amount,
+            replaceAmountOnType = false,
+            errors = if (positive) f.errors - ExpenseError.AmountNotPositive else f.errors,
+        )
     }
 
     /** Choosing another category clears the subcategory, which belongs to the old one. */
@@ -374,6 +386,7 @@ class ExpenseEditorViewModel(
                     amount = AmountInput.fromCents(source.amountCents) ?: AmountInput(),
                     note = source.note.orEmpty(),
                     noteRevision = form.value.noteRevision + 1,
+                    replaceAmountOnType = true,
                 )
             }
         }
@@ -435,6 +448,7 @@ class ExpenseEditorViewModel(
     private inline fun edit(transform: (Form) -> Form) {
         val f = form.updateAndGet(transform)
         savedState[KEY_AMOUNT] = f.amount.text
+        savedState[KEY_REPLACE_AMOUNT] = f.replaceAmountOnType
         savedState[KEY_DATE] = f.chosenDate?.toEpochDay()
         savedState[KEY_CATEGORY] = f.categoryId
         savedState[KEY_SUBCATEGORY] = f.subcategoryId
@@ -455,6 +469,7 @@ class ExpenseEditorViewModel(
 
     private fun restoreForm(): Form = Form(
         amount = AmountInput(savedState.get<String>(KEY_AMOUNT).orEmpty()),
+        replaceAmountOnType = savedState.get<Boolean>(KEY_REPLACE_AMOUNT) ?: false,
         chosenDate = savedState.get<Long>(KEY_DATE)?.let(LocalDate::ofEpochDay),
         categoryId = savedState.get<Long>(KEY_CATEGORY),
         subcategoryId = savedState.get<Long>(KEY_SUBCATEGORY),
@@ -469,6 +484,7 @@ class ExpenseEditorViewModel(
 
     companion object {
         private const val KEY_AMOUNT = "amount"
+        private const val KEY_REPLACE_AMOUNT = "replaceAmountOnType"
         private const val KEY_DATE = "dateEpochDay"
         private const val KEY_CATEGORY = "categoryId"
         private const val KEY_SUBCATEGORY = "subcategoryId"

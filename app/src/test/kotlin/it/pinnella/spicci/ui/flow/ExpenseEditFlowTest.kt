@@ -227,6 +227,23 @@ class ExpenseEditFlowTest {
     }
 
     @Test
+    fun editTypingANewAmountReplacesTheOldOne() {
+        val id = stored(1830)
+        launchApp()
+        waitForTag(HomeTags.expense(id))
+        compose.onNodeWithTag(HomeTags.expense(id)).performClick()
+        waitForTag(ExpenseEditorTags.DELETE)
+        compose.onNodeWithTag(ExpenseEditorTags.AMOUNT).assertTextEquals("18,30${NO_BREAK_SPACE}€")
+
+        typeAmount("20")
+        compose.onNodeWithTag(ExpenseEditorTags.AMOUNT).assertTextEquals("20${NO_BREAK_SPACE}€")
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
+
+        waitForTag(HomeTags.LIST)
+        assertEquals(2000L, month().single().amountCents)
+    }
+
+    @Test
     fun deleteThenUndoPutsTheExpenseBack() {
         val id = stored(1830, createdAt = 77)
         val before = runBlocking { container.expenseRepository.get(id) }

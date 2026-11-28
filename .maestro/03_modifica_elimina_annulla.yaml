@@ -50,15 +50,20 @@ name: 03 Modifica, elimina, annulla
 - assertVisible:
     id: "category_1"
     checked: true
+# Il primo tasto scrive un importo nuovo: non serve cancellare quello vecchio.
+# ("." nelle espressioni sta per lo spazio non separabile prima di €.)
 - tapOn:
-    id: "key_backspace"
+    id: "key_2"
 - tapOn:
-    id: "key_5"
+    id: "key_0"
+- assertVisible:
+    id: "amount"
+    text: "20.€"
 - tapOn:
     id: "save_expense"
 - assertVisible:
     id: "expense_list"
-- assertVisible: "18,35 €"
+- assertVisible: "20,00.€"
 - assertNotVisible: "18,30 €"
 # Elimina: subito, poi Annulla.
 - tapOn:
@@ -74,5 +79,5 @@ name: 03 Modifica, elimina, annulla
 - assertVisible:
     id: "expense_list"
 - assertVisible: "Supermercato · Carta"
-- assertVisible: "18,35 €"
+- assertVisible: "20,00.€"
 - assertNotVisible: "Spesa eliminata"

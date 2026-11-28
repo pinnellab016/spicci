@@ -28,8 +28,8 @@ android {
         applicationId = "it.pinnella.spicci"
         minSdk = 34
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
     }
 
     // Release signing data lives outside the repository, in the user's Gradle home

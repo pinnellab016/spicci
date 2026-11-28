@@ -1,10 +1,11 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 28 novembre 2026, fine sessione M2.
+Aggiornato il 28 novembre 2026, fine sessione M2 (collaudata).
 
 ## Dove siamo
 
-**Tappa M2 (Spesa completa): in collaudo.** Non iniziare M3 senza il via dell'utente.
+**Tappa M2 (Spesa completa): completata e collaudata dall'utente il 28/11/2026 ("Tutto ok"), sulla versione 0.3.1.**
+Prossima tappa: M3 (Budget e Home). Si parte solo con il via dell'utente.
 M1 è stata collaudata il 28/11/2026 ("Tutto ok"), M0 il 17/11/2026 ("Tutto ok").
 
 **Fino a M4 l'app si usa solo con dati di prova** (il backup arriva in M4).
@@ -331,14 +332,17 @@ e frecce del mese). Differenze volute:
 - In Maestro `hideKeyboard` preme Indietro: se la tastiera è già chiusa, chiude la schermata. Per chiudere la tastiera
   dopo la nota, toccare l'importo (`id: amount`).
 - Nei flussi Maestro le selezioni si verificano con `checked: true`; i flussi partono con `clearState: true`.
-- Con il telefono virtuale acceso, compilare può lasciare poca memoria: in M2 l'emulatore si è chiuso una volta.
-- Istantanea del telefono virtuale `m1_dati` (stato di fine M1, 68 MB): ancora presente, ma caricarla ha bloccato il
-  telefono (vedi Problemi). Da cancellare dopo il collaudo M2 con `adb emu avd snapshot delete m1_dati`.
+- Con il telefono virtuale acceso, compilare può lasciare poca memoria: in M2 l'emulatore si è chiuso due volte
+  (una durante un flusso, una da solo dopo la consegna). Riaccenderlo a freddo con `-no-snapshot-load` funziona.
+- L'istantanea temporanea `m1_dati` è stata cancellata dopo il collaudo M2.
 - Per provare un aggiornamento senza perdere i dati e far girare anche Maestro (che li azzera): prima l'aggiornamento e
   il controllo, poi Maestro; oppure Maestro prima, sull'APK nuovo, e l'aggiornamento finale da una copia dei dati.
   Non affidarsi alle istantanee del telefono virtuale.
 
 ## Domande aperte all'utente
+
+Le due domande su F9 e Annulla sono rimaste senza risposta nel collaudo M2 ("Tutto ok"): il comportamento attuale resta
+finché l'utente non dice altro. Riproporle all'inizio di M3.
 
 - **F9, "uso più recente"**: ora vince la spesa inserita più di recente, anche se con una data vecchia. Va bene, o deve
   contare la data della spesa?

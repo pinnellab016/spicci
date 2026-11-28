@@ -46,10 +46,8 @@ import org.robolectric.annotation.Config
 /** Acceptance criteria 2 and 3 on the real screens, real ViewModels and an in-memory Room database. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-// Espresso 3.5 (brought in by ui-test-junit4) calls InputManager.getInstance(), gone in API 37:
-// Compose UI tests run on API 35, the fallback foreseen in docs/PIANO-TECNICO.md.
 // Screen size of the mockups (390 x 844 dp).
-@Config(sdk = [35], qualifiers = "w390dp-h844dp-port")
+@Config(qualifiers = "w390dp-h844dp-port")
 class ExpenseEntryFlowTest {
     @get:Rule
     val compose = createComposeRule()

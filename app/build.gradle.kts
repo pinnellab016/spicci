@@ -17,7 +17,12 @@ room3 {
 
 android {
     namespace = "it.pinnella.spicci"
-    compileSdk = 37
+    // Compose BOM 2026.11.01 needs Android 37.1 APIs at compile time. targetSdk stays 37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "it.pinnella.spicci"

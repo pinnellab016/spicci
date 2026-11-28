@@ -1,6 +1,8 @@
 package it.pinnella.spicci.ui
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
 import it.pinnella.spicci.data.repo.CategoryRepository
@@ -19,6 +21,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -56,15 +59,21 @@ class ViewModelClockTest {
         categoryId = runBlocking { (categories.create("Casa", 0, "home") as CreateCategoryResult.Created).id }
     }
 
+    private val created = mutableListOf<ViewModel>()
+
     @After
     fun tearDown() {
+        // Stop the ViewModels' database readers before closing the database, so nothing leaks into later tests.
+        created.forEach { it.viewModelScope.cancel() }
         db.close()
         Dispatchers.resetMain()
     }
 
+    private fun <T : ViewModel> T.tracked(): T = also { created += it }
+
     private fun newExpense(clock: Clock) = ExpenseEditorViewModel(
         EditorMode.New, expenses, categories, PaymentMethodRepository(db), RecentlyDeleted(), clock, SavedStateHandle(),
-    )
+    ).tracked()
 
     private fun waitUntil(condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 5_000
@@ -147,13 +156,13 @@ class ViewModelClockTest {
         }
         val instant = Instant.parse("2026-10-31T23:30:00Z")
 
-        val inRome = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, rome))
+        val inRome = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, rome)).tracked()
         val inRomeState = runBlocking { inRome.uiState.first { it.loaded } }
         assertEquals(YearMonth.of(2026, 11), inRomeState.month)
         assertEquals(listOf(LocalDate.of(2026, 11, 1)), inRomeState.days.map { it.date })
         assertEquals(listOf(100L), inRomeState.days.map { it.totalCents })
 
-        val inLosAngeles = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, ZoneId.of("America/Los_Angeles")))
+        val inLosAngeles = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, ZoneId.of("America/Los_Angeles"))).tracked()
         val inLosAngelesState = runBlocking { inLosAngeles.uiState.first { it.loaded } }
         assertEquals(YearMonth.of(2026, 10), inLosAngelesState.month)
         assertEquals(listOf(LocalDate.of(2026, 10, 31)), inLosAngelesState.days.map { it.date })

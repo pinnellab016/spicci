@@ -6,35 +6,45 @@ import org.junit.Test
 class EuroTest {
     @Test
     fun formatsCentsWithCommaAndSymbolAfter() {
-        assertEquals("0,00 €", formatEuro(0))
-        assertEquals("0,05 €", formatEuro(5))
-        assertEquals("0,50 €", formatEuro(50))
-        assertEquals("1,00 €", formatEuro(100))
-        assertEquals("18,30 €", formatEuro(1830))
-        assertEquals("999,99 €", formatEuro(99_999))
+        assertEquals("0,00\u00A0€", formatEuro(0))
+        assertEquals("0,05\u00A0€", formatEuro(5))
+        assertEquals("0,50\u00A0€", formatEuro(50))
+        assertEquals("1,00\u00A0€", formatEuro(100))
+        assertEquals("18,30\u00A0€", formatEuro(1830))
+        assertEquals("999,99\u00A0€", formatEuro(99_999))
     }
 
     @Test
     fun groupsThousandsWithDots() {
-        assertEquals("1.000,00 €", formatEuro(100_000))
-        assertEquals("1.234,56 €", formatEuro(123_456))
-        assertEquals("12.345,67 €", formatEuro(1_234_567))
-        assertEquals("123.456,78 €", formatEuro(12_345_678))
-        assertEquals("1.000.000,00 €", formatEuro(100_000_000))
+        assertEquals("1.000,00\u00A0€", formatEuro(100_000))
+        assertEquals("1.234,56\u00A0€", formatEuro(123_456))
+        assertEquals("12.345,67\u00A0€", formatEuro(1_234_567))
+        assertEquals("123.456,78\u00A0€", formatEuro(12_345_678))
+        assertEquals("1.000.000,00\u00A0€", formatEuro(100_000_000))
     }
 
     @Test
-    fun negativeAmountsKeepTheMinusInFront() {
-        assertEquals("-0,05 €", formatEuro(-5))
-        assertEquals("-1,00 €", formatEuro(-100))
-        assertEquals("-412,60 €", formatEuro(-41_260))
-        assertEquals("-1.234,56 €", formatEuro(-123_456))
+    fun negativeAmountsStartWithTheMinusSign() {
+        assertEquals("\u22120,05\u00A0€", formatEuro(-5))
+        assertEquals("\u22121,00\u00A0€", formatEuro(-100))
+        assertEquals("\u2212412,60\u00A0€", formatEuro(-41_260))
+        assertEquals("\u22121.234,56\u00A0€", formatEuro(-123_456))
+    }
+
+    @Test
+    fun usesNoBreakSpaceAndTypographicMinus() {
+        val text = formatEuro(-1830)
+        assertEquals('−', text.first())
+        assertEquals(' ', text[text.length - 2])
+        assertEquals(false, text.contains(' '))
+        assertEquals(false, text.contains('-'))
+        assertEquals(' ', AmountInput("18,3").displayText().let { it[it.length - 2] })
     }
 
     @Test
     fun extremesDoNotOverflow() {
-        assertEquals("92.233.720.368.547.758,07 €", formatEuro(Long.MAX_VALUE))
-        assertEquals("-92.233.720.368.547.758,08 €", formatEuro(Long.MIN_VALUE))
+        assertEquals("92.233.720.368.547.758,07\u00A0€", formatEuro(Long.MAX_VALUE))
+        assertEquals("\u221292.233.720.368.547.758,08\u00A0€", formatEuro(Long.MIN_VALUE))
     }
 
     @Test

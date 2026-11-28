@@ -112,7 +112,7 @@ class ExpenseRepositoryTest {
         // 14.084 + 550 + 22.770 + 13.000 + 199.804 = 250.208 cents
         assertEquals(250_208L, days.sumOf { it.totalCents })
         assertEquals(250_208L, month.sumOf { it.amountCents })
-        assertEquals("2.502,08 €", formatEuro(days.sumOf { it.totalCents }))
+        assertEquals("2.502,08\u00A0€", formatEuro(days.sumOf { it.totalCents }))
 
         val byDay = days.associate { it.date.dayOfMonth to it.totalCents }
         assertEquals(1_649L, byDay[1])
@@ -125,7 +125,7 @@ class ExpenseRepositoryTest {
         assertEquals(2_600L, byDay[20])
         assertEquals(99_999L, byDay[21])
         assertEquals(195L, byDay[30])
-        assertEquals("999,99 €", formatEuro(byDay.getValue(21)))
+        assertEquals("999,99\u00A0€", formatEuro(byDay.getValue(21)))
     }
 
     /**

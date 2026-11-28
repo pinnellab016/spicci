@@ -22,7 +22,7 @@ class AmountInputTest {
     @Test
     fun emptyInputHasNoAmount() {
         assertNull(AmountInput().toCents())
-        assertEquals("0 €", AmountInput().displayText())
+        assertEquals("0\u00A0€", AmountInput().displayText())
     }
 
     @Test
@@ -82,12 +82,12 @@ class AmountInputTest {
 
     @Test
     fun displayGroupsThousandsAndKeepsTypedDecimals() {
-        assertEquals("18 €", type("18").displayText())
-        assertEquals("18,3 €", type("18,3").displayText())
-        assertEquals("18,30 €", type("18,30").displayText())
-        assertEquals("0, €", type(",").displayText())
-        assertEquals("1.234,5 €", type("1234,5").displayText())
-        assertEquals("999.999,99 €", type("999999,99").displayText())
+        assertEquals("18\u00A0€", type("18").displayText())
+        assertEquals("18,3\u00A0€", type("18,3").displayText())
+        assertEquals("18,30\u00A0€", type("18,30").displayText())
+        assertEquals("0,\u00A0€", type(",").displayText())
+        assertEquals("1.234,5\u00A0€", type("1234,5").displayText())
+        assertEquals("999.999,99\u00A0€", type("999999,99").displayText())
     }
 
     @Test

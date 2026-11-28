@@ -42,12 +42,12 @@ data class AmountInput(val text: String = "") {
 
     /**
      * The text shown above the keypad: thousands grouped and the euro symbol, decimals as typed.
-     * "1234,5" -> "1.234,5 €"; empty -> "0 €".
+     * "1234,5" -> "1.234,5 €"; empty -> "0 €". Same no-break space before € as [formatEuro].
      */
     fun displayText(): String {
         val integerPart = text.substringBefore(',').ifEmpty { "0" }
         val decimalPart = if (',' in text) "," + text.substringAfter(',') else ""
-        return "${groupThousands(integerPart)}$decimalPart €"
+        return "${groupThousands(integerPart)}$decimalPart$EURO_SUFFIX"
     }
 
     private fun typeDigit(digit: Int): AmountInput {

@@ -32,5 +32,5 @@ name: 02 Spesa rapida
 - assertVisible:
     id: "expense_list"
 - assertVisible: "Svago"
-- assertVisible: "5,20 €"
+- assertVisible: "5,20\u00A0€"
 - assertVisible: "Oggi · .*"

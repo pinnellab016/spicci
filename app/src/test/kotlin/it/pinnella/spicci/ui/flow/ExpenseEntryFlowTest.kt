@@ -102,8 +102,8 @@ class ExpenseEntryFlowTest {
         assertEquals(today, saved.date)
         assertEquals(id, saved.categoryId)
         // Day total and expense row.
-        compose.onAllNodesWithText("18,30 €").assertCountEquals(2)
-        compose.onNodeWithTag(HomeTags.dayTotal(today), useUnmergedTree = true).assertTextEquals("18,30 €")
+        compose.onAllNodesWithText("18,30\u00A0€").assertCountEquals(2)
+        compose.onNodeWithTag(HomeTags.dayTotal(today), useUnmergedTree = true).assertTextEquals("18,30\u00A0€")
         compose.onNodeWithText("Alimentari").assertIsDisplayed()
         compose.onNodeWithText("Oggi · dom 15 nov").assertIsDisplayed()
     }
@@ -130,7 +130,7 @@ class ExpenseEntryFlowTest {
         waitForTag(NewExpenseTags.AMOUNT)
         compose.waitUntilAtLeastOneExists(hasTestTag(NewExpenseTags.category(1)), 5_000)
         compose.onNodeWithTag(NewExpenseTags.AMOUNT)
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("18,3 €"))))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("18,3\u00A0€"))))
         val categoryId = runBlocking { container.categoryRepository.observeActive().first().single().id }
         compose.onNodeWithTag(NewExpenseTags.category(categoryId)).assertIsSelected()
 
@@ -143,8 +143,8 @@ class ExpenseEntryFlowTest {
         val category = runBlocking { container.categoryRepository.observeAll().first().single() }
         assertEquals(4, category.colorIndex)
         // Day total and expense row.
-        compose.onAllNodesWithText("18,30 €").assertCountEquals(2)
-        compose.onNodeWithTag(HomeTags.dayTotal(today), useUnmergedTree = true).assertTextEquals("18,30 €")
+        compose.onAllNodesWithText("18,30\u00A0€").assertCountEquals(2)
+        compose.onNodeWithTag(HomeTags.dayTotal(today), useUnmergedTree = true).assertTextEquals("18,30\u00A0€")
     }
 
     @Test
@@ -200,7 +200,7 @@ class ExpenseEntryFlowTest {
         // Reopened: a fresh, empty draft.
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
         waitForTag(NewExpenseTags.AMOUNT)
-        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0 €")
+        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0\u00A0€")
     }
 
     @Test
@@ -218,7 +218,7 @@ class ExpenseEntryFlowTest {
 
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
         waitForTag(NewExpenseTags.category(id))
-        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0 €")
+        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0\u00A0€")
         compose.onNodeWithTag(NewExpenseTags.category(id)).assertIsNotSelected()
         compose.onNodeWithText("Oggi").assertIsDisplayed()
         assertEquals(1, savedExpenses().size)

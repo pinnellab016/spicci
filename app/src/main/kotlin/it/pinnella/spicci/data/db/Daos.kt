@@ -3,6 +3,7 @@ package it.pinnella.spicci.data.db
 import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
+import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -25,12 +26,41 @@ interface CategoryDao {
 
     @Query("SELECT COUNT(*) FROM category")
     suspend fun count(): Int
+
+    @Insert
+    suspend fun insertSubcategory(subcategory: SubcategoryEntity): Long
+
+    /** All subcategories, archived included, grouped by category and ordered by position. */
+    @Query("SELECT * FROM subcategory ORDER BY categoryId, position, id")
+    fun observeAllSubcategories(): Flow<List<SubcategoryEntity>>
+
+    @Query("SELECT * FROM subcategory WHERE id = :id")
+    suspend fun subcategory(id: Long): SubcategoryEntity?
+
+    @Query("SELECT name FROM subcategory WHERE categoryId = :categoryId AND archived = 0")
+    suspend fun activeSubcategoryNames(categoryId: Long): List<String>
+
+    @Query("SELECT MAX(position) FROM subcategory WHERE categoryId = :categoryId")
+    suspend fun maxSubcategoryPosition(categoryId: Long): Int?
 }
+
+/** Use of one category or subcategory, see domain/calc/MostUsed.kt. */
+data class UsageRow(val id: Long, val recentCount: Int, val lastCreatedAt: Long?)
 
 @Dao
 interface ExpenseDao {
+    /** Also used to put back a deleted expense with its own id and createdAt. */
     @Insert
     suspend fun insert(expense: ExpenseEntity): Long
+
+    @Update
+    suspend fun update(expense: ExpenseEntity): Int
+
+    @Query("DELETE FROM expense WHERE id = :id")
+    suspend fun delete(id: Long): Int
+
+    @Query("SELECT * FROM expense WHERE id = :id")
+    suspend fun get(id: Long): ExpenseEntity?
 
     /** Expenses of a day range, both ends included. The range comes from YearMonth.dayRange(). */
     @Query(
@@ -41,6 +71,46 @@ interface ExpenseDao {
         """,
     )
     fun observeBetween(fromEpochDay: Long, toEpochDay: Long): Flow<List<ExpenseEntity>>
+
+    /** Per category: expenses dated from [fromEpochDay] on, and the latest creation moment. */
+    @Query(
+        """
+        SELECT categoryId AS id,
+               SUM(CASE WHEN dateEpochDay >= :fromEpochDay THEN 1 ELSE 0 END) AS recentCount,
+               MAX(createdAt) AS lastCreatedAt
+        FROM expense
+        GROUP BY categoryId
+        """,
+    )
+    fun observeCategoryUsage(fromEpochDay: Long): Flow<List<UsageRow>>
+
+    /** Same as [observeCategoryUsage], per subcategory. */
+    @Query(
+        """
+        SELECT subcategoryId AS id,
+               SUM(CASE WHEN dateEpochDay >= :fromEpochDay THEN 1 ELSE 0 END) AS recentCount,
+               MAX(createdAt) AS lastCreatedAt
+        FROM expense
+        WHERE subcategoryId IS NOT NULL
+        GROUP BY subcategoryId
+        """,
+    )
+    fun observeSubcategoryUsage(fromEpochDay: Long): Flow<List<UsageRow>>
+
+    /**
+     * F18: the payment method of the most recently created expense that has one not archived.
+     * Null when no expense has an active method.
+     */
+    @Query(
+        """
+        SELECT e.paymentMethodId FROM expense e
+        JOIN payment_method p ON p.id = e.paymentMethodId
+        WHERE p.archived = 0
+        ORDER BY e.createdAt DESC, e.id DESC
+        LIMIT 1
+        """,
+    )
+    fun observeLastActivePaymentMethodId(): Flow<Long?>
 }
 
 @Dao
@@ -50,4 +120,8 @@ interface PaymentMethodDao {
 
     @Query("SELECT * FROM payment_method ORDER BY position, id")
     suspend fun getAll(): List<PaymentMethodEntity>
+
+    /** All methods, archived included: old expenses still show their method. */
+    @Query("SELECT * FROM payment_method ORDER BY position, id")
+    fun observeAll(): Flow<List<PaymentMethodEntity>>
 }

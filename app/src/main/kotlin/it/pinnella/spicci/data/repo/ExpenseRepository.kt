@@ -1,18 +1,24 @@
 package it.pinnella.spicci.data.repo
 
+import androidx.room3.withWriteTransaction
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.db.ExpenseEntity
+import it.pinnella.spicci.data.db.UsageRow
+import it.pinnella.spicci.domain.calc.Usage
 import it.pinnella.spicci.domain.calc.dayRange
+import it.pinnella.spicci.domain.calc.mostUsedWindowStart
 import it.pinnella.spicci.domain.model.Expense
 import it.pinnella.spicci.domain.validation.ExpenseDraft
+import it.pinnella.spicci.domain.validation.normalizeNote
 import it.pinnella.spicci.domain.validation.validateExpenseDraft
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class ExpenseRepository(db: AppDatabase) {
+class ExpenseRepository(private val db: AppDatabase) {
     private val dao = db.expenseDao()
+    private val categoryDao = db.categoryDao()
 
     /** Expenses whose date falls in [month], newest day first. */
     fun observeMonth(month: YearMonth): Flow<List<Expense>> {
@@ -21,23 +27,93 @@ class ExpenseRepository(db: AppDatabase) {
             .map { list -> list.map { it.toDomain() } }
     }
 
+    suspend fun get(id: Long): Expense? = dao.get(id)?.toDomain()
+
     /**
      * Saves a new expense and returns its id. The draft must pass [validateExpenseDraft]
-     * against [today]; [createdAtMillis] is the creation moment from the injected clock.
+     * against [today], subcategory owner included; [createdAtMillis] comes from the injected clock.
      */
-    suspend fun add(draft: ExpenseDraft, today: LocalDate, createdAtMillis: Long): Long {
-        val errors = validateExpenseDraft(draft, today)
+    suspend fun add(draft: ExpenseDraft, today: LocalDate, createdAtMillis: Long): Long =
+        db.withWriteTransaction {
+            checkDraft(draft, today)
+            dao.insert(draft.toEntity(id = 0, createdAt = createdAtMillis))
+        }
+
+    /**
+     * Replaces the fields of expense [id] with [draft], keeping its id and creation moment.
+     * Returns false if the expense no longer exists.
+     */
+    suspend fun update(id: Long, draft: ExpenseDraft, today: LocalDate): Boolean =
+        db.withWriteTransaction {
+            val current = dao.get(id)
+            if (current == null) {
+                false
+            } else {
+                checkDraft(draft, today)
+                dao.update(draft.toEntity(id = id, createdAt = current.createdAt)) == 1
+            }
+        }
+
+    /** Deletes expense [id] at once and returns it, so it can be put back; null if already gone. */
+    suspend fun delete(id: Long): Expense? =
+        db.withWriteTransaction {
+            val current = dao.get(id)
+            if (current != null) dao.delete(id)
+            current?.toDomain()
+        }
+
+    /**
+     * Puts back an expense removed by [delete], identical: same id and same creation moment
+     * (docs/SPEC.md, "Annullamento dell'eliminazione"). Ids are never reused (AUTOINCREMENT),
+     * so the id is still free even if other expenses were added in the meantime.
+     */
+    suspend fun restore(expense: Expense) {
+        require(expense.amountCents > 0) { "Amount not positive: ${expense.amountCents}" }
+        dao.insert(expense.toEntity())
+    }
+
+    /** F9 data for categories, with the 90-day window ending [today]. */
+    fun observeCategoryUsage(today: LocalDate): Flow<Map<Long, Usage>> =
+        dao.observeCategoryUsage(mostUsedWindowStart(today).toEpochDay()).map(::toUsageMap)
+
+    /** F9 data for subcategories, with the 90-day window ending [today]. */
+    fun observeSubcategoryUsage(today: LocalDate): Flow<Map<Long, Usage>> =
+        dao.observeSubcategoryUsage(mostUsedWindowStart(today).toEpochDay()).map(::toUsageMap)
+
+    /** F18: the method to propose in New expense, or null. */
+    fun observeLastUsedPaymentMethodId(): Flow<Long?> = dao.observeLastActivePaymentMethodId()
+
+    private suspend fun checkDraft(draft: ExpenseDraft, today: LocalDate) {
+        val owner = draft.subcategoryId?.let { categoryDao.subcategory(it)?.categoryId }
+        val errors = validateExpenseDraft(draft, today, subcategoryOwnerId = owner)
         require(errors.isEmpty()) { "Invalid expense draft: $errors" }
-        return dao.insert(
-            ExpenseEntity(
-                amountCents = checkNotNull(draft.amountCents),
-                dateEpochDay = draft.date.toEpochDay(),
-                categoryId = checkNotNull(draft.categoryId),
-                createdAt = createdAtMillis,
-            ),
-        )
     }
 }
+
+private fun toUsageMap(rows: List<UsageRow>): Map<Long, Usage> =
+    rows.associate { it.id to Usage(recentCount = it.recentCount, lastCreatedAt = it.lastCreatedAt) }
+
+private fun ExpenseDraft.toEntity(id: Long, createdAt: Long) = ExpenseEntity(
+    id = id,
+    amountCents = checkNotNull(amountCents),
+    dateEpochDay = date.toEpochDay(),
+    categoryId = checkNotNull(categoryId),
+    subcategoryId = subcategoryId,
+    paymentMethodId = paymentMethodId,
+    note = normalizeNote(note),
+    createdAt = createdAt,
+)
+
+private fun Expense.toEntity() = ExpenseEntity(
+    id = id,
+    amountCents = amountCents,
+    dateEpochDay = date.toEpochDay(),
+    categoryId = categoryId,
+    subcategoryId = subcategoryId,
+    paymentMethodId = paymentMethodId,
+    note = note,
+    createdAt = createdAt,
+)
 
 private fun ExpenseEntity.toDomain() = Expense(
     id = id,

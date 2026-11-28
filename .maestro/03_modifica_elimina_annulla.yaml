@@ -1,0 +1,78 @@
+# F2 e F3: spesa con sottocategoria e metodo, modifica dalla riga della Home,
+# eliminazione immediata e "Annulla" che rimette la spesa identica.
+# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 03 Modifica, elimina, annulla
+---
+- launchApp:
+    clearState: true
+# Preparazione: categoria Alimentari con la sottocategoria Supermercato, creata al volo.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Alimentari"
+- tapOn:
+    id: "create_category"
+- assertVisible: "Nuova spesa"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_8"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_3"
+- tapOn:
+    id: "add_subcategory"
+- tapOn:
+    id: "name_dialog_field"
+- inputText: "Supermercato"
+- tapOn:
+    id: "name_dialog_confirm"
+- assertVisible:
+    id: "subcategory_1"
+    checked: true
+- tapOn:
+    id: "method_chip"
+- tapOn: "Carta"
+- tapOn:
+    id: "save_expense"
+- assertVisible: "Supermercato · Carta"
+- assertVisible: "18,30 €"
+# Modifica: si apre toccando la riga.
+- tapOn:
+    id: "expense_1"
+- assertVisible: "Modifica spesa"
+- assertVisible: "Salva modifiche"
+- assertVisible:
+    id: "category_1"
+    checked: true
+- tapOn:
+    id: "key_backspace"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_list"
+- assertVisible: "18,35 €"
+- assertNotVisible: "18,30 €"
+# Elimina: subito, poi Annulla.
+- tapOn:
+    id: "expense_1"
+- tapOn:
+    id: "delete_expense"
+- assertVisible: "Spesa eliminata"
+- assertVisible:
+    id: "home_empty"
+- takeScreenshot: 03_spesa_eliminata
+- tapOn:
+    id: "undo_delete"
+- assertVisible:
+    id: "expense_list"
+- assertVisible: "Supermercato · Carta"
+- assertVisible: "18,35 €"
+- assertNotVisible: "Spesa eliminata"

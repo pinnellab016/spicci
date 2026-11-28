@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -379,7 +380,12 @@ private fun PaymentMethodChip(
             description = stringResource(R.string.new_expense_payment_method_description, selected?.name ?: none),
             modifier = Modifier.testTag(ExpenseEditorTags.METHOD_CHIP),
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            // The menu is a popup window: test tags must become resource ids here too, for Maestro.
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
+        ) {
             methods.forEach { method ->
                 MethodMenuItem(
                     label = method.name,

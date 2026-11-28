@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -128,6 +129,8 @@ fun SubcategoryNameDialog(
     val canConfirm = name.isNotBlank() && !busy
     AlertDialog(
         onDismissRequest = onDismiss,
+        // The dialog is a window of its own: test tags must become resource ids here too, for Maestro.
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(stringResource(R.string.subcategory_dialog_title)) },
         text = {
             OutlinedTextField(

@@ -1,0 +1,80 @@
+# F19: Duplica apre Nuova spesa con la copia della spesa e la data di oggi, modificabile prima di salvare.
+# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 04 Duplica
+---
+- launchApp:
+    clearState: true
+# Preparazione: una spesa di ieri (se ieri è nello stesso mese; il giorno 1 resta di oggi).
+- evalScript: ${output.yesterday = String(new Date(Date.now() - 86400000).getDate())}
+- evalScript: ${output.sameMonth = new Date(Date.now() - 86400000).getMonth() == new Date().getMonth()}
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- assertVisible: "Nuova spesa"
+- tapOn:
+    id: "key_4"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "note"
+- inputText: "Affitto box"
+# Un tocco sull'importo chiude la tastiera del telefono (Indietro, senza tastiera, chiuderebbe la schermata).
+- tapOn:
+    id: "amount"
+- tapOn:
+    id: "date_chip"
+- runFlow:
+    when:
+      true: ${output.sameMonth}
+    commands:
+      # Il giorno di ieri, in qualunque lingua: il numero seguito, più avanti, dall'anno.
+      - tapOn: ".*[^0-9]${output.yesterday}[^0-9].*20[0-9][0-9].*"
+- tapOn: "OK"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_list"
+- runFlow:
+    when:
+      true: ${output.sameMonth}
+    commands:
+      - assertVisible: "Ieri · .*"
+- tapOn:
+    id: "expense_1"
+- assertVisible: "Modifica spesa"
+- tapOn:
+    id: "duplicate_expense"
+# Nuova spesa precompilata, data di oggi.
+- assertVisible: "Nuova spesa"
+- assertVisible:
+    id: "amount"
+    text: "45,00 €"
+- assertVisible: "Oggi"
+- assertVisible: "Affitto box"
+- assertVisible:
+    id: "category_1"
+    checked: true
+# Si cambia l'importo prima di salvare: 45,00 -> 45,0 -> 45, -> 45,5
+- tapOn:
+    id: "key_backspace"
+- tapOn:
+    id: "key_backspace"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_list"
+- assertVisible:
+    id: "expense_1"
+- assertVisible:
+    id: "expense_2"
+- assertVisible: "45,50 €"
+- assertVisible: "45,00 €"

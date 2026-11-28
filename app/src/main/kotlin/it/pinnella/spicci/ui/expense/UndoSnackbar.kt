@@ -26,11 +26,21 @@ import it.pinnella.spicci.ui.theme.spicciColors
 import it.pinnella.spicci.R
 import java.time.Clock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** About 10 seconds to undo a deletion (F3), stretched if the phone asks for longer timeouts. */
 const val UNDO_WINDOW_MILLIS: Long = 10_000
+
+/**
+ * Milliseconds left to undo a deletion made at [deletedAtMillis], with a window of [windowMillis].
+ * Zero or less: the deletion is final. A clock moved back (time change) never stretches the window.
+ */
+fun undoTimeLeft(deletedAtMillis: Long, nowMillis: Long, windowMillis: Long): Long =
+    windowMillis - (nowMillis - deletedAtMillis).coerceAtLeast(0)
 
 object UndoTags {
     const val SNACKBAR = "undo_snackbar"
@@ -67,7 +77,7 @@ fun UndoDeleteEffect(
             containsText = true,
             containsControls = true,
         ) ?: UNDO_WINDOW_MILLIS
-        val left = current.deletedAtMillis + window - clock.millis()
+        val left = undoTimeLeft(current.deletedAtMillis, nowMillis = clock.millis(), windowMillis = window)
         if (left <= 0) {
             recentlyDeleted.forget(current)
             return@LaunchedEffect
@@ -77,10 +87,11 @@ fun UndoDeleteEffect(
         }
         if (result == SnackbarResult.ActionPerformed) {
             val toRestore = recentlyDeleted.take(current) ?: return@LaunchedEffect
-            // Outside this effect: the restore must finish even if the effect restarts.
-            scope.launch {
+            // Outside this effect, started at once and not cancellable: the entry is already taken, so the
+            // restore must finish even if the effect restarts or the activity is recreated.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    expenses.restore(toRestore.expense)
+                    withContext(NonCancellable) { expenses.restore(toRestore.expense) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

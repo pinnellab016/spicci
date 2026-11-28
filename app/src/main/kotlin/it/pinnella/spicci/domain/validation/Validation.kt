@@ -10,7 +10,7 @@ data class ExpenseDraft(
     val categoryId: Long?,
     val subcategoryId: Long? = null,
     val paymentMethodId: Long? = null,
-    /** Already normalised with [normalizeNote]: never blank. */
+    /** Free text; the repository stores it through [normalizeNote] (one line, null when blank). */
     val note: String? = null,
 )
 

@@ -26,6 +26,7 @@ import it.pinnella.spicci.domain.validation.validateExpenseDraft
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The three jobs of the expense editor (docs/SPEC.md, "Nuova spesa ... Serve anche per modifica e duplicazione"). */
 sealed interface EditorMode {
@@ -77,6 +79,8 @@ data class ExpenseEditorUiState(
     val paymentMethods: List<PaymentMethod> = emptyList(),
     val selectedPaymentMethod: PaymentMethod? = null,
     val note: String = "",
+    /** Changes only when the note is set from outside the field: the field then takes [note]. */
+    val noteRevision: Int = 0,
     /** Duplicate of an expense whose category is archived: the user must pick an active one. */
     val archivedCategoryName: String? = null,
     val subcategoryDialog: SubcategoryDialogState? = null,
@@ -126,6 +130,12 @@ class ExpenseEditorViewModel(
         val methodId: Long? = null,
         val note: String = "",
         val archivedCategoryId: Long? = null,
+        /** Edit: the expense's own category, subcategory and method stay offered even if archived. */
+        val keptCategoryId: Long? = null,
+        val keptSubcategoryId: Long? = null,
+        val keptMethodId: Long? = null,
+        /** Bumped when the note changes from outside the field (Edit/Duplicate prefill). */
+        val noteRevision: Int = 0,
         val loading: Boolean = false,
         val dialog: SubcategoryDialogState? = null,
         val errors: Set<ExpenseError> = emptySet(),
@@ -169,14 +179,14 @@ class ExpenseEditorViewModel(
         if (mode != EditorMode.New && savedState.get<Boolean>(KEY_PREFILLED) != true) prefill()
     }
 
-    fun onKey(key: KeypadKey) = edit { f ->
+    fun onKey(key: KeypadKey) = input { f ->
         val amount = f.amount.press(key)
         val positive = (amount.toCents() ?: 0) > 0
         f.copy(amount = amount, errors = if (positive) f.errors - ExpenseError.AmountNotPositive else f.errors)
     }
 
     /** Choosing another category clears the subcategory, which belongs to the old one. */
-    fun selectCategory(id: Long) = edit { f ->
+    fun selectCategory(id: Long) = input { f ->
         val errors = f.errors - ExpenseError.CategoryMissing - ExpenseError.SubcategoryNotInCategory
         if (f.categoryId == id) {
             f.copy(errors = errors)
@@ -189,7 +199,7 @@ class ExpenseEditorViewModel(
     fun onCategoryCreated(id: Long) = selectCategory(id)
 
     /** Tapping the selected subcategory again clears it: the field is optional. */
-    fun selectSubcategory(id: Long) = edit { f ->
+    fun selectSubcategory(id: Long) = input { f ->
         f.copy(
             subcategoryId = if (f.subcategoryId == id) null else id,
             errors = f.errors - ExpenseError.SubcategoryNotInCategory,
@@ -197,15 +207,15 @@ class ExpenseEditorViewModel(
     }
 
     /** [id] null is "Nessuno". */
-    fun selectPaymentMethod(id: Long?) = edit { it.copy(methodChosen = true, methodId = id) }
+    fun selectPaymentMethod(id: Long?) = input { it.copy(methodChosen = true, methodId = id) }
 
-    fun onNoteChange(text: String) = edit { it.copy(note = text.replace('\n', ' ').replace('\r', ' ')) }
+    fun onNoteChange(text: String) = input { it.copy(note = text.replace('\n', ' ').replace('\r', ' ')) }
 
     fun selectDate(date: LocalDate) {
         val now = LocalDate.now(clock)
         today.value = now
         if (date.isAfter(now)) return
-        edit { it.copy(chosenDate = date, errors = it.errors - ExpenseError.DateInFuture) }
+        input { it.copy(chosenDate = date, errors = it.errors - ExpenseError.DateInFuture) }
     }
 
     /** Refreshes "today": the screen may stay open across midnight. An unpicked date follows it. */
@@ -267,7 +277,8 @@ class ExpenseEditorViewModel(
             paymentMethodId = effectiveMethodId(f, known),
             note = normalizeNote(f.note),
         )
-        val owner = f.subcategoryId?.let { id -> known?.subcategories?.find { it.id == id }?.categoryId }
+        // Before the first read (just after a process restore) the repository checks the owner on its own.
+        val owner = if (known == null) f.categoryId else f.subcategoryId?.let { id -> known.subcategories.find { it.id == id }?.categoryId }
         val errors = validateExpenseDraft(draft, day, subcategoryOwnerId = owner)
         if (errors.isNotEmpty()) {
             form.update { it.copy(errors = errors) }
@@ -276,10 +287,14 @@ class ExpenseEditorViewModel(
         form.update { it.copy(saving = true, saveFailed = false, errors = emptySet()) }
         viewModelScope.launch {
             try {
-                when (mode) {
-                    EditorMode.New, is EditorMode.Duplicate -> expenses.add(draft, day, createdAtMillis = clock.millis())
-                    // false: the expense was deleted meanwhile; nothing left to edit.
-                    is EditorMode.Edit -> expenses.update(mode.expenseId, draft, day)
+                // Not cancellable: leaving the screen while saving must not drop a write half way.
+                withContext(NonCancellable) {
+                    when (mode) {
+                        EditorMode.New, is EditorMode.Duplicate ->
+                            expenses.add(draft, day, createdAtMillis = clock.millis())
+                        // false: the expense was deleted meanwhile; nothing left to edit.
+                        is EditorMode.Edit -> expenses.update(mode.expenseId, draft, day)
+                    }
                 }
                 form.update { it.copy(saving = false, done = true) }
             } catch (e: CancellationException) {
@@ -298,7 +313,10 @@ class ExpenseEditorViewModel(
         form.update { it.copy(saving = true, deleteFailed = false) }
         viewModelScope.launch {
             try {
-                expenses.delete(edit.expenseId)?.let { recentlyDeleted.remember(it, deletedAtMillis = clock.millis()) }
+                // Not cancellable: once deleted, the expense must reach the undo holder even if the screen goes.
+                withContext(NonCancellable) {
+                    expenses.delete(edit.expenseId)?.let { recentlyDeleted.remember(it, deletedAtMillis = clock.millis()) }
+                }
                 form.update { it.copy(saving = false, done = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -330,6 +348,9 @@ class ExpenseEditorViewModel(
                     subcategoryId = source.subcategoryId,
                     methodChosen = true,
                     methodId = source.paymentMethodId,
+                    keptCategoryId = source.categoryId,
+                    keptSubcategoryId = source.subcategoryId,
+                    keptMethodId = source.paymentMethodId,
                 )
                 else -> {
                     val categoryActive = known.categories.any { it.id == source.categoryId && !it.archived }
@@ -352,6 +373,7 @@ class ExpenseEditorViewModel(
                 start.copy(
                     amount = AmountInput.fromCents(source.amountCents) ?: AmountInput(),
                     note = source.note.orEmpty(),
+                    noteRevision = form.value.noteRevision + 1,
                 )
             }
         }
@@ -366,6 +388,7 @@ class ExpenseEditorViewModel(
             selectedCategoryId = f.categoryId,
             selectedSubcategoryId = f.subcategoryId,
             note = f.note,
+            noteRevision = f.noteRevision,
             subcategoryDialog = f.dialog,
             loading = f.loading,
             errors = f.errors,
@@ -377,23 +400,28 @@ class ExpenseEditorViewModel(
         if (known == null) return base
 
         val selectedCategory = known.categories.find { it.id == f.categoryId }
+        // Archived items stay offered only if selected, or (Edit) if they are the expense's own.
+        val shownCategories = setOfNotNull(f.categoryId, f.keptCategoryId)
+        val shownSubcategories = setOfNotNull(f.subcategoryId, f.keptSubcategoryId)
         val activeCategories = orderByUse(
             known.categories.filter { !it.archived }, known.categoryUsage, Category::id, Category::position,
         )
         val ofCategory = known.subcategories.filter { it.categoryId == f.categoryId }
-        val selectedSubcategory = ofCategory.find { it.id == f.subcategoryId }
         val activeSubcategories = orderByUse(
             ofCategory.filter { !it.archived }, known.subcategoryUsage, Subcategory::id, Subcategory::position,
         )
         val methodId = effectiveMethodId(f, known)
         val selectedMethod = known.methods.find { it.id == methodId }
         val activeMethods = known.methods.filter { !it.archived }
+        val shownMethods = setOfNotNull(methodId, f.keptMethodId)
 
         return base.copy(
-            categories = selectedCategory.prependIfArchived(activeCategories) { it.archived },
-            subcategories = selectedSubcategory.prependIfArchived(activeSubcategories) { it.archived },
+            categories = known.categories.archivedAmong(shownCategories, Category::id, Category::archived) + activeCategories,
+            subcategories = ofCategory.archivedAmong(shownSubcategories, Subcategory::id, Subcategory::archived) +
+                activeSubcategories,
             canAddSubcategory = selectedCategory != null && !selectedCategory.archived,
-            paymentMethods = selectedMethod.prependIfArchived(activeMethods) { it.archived },
+            paymentMethods = known.methods.archivedAmong(shownMethods, PaymentMethod::id, PaymentMethod::archived) +
+                activeMethods,
             selectedPaymentMethod = selectedMethod,
             archivedCategoryName = f.archivedCategoryId
                 ?.takeIf { f.categoryId == null }
@@ -414,6 +442,15 @@ class ExpenseEditorViewModel(
         savedState[KEY_METHOD] = f.methodId
         savedState[KEY_NOTE] = f.note
         savedState[KEY_ARCHIVED_CATEGORY] = f.archivedCategoryId
+        savedState[KEY_KEPT_CATEGORY] = f.keptCategoryId
+        savedState[KEY_KEPT_SUBCATEGORY] = f.keptSubcategoryId
+        savedState[KEY_KEPT_METHOD] = f.keptMethodId
+    }
+
+    /** User input: ignored while Edit/Duplicate is still reading the expense, which would overwrite it. */
+    private inline fun input(transform: (Form) -> Form) {
+        if (form.value.loading) return
+        edit(transform)
     }
 
     private fun restoreForm(): Form = Form(
@@ -425,6 +462,9 @@ class ExpenseEditorViewModel(
         methodId = savedState.get<Long>(KEY_METHOD),
         note = savedState.get<String>(KEY_NOTE).orEmpty(),
         archivedCategoryId = savedState.get<Long>(KEY_ARCHIVED_CATEGORY),
+        keptCategoryId = savedState.get<Long>(KEY_KEPT_CATEGORY),
+        keptSubcategoryId = savedState.get<Long>(KEY_KEPT_SUBCATEGORY),
+        keptMethodId = savedState.get<Long>(KEY_KEPT_METHOD),
     )
 
     companion object {
@@ -437,6 +477,9 @@ class ExpenseEditorViewModel(
         private const val KEY_NOTE = "note"
         private const val KEY_ARCHIVED_CATEGORY = "archivedCategoryId"
         private const val KEY_PREFILLED = "prefilled"
+        private const val KEY_KEPT_CATEGORY = "keptCategoryId"
+        private const val KEY_KEPT_SUBCATEGORY = "keptSubcategoryId"
+        private const val KEY_KEPT_METHOD = "keptPaymentMethodId"
 
         fun factory(container: AppContainer, mode: EditorMode): ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -454,6 +497,6 @@ class ExpenseEditorViewModel(
     }
 }
 
-/** [this] (the selected item) first if it is archived, so it stays visible; otherwise [active] as is. */
-private inline fun <T : Any> T?.prependIfArchived(active: List<T>, archived: (T) -> Boolean): List<T> =
-    if (this != null && archived(this)) listOf(this) + active else active
+/** The archived items whose id is in [ids], in list order: shown before the active ones. */
+private inline fun <T> List<T>.archivedAmong(ids: Set<Long>, id: (T) -> Long, archived: (T) -> Boolean): List<T> =
+    filter { archived(it) && id(it) in ids }

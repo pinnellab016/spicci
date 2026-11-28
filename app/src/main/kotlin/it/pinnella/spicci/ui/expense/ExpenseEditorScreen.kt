@@ -196,7 +196,13 @@ fun ExpenseEditorContent(state: ExpenseEditorUiState, actions: EditorActions) {
             title = stringResource(if (isEdit) R.string.edit_expense_title else R.string.new_expense_title),
             onClose = actions.onClose,
             actions = if (isEdit) {
-                { EditActions(onDuplicate = actions.onDuplicate, onDelete = actions.onDelete) }
+                {
+                    EditActions(
+                        enabled = !state.saving && !state.loading,
+                        onDuplicate = actions.onDuplicate,
+                        onDelete = actions.onDelete,
+                    )
+                }
             } else {
                 null
             },
@@ -236,6 +242,7 @@ fun ExpenseEditorContent(state: ExpenseEditorUiState, actions: EditorActions) {
                 }
                 NoteField(
                     note = state.note,
+                    noteRevision = state.noteRevision,
                     onNoteChange = actions.onNoteChange,
                     onFocusChange = { noteFocused = it },
                     onDone = { focusManager.clearFocus() },
@@ -292,11 +299,15 @@ fun ExpenseEditorContent(state: ExpenseEditorUiState, actions: EditorActions) {
 }
 
 @Composable
-private fun EditActions(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
-    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+private fun EditActions(enabled: Boolean, onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant.let { if (enabled) it else it.copy(alpha = 0.38f) }
     Row {
         if (onDuplicate != null) {
-            IconButton(onClick = onDuplicate, modifier = Modifier.testTag(ExpenseEditorTags.DUPLICATE)) {
+            IconButton(
+                onClick = onDuplicate,
+                enabled = enabled,
+                modifier = Modifier.testTag(ExpenseEditorTags.DUPLICATE),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_duplicate),
                     contentDescription = stringResource(R.string.edit_expense_duplicate),
@@ -304,7 +315,11 @@ private fun EditActions(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
                 )
             }
         }
-        IconButton(onClick = onDelete, modifier = Modifier.testTag(ExpenseEditorTags.DELETE)) {
+        IconButton(
+            onClick = onDelete,
+            enabled = enabled,
+            modifier = Modifier.testTag(ExpenseEditorTags.DELETE),
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_delete),
                 contentDescription = stringResource(R.string.edit_expense_delete),
@@ -614,6 +629,7 @@ private fun SubcategoryChips(
 @Composable
 private fun NoteField(
     note: String,
+    noteRevision: Int,
     onNoteChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     onDone: () -> Unit,
@@ -623,7 +639,9 @@ private fun NoteField(
     val fieldState = rememberTextFieldState(note)
     val currentOnNoteChange by rememberUpdatedState(onNoteChange)
     // The ViewModel owns the note (Edit fills it after reading the expense): follow it, and report typing.
-    LaunchedEffect(note) {
+    // Only a note set from outside (Edit/Duplicate prefill) goes into the field: pushing back every
+    // change would race with fast typing and drop characters.
+    LaunchedEffect(noteRevision) {
         if (fieldState.text.toString() != note) fieldState.setTextAndPlaceCursorAtEnd(note)
     }
     LaunchedEffect(fieldState) {

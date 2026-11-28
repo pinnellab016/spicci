@@ -331,6 +331,46 @@ class ExpenseEditorViewModelTest {
     }
 
     @Test
+    fun editLetsTheUserGoBackToTheArchivedCategory() {
+        val id = stored(1000, categoryId = fun_)
+        runBlocking { db.sql("UPDATE category SET archived = 1 WHERE id = $fun_") }
+        val vm = editor(EditorMode.Edit(id))
+        vm.waitFor { !it.loading && it.categories.isNotEmpty() }
+        vm.selectCategory(food)
+        // Still offered after picking another one, so the change can be undone on screen.
+        assertEquals(listOf(fun_, food), vm.uiState.value.categories.map { it.id })
+        vm.selectCategory(fun_)
+        assertEquals(fun_, vm.uiState.value.selectedCategoryId)
+    }
+
+    @Test
+    fun prefilledNoteReachesTheFieldOnce() {
+        val id = stored(1000, note = "pane")
+        val vm = editor(EditorMode.Edit(id))
+        val prefilled = vm.waitFor { !it.loading }
+        assertEquals("pane", prefilled.note)
+        assertEquals(1, prefilled.noteRevision)
+        // Typing does not bump the revision: the field is not overwritten while the user types.
+        vm.onNoteChange("pane e latte")
+        assertEquals(1, vm.uiState.value.noteRevision)
+        assertEquals("pane e latte", vm.uiState.value.note)
+    }
+
+    @Test
+    fun saveBeforeTheFirstReadLeavesTheSubcategoryCheckToTheRepository() {
+        val market = sub(food, "Mercato")
+        val saved = SavedStateHandle(
+            mapOf("amount" to "3", "categoryId" to food, "subcategoryId" to market),
+        )
+        val vm = editor(EditorMode.New, saved)
+        vm.save()
+        vm.waitFor { it.done || it.saveFailed || it.errors.isNotEmpty() }
+        assertTrue(vm.uiState.value.errors.isEmpty())
+        vm.waitFor { it.done }
+        assertEquals(market, month().single().subcategoryId)
+    }
+
+    @Test
     fun editKeepsAnArchivedSubcategoryAndMethod() {
         val market = sub(food, "Mercato")
         val id = stored(1000, subcategoryId = market, methodId = card)

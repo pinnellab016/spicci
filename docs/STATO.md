@@ -4,12 +4,22 @@ Aggiornato il 28 novembre 2026, fine sessione M2.
 
 ## Dove siamo
 
-**Tappa M2 (Spesa completa): finita, in attesa del collaudo dell'utente.** Non iniziare M3 senza il suo via.
+**Tappa M2 (Spesa completa): in collaudo.** Non iniziare M3 senza il via dell'utente.
 M1 è stata collaudata il 28/11/2026 ("Tutto ok"), M0 il 17/11/2026 ("Tutto ok").
 
 **Fino a M4 l'app si usa solo con dati di prova** (il backup arriva in M4).
 
-L'APK release firmato (`versionCode 3`, `versionName 0.3.0`) è installato **sopra M1 senza azzerare i dati** sul
+**Collaudo M2, primo giro (28/11/2026): un problema segnalato dall'utente.**
+"Per modificare l'importo devo prima cancellare la cifra": in Modifica (e in Duplica) il primo tasto aggiungeva cifre
+all'importo esistente. Corretto: dopo il precaricamento il **primo tasto numerico o la virgola scrive un importo
+nuovo** ("2", "0" su 18,30 € dà 20 €); il tasto cancella invece corregge l'importo mostrato; dal secondo tasto il
+tastierino funziona come sempre. Nuova spesa non cambia. Regola in `ExpenseEditorViewModel.onKey`
+(`replaceAmountOnType`, salvato anche in `SavedStateHandle`), 6 test ViewModel e 1 test Compose; flusso `03` aggiornato.
+APK `versionCode 4`, `versionName 0.3.1` (correzione dentro M2), installato sopra la 0.3.0 con i dati dell'utente
+intatti; poi, con il suo permesso, i flussi Maestro hanno azzerato i dati e l'app è stata lasciata vuota per il collaudo.
+Verifiche dopo la correzione: 165 test JVM, lint, permessi, 4/4 flussi Maestro sull'APK release, firma verificata.
+
+Consegna iniziale di M2: l'APK release firmato (`versionCode 3`, `versionName 0.3.0`) era stato installato **sopra M1 senza azzerare i dati** sul
 telefono virtuale `Medium_Phone_API_37.0`: le due spese "Spesa" del collaudo M1 (ven 27 nov, 57,00 €) ci sono ancora
 e si aprono in Modifica. Impronta della firma verificata: uguale a quella della sezione Firma.
 Prima prova (12:16): installazione sopra M1, dati intatti e spese di M1 apribili in Modifica (screenshot prima e dopo).
@@ -31,7 +41,7 @@ Verifiche di uscita M2 (`docs/sessioni/M2.md`):
 | Maestro `01`, `02`, `03_modifica_elimina_annulla`, `04_duplica` sull'APK release | Verdi (04 rilanciato da solo dopo un arresto del telefono virtuale, vedi Problemi) |
 | Lint e controllo dei permessi | Verdi in locale (lint: solo l'avviso su Gradle 9.9.3 e quello già noto sui cambi di lingua) |
 | CI | Verde: GitHub Actions run 46141311491 (fine lavori) e 46146196513 (dopo le correzioni della revisione) |
-| `versionCode 3`, `versionName 0.3.0` | Sì |
+| `versionCode 3`, `versionName 0.3.0` | Sì; dopo il primo collaudo `versionCode 4`, `versionName 0.3.1` |
 | Schermate confrontate con i mockup, chiaro e scuro | Sì, snackbar in scuro compreso (vedi "Confronto con i mockup (M2)") |
 
 ## Versioni fissate
@@ -292,7 +302,8 @@ e frecce del mese). Differenze volute:
   screenshot Maestro. Roborazzi resta previsto per le varianti della Home (M3).
 - **Icona dell'app:** è ancora quella standard di Android, mancando un'icona nei documenti di design.
 - **R8 spento** fino a M7, come da tabella milestone. Nei comandi chiave del piano `assembleRelease` è indicato "con R8".
-- **`versionName`:** schema scelto `0.<tappa+1>.0` (M0 = 0.1.0, M1 = 0.2.0…, M7 = 1.0.0).
+- **`versionName`:** schema scelto `0.<tappa+1>.0` (M0 = 0.1.0, M1 = 0.2.0…, M7 = 1.0.0); una correzione durante il
+  collaudo aumenta l'ultima cifra (M2: 0.3.1) e il `versionCode`.
 - **`android init`** ha installato la skill `android-cli` anche nelle cartelle di altri assistenti
   (`.gemini`, `.codex`, `.cursor`, …) dell'utente. Effetto collaterale innocuo, segnalato.
 
@@ -312,6 +323,8 @@ e frecce del mese). Differenze volute:
 - Il calendario Material legge le etichette per l'accessibilità (es. "Friday, November 27, 2026") nella lingua del
   telefono, non in italiano, anche se a schermo è italiano. Sul telefono virtuale (inglese) si vede; su un telefono in
   italiano no. Il flusso `04` cerca il giorno in modo indipendente dalla lingua.
+- Nei test dei ViewModel su Room: cancellare `viewModelScope` dei ViewModel creati prima di `db.close()`, altrimenti
+  le letture ancora attive lanciano "Connection pool is closed" e fanno fallire un test successivo a caso.
 - Finestre di dialogo e menu sono finestre a sé: serve `testTagsAsResourceId` anche lì perché Maestro veda gli id.
 - Nei test Robolectric il vecchio `OutlinedTextField(value, onValueChange)` dentro un `AlertDialog` non diventa mai
   "idle": usare la versione con `TextFieldState` (come in `SubcategoryNameDialog`).
@@ -335,9 +348,10 @@ e frecce del mese). Differenze volute:
 
 ## Cosa deve provare l'utente (collaudo M2)
 
-Sul telefono virtuale, già acceso, con l'app aggiornata **sopra M1 senza cancellare nulla**. **Usa solo dati di prova.**
+Sul telefono virtuale, già acceso, con la versione 0.3.1 e l'app vuota (dati cancellati dai flussi automatici, con il
+permesso dell'utente). **Usa solo dati di prova.**
 
-1. Apri **Spicci**: le due spese "Spesa" di ieri del collaudo M1 ci sono ancora (totale 57,00 €).
+1. Apri **Spicci**: la Home è vuota ("Ancora nessuna spesa a novembre").
 2. Tocca **+**. Scrivi un importo, scegli una categoria. Sotto compaiono le sue sottocategorie e il chip **Aggiungi**:
    toccalo, scrivi per esempio "Supermercato" e conferma. La nuova sottocategoria è già scelta.
 3. Tocca il chip del metodo di pagamento (accanto a "Oggi"): scegli **Carta**. Prova anche **Nessuno**.
@@ -345,8 +359,10 @@ Sul telefono virtuale, già acceso, con l'app aggiornata **sopra M1 senza cancel
    Premi Indietro una volta: si chiude solo la tastiera. Tocca **Salva**.
 5. Sulla Home la riga ha la seconda riga "Supermercato · Carta" (o la nota, se non hai scelto né sottocategoria né metodo).
 6. Fai un'altra spesa: il metodo proposto è quello usato per ultimo.
-7. Tocca una riga: si apre **Modifica spesa** con tutto compilato. Cambia l'importo o la data (anche al mese scorso)
-   e tocca **Salva modifiche**: la Home si aggiorna (una spesa spostata a ottobre sparisce da novembre).
+7. Tocca una riga: si apre **Modifica spesa** con tutto compilato. **Scrivi subito il nuovo importo** con il
+   tastierino: sostituisce quello vecchio senza doverlo cancellare (il tasto cancella, se lo premi per primo,
+   corregge invece l'ultima cifra). Cambia anche la data (perfino al mese scorso) e tocca **Salva modifiche**:
+   la Home si aggiorna (una spesa spostata a ottobre sparisce da novembre).
 8. Apri una spesa e tocca il **cestino**: torni subito alla Home con "Spesa eliminata · **Annulla**". Tocca Annulla
    entro 10 secondi: la spesa torna uguale. Riprova senza toccare Annulla: dopo circa 10 secondi sparisce del tutto.
 9. Elimina una spesa, poi tocca subito **+**, salva un'altra spesa e torna alla Home entro 10 secondi: Annulla c'è ancora.

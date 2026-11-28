@@ -28,5 +28,7 @@ class NavKeysTest {
         assertEquals(true, showsBottomBar(listOf(HomeKey, SettingsKey)))
         assertEquals(false, showsBottomBar(listOf(HomeKey, NewExpenseKey)))
         assertEquals(false, showsBottomBar(listOf(HomeKey, NewExpenseKey, NewCategoryKey)))
+        assertEquals(false, showsBottomBar(listOf(HomeKey, EditExpenseKey(1))))
+        assertEquals(false, showsBottomBar(listOf(HomeKey, DuplicateExpenseKey(1), NewCategoryKey)))
     }
 }

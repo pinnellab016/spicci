@@ -27,6 +27,9 @@
     <!-- %1$s: short date such as "dom 15 nov" -->
     <string name="home_day_today">Oggi · %1$s</string>
     <string name="home_day_yesterday">Ieri · %1$s</string>
+    <!-- Between subcategory and payment method on the second line of a row: "Supermercato · Carta" -->
+    <string name="home_row_details_separator">" · "</string>
+    <string name="home_row_edit">Modifica spesa</string>
     <string-array name="month_with_preposition">
         <item>a gennaio</item>
         <item>a febbraio</item>
@@ -57,6 +60,35 @@
     <string name="new_expense_error_category">Scegli una categoria.</string>
     <string name="new_expense_error_future_date">Scegli una data di oggi o passata.</string>
     <string name="new_expense_error_save_failed">Non sono riuscito a salvare la spesa. Tocca Salva per riprovare.</string>
+    <string name="new_expense_error_subcategory">Scegli di nuovo la sottocategoria.</string>
+    <!-- %1$s: name of the archived category of the expense being duplicated -->
+    <string name="new_expense_archived_category">La categoria %1$s è archiviata: scegline un\'altra.</string>
+    <string name="new_expense_add_subcategory">Aggiungi</string>
+    <string name="new_expense_add_subcategory_description">Aggiungi una sottocategoria</string>
+    <string name="new_expense_no_payment_method">Nessun metodo</string>
+    <string name="new_expense_payment_method_none">Nessuno</string>
+    <!-- %1$s: payment method name, or new_expense_payment_method_none -->
+    <string name="new_expense_payment_method_description">Metodo di pagamento: %1$s. Tocca per cambiarlo</string>
+    <string name="new_expense_note_placeholder">Aggiungi una nota</string>
+    <string name="new_expense_note_description">Nota</string>
+
+    <!-- Edit expense -->
+    <string name="edit_expense_title">Modifica spesa</string>
+    <string name="edit_expense_save">Salva modifiche</string>
+    <string name="edit_expense_duplicate">Duplica spesa</string>
+    <string name="edit_expense_delete">Elimina spesa</string>
+    <string name="edit_expense_error_delete_failed">Non sono riuscito a eliminare la spesa. Riprova.</string>
+    <string name="expense_deleted">Spesa eliminata</string>
+    <string name="expense_deleted_undo">Annulla</string>
+    <string name="expense_restore_failed">Non sono riuscito a rimettere la spesa.</string>
+
+    <!-- Subcategory name dialog, in New expense and New category -->
+    <string name="subcategory_dialog_title">Nuova sottocategoria</string>
+    <string name="subcategory_dialog_name">Nome</string>
+    <string name="subcategory_dialog_confirm">Aggiungi</string>
+    <string name="subcategory_dialog_cancel">Annulla</string>
+    <string name="subcategory_name_taken">Questa categoria ha già una sottocategoria con questo nome.</string>
+    <string name="subcategory_error_create_failed">Non sono riuscito a creare la sottocategoria. Riprova.</string>
     <string name="keypad_comma">Virgola</string>
     <string name="keypad_backspace">Cancella cifra</string>
     <string name="date_picker_confirm">OK</string>
@@ -67,6 +99,9 @@
     <string name="new_category_name">Nome</string>
     <string name="new_category_color">Colore</string>
     <string name="new_category_icon">Icona</string>
+    <string name="new_category_subcategories">Sottocategorie · facoltative</string>
+    <!-- %1$s: subcategory name -->
+    <string name="new_category_remove_subcategory">Togli la sottocategoria %1$s</string>
     <string name="new_category_create">Crea categoria</string>
     <string name="new_category_name_taken">Hai già una categoria con questo nome. Scegline un altro.</string>
     <string name="new_category_error_create_failed">Non sono riuscito a creare la categoria. Tocca Crea categoria per riprovare.</string>

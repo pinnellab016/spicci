@@ -7,6 +7,8 @@ import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.db.SeedCallback
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
+import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -23,6 +25,10 @@ class AppContainer(
 ) {
     val categoryRepository = CategoryRepository(database)
     val expenseRepository = ExpenseRepository(database)
+    val paymentMethodRepository = PaymentMethodRepository(database)
+
+    /** The last deleted expense, for the "Annulla" of the snackbar. Lives as long as the process. */
+    val recentlyDeleted = RecentlyDeleted()
 
     companion object {
         fun create(context: Context): AppContainer {

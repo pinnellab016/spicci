@@ -8,9 +8,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
+import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.domain.calc.DayGroup
 import it.pinnella.spicci.domain.calc.groupByDay
 import it.pinnella.spicci.domain.model.Category
+import it.pinnella.spicci.domain.model.PaymentMethod
+import it.pinnella.spicci.domain.model.Subcategory
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
@@ -29,14 +32,18 @@ data class HomeUiState(
     val days: List<DayGroup> = emptyList(),
     /** Every category by id, archived included, to draw each expense row. */
     val categories: Map<Long, Category> = emptyMap(),
+    /** Every subcategory and payment method by id, archived included, for the second line of a row. */
+    val subcategories: Map<Long, Subcategory> = emptyMap(),
+    val paymentMethods: Map<Long, PaymentMethod> = emptyMap(),
     /** False until the first read from the database, so the empty state does not flash. */
     val loaded: Boolean = false,
 )
 
-/** M1 Home: the current month's expenses grouped by day. Budget card and month selector arrive in M3. */
+/** Home of M2: the current month's expenses grouped by day. Budget card and month selector arrive in M3. */
 class HomeViewModel(
     expenses: ExpenseRepository,
     categories: CategoryRepository,
+    paymentMethods: PaymentMethodRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -46,12 +53,19 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = today
         .flatMapLatest { day ->
             val month = YearMonth.from(day)
-            combine(expenses.observeMonth(month), categories.observeAll()) { monthExpenses, allCategories ->
+            combine(
+                expenses.observeMonth(month),
+                categories.observeAll(),
+                categories.observeAllSubcategories(),
+                paymentMethods.observeAll(),
+            ) { monthExpenses, allCategories, allSubcategories, allMethods ->
                 HomeUiState(
                     month = month,
                     today = day,
                     days = groupByDay(monthExpenses),
                     categories = allCategories.associateBy { it.id },
+                    subcategories = allSubcategories.associateBy { it.id },
+                    paymentMethods = allMethods.associateBy { it.id },
                     loaded = true,
                 )
             }
@@ -70,7 +84,12 @@ class HomeViewModel(
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                HomeViewModel(container.expenseRepository, container.categoryRepository, container.clock)
+                HomeViewModel(
+                    container.expenseRepository,
+                    container.categoryRepository,
+                    container.paymentMethodRepository,
+                    container.clock,
+                )
             }
         }
     }

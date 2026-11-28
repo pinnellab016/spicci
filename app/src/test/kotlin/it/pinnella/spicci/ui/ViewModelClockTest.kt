@@ -7,7 +7,10 @@ import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.domain.money.KeypadKey
-import it.pinnella.spicci.ui.expense.NewExpenseViewModel
+import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.ui.expense.EditorMode
+import it.pinnella.spicci.ui.expense.ExpenseEditorViewModel
+import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.home.HomeViewModel
 import java.time.Clock
 import java.time.Instant
@@ -59,6 +62,10 @@ class ViewModelClockTest {
         Dispatchers.resetMain()
     }
 
+    private fun newExpense(clock: Clock) = ExpenseEditorViewModel(
+        EditorMode.New, expenses, categories, PaymentMethodRepository(db), RecentlyDeleted(), clock, SavedStateHandle(),
+    )
+
     private fun waitUntil(condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 5_000
         while (!condition()) {
@@ -67,7 +74,7 @@ class ViewModelClockTest {
         }
     }
 
-    private fun draft(viewModel: NewExpenseViewModel) {
+    private fun draft(viewModel: ExpenseEditorViewModel) {
         viewModel.onKey(KeypadKey.Digit(1))
         viewModel.onKey(KeypadKey.Digit(2))
         viewModel.selectCategory(categoryId)
@@ -77,14 +84,14 @@ class ViewModelClockTest {
     fun draftLeftOpenAcrossMidnightIsSavedWithTheNewToday() {
         // 23:58 on 30 November in Rome.
         val clock = MovableClock(Instant.parse("2026-11-30T22:58:00Z"), rome)
-        val viewModel = NewExpenseViewModel(expenses, categories, clock, SavedStateHandle())
+        val viewModel = newExpense(clock)
         draft(viewModel)
         assertEquals(LocalDate.of(2026, 11, 30), viewModel.uiState.value.date)
 
         clock.now = Instant.parse("2026-12-01T07:00:00Z")
         viewModel.save()
 
-        waitUntil { viewModel.uiState.value.saved }
+        waitUntil { viewModel.uiState.value.done }
         val december = runBlocking { expenses.observeMonth(YearMonth.of(2026, 12)).first() }
         assertEquals(listOf(LocalDate.of(2026, 12, 1)), december.map { it.date })
     }
@@ -92,7 +99,7 @@ class ViewModelClockTest {
     @Test
     fun resumeAfterMidnightMovesTheDefaultDate() {
         val clock = MovableClock(Instant.parse("2026-11-30T22:58:00Z"), rome)
-        val viewModel = NewExpenseViewModel(expenses, categories, clock, SavedStateHandle())
+        val viewModel = newExpense(clock)
         clock.now = Instant.parse("2026-12-01T07:00:00Z")
         viewModel.refreshToday()
         assertEquals(LocalDate.of(2026, 12, 1), viewModel.uiState.value.date)
@@ -102,7 +109,7 @@ class ViewModelClockTest {
     @Test
     fun pickedDateStaysAcrossMidnight() {
         val clock = MovableClock(Instant.parse("2026-11-30T22:58:00Z"), rome)
-        val viewModel = NewExpenseViewModel(expenses, categories, clock, SavedStateHandle())
+        val viewModel = newExpense(clock)
         draft(viewModel)
         viewModel.selectDate(LocalDate.of(2026, 11, 28))
 
@@ -110,7 +117,7 @@ class ViewModelClockTest {
         viewModel.refreshToday()
         viewModel.save()
 
-        waitUntil { viewModel.uiState.value.saved }
+        waitUntil { viewModel.uiState.value.done }
         val november = runBlocking { expenses.observeMonth(YearMonth.of(2026, 11)).first() }
         assertEquals(listOf(LocalDate.of(2026, 11, 28)), november.map { it.date })
     }
@@ -118,7 +125,7 @@ class ViewModelClockTest {
     @Test
     fun futureDateCannotBePicked() {
         val clock = MovableClock(Instant.parse("2026-11-15T10:00:00Z"), rome)
-        val viewModel = NewExpenseViewModel(expenses, categories, clock, SavedStateHandle())
+        val viewModel = newExpense(clock)
         viewModel.selectDate(LocalDate.of(2026, 11, 16))
         assertEquals(LocalDate.of(2026, 11, 15), viewModel.uiState.value.date)
     }
@@ -140,13 +147,13 @@ class ViewModelClockTest {
         }
         val instant = Instant.parse("2026-10-31T23:30:00Z")
 
-        val inRome = HomeViewModel(expenses, categories, Clock.fixed(instant, rome))
+        val inRome = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, rome))
         val inRomeState = runBlocking { inRome.uiState.first { it.loaded } }
         assertEquals(YearMonth.of(2026, 11), inRomeState.month)
         assertEquals(listOf(LocalDate.of(2026, 11, 1)), inRomeState.days.map { it.date })
         assertEquals(listOf(100L), inRomeState.days.map { it.totalCents })
 
-        val inLosAngeles = HomeViewModel(expenses, categories, Clock.fixed(instant, ZoneId.of("America/Los_Angeles")))
+        val inLosAngeles = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, ZoneId.of("America/Los_Angeles")))
         val inLosAngelesState = runBlocking { inLosAngeles.uiState.first { it.loaded } }
         assertEquals(YearMonth.of(2026, 10), inLosAngelesState.month)
         assertEquals(listOf(LocalDate.of(2026, 10, 31)), inLosAngelesState.days.map { it.date })

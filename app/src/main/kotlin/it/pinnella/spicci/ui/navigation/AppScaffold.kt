@@ -9,11 +9,14 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,25 +36,66 @@ import androidx.navigation3.ui.NavDisplay
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.ui.category.NewCategoryScreen
 import it.pinnella.spicci.ui.category.NewCategoryViewModel
-import it.pinnella.spicci.ui.expense.NewExpenseScreen
-import it.pinnella.spicci.ui.expense.NewExpenseViewModel
+import it.pinnella.spicci.ui.expense.EditorMode
+import it.pinnella.spicci.ui.expense.ExpenseEditorScreen
+import it.pinnella.spicci.ui.expense.ExpenseEditorViewModel
+import it.pinnella.spicci.ui.expense.UndoDeleteEffect
+import it.pinnella.spicci.ui.expense.UndoSnackbar
 import it.pinnella.spicci.ui.home.HomeScreen
 import it.pinnella.spicci.ui.home.HomeViewModel
 import it.pinnella.spicci.ui.report.ReportScreen
 import it.pinnella.spicci.ui.settings.SettingsScreen
+import it.pinnella.spicci.ui.theme.Spacing
 
-/** Root of the app: one back stack (Navigation 3), the bottom bar with the three tabs, full-screen pages above. */
+/**
+ * Root of the app: one back stack (Navigation 3), the bottom bar with the three tabs, full-screen
+ * pages above, and the snackbar of "Annulla" (docs/PIANO-TECNICO.md, section 9).
+ */
 @Composable
 fun AppScaffold(container: AppContainer) {
     val backStack = rememberNavBackStack(HomeKey)
-    // Id of the category just created from New expense, handed back to it once.
+    // Id of the category just created from the expense editor, handed back to it once.
     var createdCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val onTab = showsBottomBar(backStack)
+
+    UndoDeleteEffect(
+        recentlyDeleted = container.recentlyDeleted,
+        expenses = container.expenseRepository,
+        clock = container.clock,
+        snackbarHostState = snackbarHostState,
+        visible = onTab,
+    )
+
+    @Composable
+    fun ExpenseEditorEntry(mode: EditorMode, key: NavKey, onDuplicate: (() -> Unit)? = null) {
+        val viewModel: ExpenseEditorViewModel = viewModel(factory = ExpenseEditorViewModel.factory(container, mode))
+        LaunchedEffect(createdCategoryId) {
+            createdCategoryId?.let { id ->
+                viewModel.onCategoryCreated(id)
+                createdCategoryId = null
+            }
+        }
+        ExpenseEditorScreen(
+            viewModel = viewModel,
+            onClose = { backStack.popIf(key) },
+            onNewCategory = { backStack.pushIfNotOnTop(NewCategoryKey) },
+            onDuplicate = onDuplicate,
+        )
+    }
 
     Scaffold(
         // Lets Maestro find composables by their test tag as resource id.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(start = Spacing.s4, end = Spacing.s4, bottom = Spacing.s4),
+                snackbar = { UndoSnackbar(it) },
+            )
+        },
         bottomBar = {
-            if (showsBottomBar(backStack)) {
+            if (onTab) {
                 BottomBar(
                     selected = selectedTab(backStack),
                     onSelect = { tab ->
@@ -80,25 +124,23 @@ fun AppScaffold(container: AppContainer) {
                 entry<HomeKey> {
                     HomeScreen(
                         viewModel = viewModel(factory = HomeViewModel.factory(container)),
+                        snackbarShown = snackbarHostState.currentSnackbarData != null,
                         onAddExpense = { backStack.pushIfNotOnTop(NewExpenseKey) },
+                        onExpenseClick = { id -> backStack.pushIfNotOnTop(EditExpenseKey(id)) },
                     )
                 }
                 entry<ReportKey> { ReportScreen() }
                 entry<SettingsKey> { SettingsScreen() }
-                entry<NewExpenseKey> {
-                    val viewModel: NewExpenseViewModel = viewModel(factory = NewExpenseViewModel.factory(container))
-                    LaunchedEffect(createdCategoryId) {
-                        createdCategoryId?.let { id ->
-                            viewModel.onCategoryCreated(id)
-                            createdCategoryId = null
-                        }
-                    }
-                    NewExpenseScreen(
-                        viewModel = viewModel,
-                        onClose = { backStack.popIf(NewExpenseKey) },
-                        onNewCategory = { backStack.pushIfNotOnTop(NewCategoryKey) },
+                entry<NewExpenseKey> { key -> ExpenseEditorEntry(EditorMode.New, key) }
+                entry<EditExpenseKey> { key ->
+                    ExpenseEditorEntry(
+                        mode = EditorMode.Edit(key.expenseId),
+                        key = key,
+                        // The copy replaces Edit: unsaved changes to the original are dropped, as with Close.
+                        onDuplicate = { backStack.replaceTop(key, DuplicateExpenseKey(key.expenseId)) },
                     )
                 }
+                entry<DuplicateExpenseKey> { key -> ExpenseEditorEntry(EditorMode.Duplicate(key.sourceId), key) }
                 entry<NewCategoryKey> {
                     NewCategoryScreen(
                         viewModel = viewModel(factory = NewCategoryViewModel.factory(container)),
@@ -122,6 +164,11 @@ private fun NavBackStack<NavKey>.pushIfNotOnTop(key: NavKey) {
 /** Closes [key] only if it is still on top, so a late callback cannot close another page. */
 private fun NavBackStack<NavKey>.popIf(key: NavKey) {
     if (size > 1 && lastOrNull() == key) removeAt(lastIndex)
+}
+
+/** Swaps [key] for [replacement] if [key] is still on top. */
+private fun NavBackStack<NavKey>.replaceTop(key: NavKey, replacement: NavKey) {
+    if (lastOrNull() == key) set(lastIndex, replacement)
 }
 
 @Composable

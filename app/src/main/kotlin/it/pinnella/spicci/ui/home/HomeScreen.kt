@@ -1,5 +1,7 @@
 package it.pinnella.spicci.ui.home
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +28,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +41,8 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.DayGroup
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.Expense
+import it.pinnella.spicci.domain.model.PaymentMethod
+import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.SpicciTopBar
@@ -55,27 +60,41 @@ object HomeTags {
     const val EMPTY = "home_empty"
     const val LIST = "expense_list"
     fun dayTotal(date: LocalDate) = "day_total_$date"
+    fun expense(id: Long) = "expense_$id"
 }
 
 @Composable
-fun HomeScreen(viewModel: HomeViewModel, onAddExpense: () -> Unit) {
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onAddExpense: () -> Unit,
+    onExpenseClick: (Long) -> Unit,
+    /** The undo snackbar is up: the + button moves above it, as in home-spesa-eliminata.html. */
+    snackbarShown: Boolean = false,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshToday()
         onPauseOrDispose { }
     }
-    HomeContent(state = state, onAddExpense = onAddExpense)
+    HomeContent(state = state, onAddExpense = onAddExpense, onExpenseClick = onExpenseClick, snackbarShown = snackbarShown)
 }
 
 @Composable
-fun HomeContent(state: HomeUiState, onAddExpense: () -> Unit) {
+fun HomeContent(
+    state: HomeUiState,
+    onAddExpense: () -> Unit,
+    onExpenseClick: (Long) -> Unit,
+    snackbarShown: Boolean = false,
+) {
+    // 48 dp snackbar plus 16 dp gap.
+    val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             SpicciTopBar(title = formatMonthTitle(state.month))
             when {
                 !state.loaded -> Unit
                 state.days.isEmpty() -> EmptyMonth(monthIndex = state.month.monthValue - 1)
-                else -> ExpenseList(state)
+                else -> ExpenseList(state, onExpenseClick)
             }
         }
         FloatingActionButton(
@@ -85,7 +104,7 @@ fun HomeContent(state: HomeUiState, onAddExpense: () -> Unit) {
             contentColor = MaterialTheme.spicciColors.onAccent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(Spacing.s4)
+                .padding(start = Spacing.s4, end = Spacing.s4, top = Spacing.s4, bottom = Spacing.s4 + fabLift)
                 .testTag(HomeTags.ADD_EXPENSE),
         ) {
             Icon(
@@ -123,7 +142,7 @@ private fun EmptyMonth(monthIndex: Int) {
 }
 
 @Composable
-private fun ExpenseList(state: HomeUiState) {
+private fun ExpenseList(state: HomeUiState, onExpenseClick: (Long) -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -137,7 +156,13 @@ private fun ExpenseList(state: HomeUiState) {
                 DayHeader(day = day, today = state.today)
             }
             items(day.expenses, key = { it.id }) { expense ->
-                ExpenseRow(expense = expense, category = state.categories[expense.categoryId])
+                ExpenseRow(
+                    expense = expense,
+                    category = state.categories[expense.categoryId],
+                    subcategory = expense.subcategoryId?.let(state.subcategories::get),
+                    paymentMethod = expense.paymentMethodId?.let(state.paymentMethods::get),
+                    onClick = { onExpenseClick(expense.id) },
+                )
             }
         }
     }
@@ -175,12 +200,21 @@ private fun DayHeader(day: DayGroup, today: LocalDate) {
 }
 
 @Composable
-private fun ExpenseRow(expense: Expense, category: Category?) {
+private fun ExpenseRow(
+    expense: Expense,
+    category: Category?,
+    subcategory: Subcategory?,
+    paymentMethod: PaymentMethod?,
+    onClick: () -> Unit,
+) {
+    val details = expenseDetailParts(subcategory?.name, paymentMethod?.name, expense.note)
+        .joinToString(stringResource(R.string.home_row_details_separator))
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .semantics(mergeDescendants = true) {},
+            .clickable(onClickLabel = stringResource(R.string.home_row_edit), role = Role.Button, onClick = onClick)
+            .testTag(HomeTags.expense(expense.id)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {
@@ -190,14 +224,30 @@ private fun ExpenseRow(expense: Expense, category: Category?) {
             size = 36.dp,
             iconSize = 20.dp,
         )
-        Text(
-            text = category?.name.orEmpty(),
-            style = MaterialTheme.typography.titleMedium.copy(lineHeight = AmountStyles.list.lineHeight),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier.weight(1f),
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = category?.name.orEmpty(),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    lineHeight = if (details.isEmpty()) AmountStyles.list.lineHeight else 20.sp,
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (details.isNotEmpty()) {
+                Text(
+                    text = details,
+                    // 13/16 as in the mockup row subtitle.
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         Text(
             text = formatEuro(expense.amountCents),
             style = AmountStyles.list,

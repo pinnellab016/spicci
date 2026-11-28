@@ -2,6 +2,7 @@ package it.pinnella.spicci.ui.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,11 +26,17 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.ui.theme.Spacing
 
 /**
- * The 64 dp top bar of the mockups: centred title, optional close button on the left and
- * an empty 48 dp slot on the right so the title stays centred.
+ * The 64 dp top bar of the mockups: optional close button on the left, then the title.
+ * Without [actions] the title is centred, with an empty 48 dp slot on the right; with actions
+ * (Edit expense) the title starts after the close button and the actions sit on the right.
  */
 @Composable
-fun SpicciTopBar(title: String, modifier: Modifier = Modifier, onClose: (() -> Unit)? = null) {
+fun SpicciTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
+    actions: (@Composable RowScope.() -> Unit)? = null,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -52,13 +59,13 @@ fun SpicciTopBar(title: String, modifier: Modifier = Modifier, onClose: (() -> U
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
+            textAlign = if (actions == null) TextAlign.Center else TextAlign.Start,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
         )
-        Box(Modifier.size(48.dp))
+        if (actions == null) Box(Modifier.size(48.dp)) else actions()
     }
 }

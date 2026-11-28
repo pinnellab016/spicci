@@ -19,7 +19,15 @@ data object SettingsKey : NavKey
 @Serializable
 data object NewExpenseKey : NavKey
 
-/** Full-screen: New category, opened from New expense. Hides the bottom bar. */
+/** Full-screen: Edit expense, opened by tapping a row of the Home. Hides the bottom bar. */
+@Serializable
+data class EditExpenseKey(val expenseId: Long) : NavKey
+
+/** Full-screen: New expense filled with a copy of [sourceId], dated today (F19). Hides the bottom bar. */
+@Serializable
+data class DuplicateExpenseKey(val sourceId: Long) : NavKey
+
+/** Full-screen: New category, opened from the expense editor. Hides the bottom bar. */
 @Serializable
 data object NewCategoryKey : NavKey
 

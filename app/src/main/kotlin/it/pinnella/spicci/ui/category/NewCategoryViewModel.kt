@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.CreateCategoryResult
+import it.pinnella.spicci.domain.validation.isNameAvailable
 import it.pinnella.spicci.ui.components.CategoryIcon
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,12 @@ data class NewCategoryUiState(
     val name: String = "",
     val colorIndex: Int = 0,
     val iconKey: String = CategoryIcon.Default.key,
+    /** Optional subcategories, created together with the category, in this order. */
+    val subcategories: List<String> = emptyList(),
+    /** Name being typed in the "Aggiungi" dialog; null when the dialog is closed. */
+    val subcategoryDraft: String? = null,
+    /** The typed subcategory is already in the list (case and outer spaces ignored). */
+    val subcategoryTaken: Boolean = false,
     /** The name clashes with an active category: shown under the field until the name changes. */
     val nameTaken: Boolean = false,
     val saving: Boolean = false,
@@ -43,6 +50,7 @@ class NewCategoryViewModel(
             name = savedState.get<String>(KEY_NAME).orEmpty(),
             colorIndex = savedState.get<Int>(KEY_COLOR) ?: 0,
             iconKey = savedState.get<String>(KEY_ICON) ?: CategoryIcon.Default.key,
+            subcategories = savedState.get<ArrayList<String>>(KEY_SUBCATEGORIES).orEmpty(),
         ),
     )
     val uiState: StateFlow<NewCategoryUiState> = _uiState.asStateFlow()
@@ -73,13 +81,41 @@ class NewCategoryViewModel(
         _uiState.update { it.copy(iconKey = key) }
     }
 
+    fun openSubcategoryDialog() = _uiState.update { it.copy(subcategoryDraft = "", subcategoryTaken = false) }
+
+    fun onSubcategoryNameChange(name: String) = _uiState.update {
+        if (it.subcategoryDraft == null) it else it.copy(subcategoryDraft = name, subcategoryTaken = false)
+    }
+
+    fun dismissSubcategoryDialog() = _uiState.update { it.copy(subcategoryDraft = null, subcategoryTaken = false) }
+
+    /** Adds the typed name to the list; a name already in it is refused, as the database would. */
+    fun confirmSubcategory() {
+        val state = _uiState.value
+        val name = state.subcategoryDraft?.trim() ?: return
+        if (name.isEmpty()) return
+        if (!isNameAvailable(name, state.subcategories)) {
+            _uiState.update { it.copy(subcategoryTaken = true) }
+            return
+        }
+        val list = state.subcategories + name
+        savedState[KEY_SUBCATEGORIES] = ArrayList(list)
+        _uiState.update { it.copy(subcategories = list, subcategoryDraft = null) }
+    }
+
+    fun removeSubcategory(index: Int) {
+        val list = _uiState.value.subcategories.filterIndexed { i, _ -> i != index }
+        savedState[KEY_SUBCATEGORIES] = ArrayList(list)
+        _uiState.update { it.copy(subcategories = list) }
+    }
+
     fun create() {
         val state = _uiState.value
         if (!state.canCreate) return
         _uiState.update { it.copy(saving = true, createFailed = false) }
         viewModelScope.launch {
             val result = try {
-                categories.create(state.name, state.colorIndex, state.iconKey)
+                categories.create(state.name, state.colorIndex, state.iconKey, state.subcategories)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -97,6 +133,7 @@ class NewCategoryViewModel(
         private const val KEY_NAME = "name"
         private const val KEY_COLOR = "colorIndex"
         private const val KEY_ICON = "iconKey"
+        private const val KEY_SUBCATEGORIES = "subcategories"
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {

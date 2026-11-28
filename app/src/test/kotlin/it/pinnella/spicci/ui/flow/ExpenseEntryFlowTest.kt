@@ -23,7 +23,7 @@ import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.domain.money.KeypadKey
 import it.pinnella.spicci.ui.category.NewCategoryTags
 import it.pinnella.spicci.ui.components.keypadTag
-import it.pinnella.spicci.ui.expense.NewExpenseTags
+import it.pinnella.spicci.ui.expense.ExpenseEditorTags
 import it.pinnella.spicci.ui.home.HomeTags
 import it.pinnella.spicci.ui.navigation.AppScaffold
 import it.pinnella.spicci.ui.theme.SpicciTheme
@@ -89,12 +89,12 @@ class ExpenseEntryFlowTest {
         }
         launchApp()
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.category(id))
+        waitForTag(ExpenseEditorTags.category(id))
         typeAmount("18,3")
 
         // The two taps: category and Save.
-        compose.onNodeWithTag(NewExpenseTags.category(id)).performClick()
-        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.category(id)).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
 
         waitForTag(HomeTags.LIST)
         val saved = savedExpenses().single()
@@ -115,9 +115,9 @@ class ExpenseEntryFlowTest {
         compose.onNodeWithText("Ancora nessuna spesa a novembre").assertIsDisplayed()
 
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.NEW_CATEGORY)
+        waitForTag(ExpenseEditorTags.NEW_CATEGORY)
         typeAmount("18,3")
-        compose.onNodeWithTag(NewExpenseTags.NEW_CATEGORY).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.NEW_CATEGORY).performClick()
 
         waitForTag(NewCategoryTags.NAME)
         compose.onNodeWithTag(NewCategoryTags.NAME).performTextInput("Alimentari")
@@ -127,14 +127,14 @@ class ExpenseEntryFlowTest {
         // Back in New expense: the draft is intact and the new category is selected.
         // Wait for New category to be gone (its name field also shows "Alimentari").
         compose.waitUntilDoesNotExist(hasTestTag(NewCategoryTags.NAME), 5_000)
-        waitForTag(NewExpenseTags.AMOUNT)
-        compose.waitUntilAtLeastOneExists(hasTestTag(NewExpenseTags.category(1)), 5_000)
-        compose.onNodeWithTag(NewExpenseTags.AMOUNT)
+        waitForTag(ExpenseEditorTags.AMOUNT)
+        compose.waitUntilAtLeastOneExists(hasTestTag(ExpenseEditorTags.category(1)), 5_000)
+        compose.onNodeWithTag(ExpenseEditorTags.AMOUNT)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("18,3\u00A0€"))))
         val categoryId = runBlocking { container.categoryRepository.observeActive().first().single().id }
-        compose.onNodeWithTag(NewExpenseTags.category(categoryId)).assertIsSelected()
+        compose.onNodeWithTag(ExpenseEditorTags.category(categoryId)).assertIsSelected()
 
-        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
 
         waitForTag(HomeTags.LIST)
         val saved = savedExpenses().single()
@@ -154,20 +154,20 @@ class ExpenseEntryFlowTest {
         }
         launchApp()
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.SAVE)
+        waitForTag(ExpenseEditorTags.SAVE)
 
-        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
         compose.onNodeWithText("Scrivi un importo maggiore di zero.").assertIsDisplayed()
 
         typeAmount("0")
-        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
         compose.onNodeWithText("Scrivi un importo maggiore di zero.").assertIsDisplayed()
 
         typeAmount("5")
         compose.onNodeWithText("Scegli una categoria.").assertIsDisplayed()
 
-        compose.onNodeWithTag(NewExpenseTags.category(id)).performClick()
-        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.category(id)).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
         waitForTag(HomeTags.LIST)
         assertEquals(listOf(500L), savedExpenses().map { it.amountCents })
     }
@@ -177,8 +177,8 @@ class ExpenseEntryFlowTest {
         runBlocking { container.categoryRepository.create("Casa", 0, "home") }
         launchApp()
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.NEW_CATEGORY)
-        compose.onNodeWithTag(NewExpenseTags.NEW_CATEGORY).performClick()
+        waitForTag(ExpenseEditorTags.NEW_CATEGORY)
+        compose.onNodeWithTag(ExpenseEditorTags.NEW_CATEGORY).performClick()
         waitForTag(NewCategoryTags.NAME)
         compose.onNodeWithTag(NewCategoryTags.NAME).performTextInput(" casa ")
         compose.onNodeWithTag(NewCategoryTags.CREATE).performClick()
@@ -191,7 +191,7 @@ class ExpenseEntryFlowTest {
     fun closingNewExpenseSavesNothing() {
         launchApp()
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.SAVE)
+        waitForTag(ExpenseEditorTags.SAVE)
         typeAmount("12")
         compose.onNodeWithTag("close").performClick()
         waitForTag(HomeTags.EMPTY)
@@ -199,8 +199,8 @@ class ExpenseEntryFlowTest {
 
         // Reopened: a fresh, empty draft.
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.AMOUNT)
-        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0\u00A0€")
+        waitForTag(ExpenseEditorTags.AMOUNT)
+        compose.onNodeWithTag(ExpenseEditorTags.AMOUNT).assertTextEquals("0\u00A0€")
     }
 
     @Test
@@ -210,16 +210,16 @@ class ExpenseEntryFlowTest {
         }
         launchApp()
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.category(id))
+        waitForTag(ExpenseEditorTags.category(id))
         typeAmount("7")
-        compose.onNodeWithTag(NewExpenseTags.category(id)).performClick()
-        compose.onNodeWithTag(NewExpenseTags.SAVE).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.category(id)).performClick()
+        compose.onNodeWithTag(ExpenseEditorTags.SAVE).performClick()
         waitForTag(HomeTags.LIST)
 
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
-        waitForTag(NewExpenseTags.category(id))
-        compose.onNodeWithTag(NewExpenseTags.AMOUNT).assertTextEquals("0\u00A0€")
-        compose.onNodeWithTag(NewExpenseTags.category(id)).assertIsNotSelected()
+        waitForTag(ExpenseEditorTags.category(id))
+        compose.onNodeWithTag(ExpenseEditorTags.AMOUNT).assertTextEquals("0\u00A0€")
+        compose.onNodeWithTag(ExpenseEditorTags.category(id)).assertIsNotSelected()
         compose.onNodeWithText("Oggi").assertIsDisplayed()
         assertEquals(1, savedExpenses().size)
     }

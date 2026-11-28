@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,11 +45,15 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.CategoryIcon
+import it.pinnella.spicci.ui.components.ChoiceChip
+import it.pinnella.spicci.ui.components.IconChip
+import it.pinnella.spicci.ui.components.SubcategoryNameDialog
 import it.pinnella.spicci.ui.components.SpicciTopBar
 import it.pinnella.spicci.ui.components.categoryColor
 import it.pinnella.spicci.ui.theme.Radius
@@ -58,6 +64,8 @@ import it.pinnella.spicci.ui.theme.spicciColors
 object NewCategoryTags {
     const val NAME = "category_name"
     const val CREATE = "create_category"
+    const val ADD_SUBCATEGORY = "add_subcategory"
+    fun subcategory(index: Int) = "new_subcategory_$index"
     fun color(index: Int) = "color_$index"
     fun icon(key: String) = "icon_$key"
 }
@@ -75,9 +83,21 @@ fun NewCategoryScreen(
         onNameChange = viewModel::onNameChange,
         onSelectColor = viewModel::selectColor,
         onSelectIcon = viewModel::selectIcon,
+        onAddSubcategory = viewModel::openSubcategoryDialog,
+        onRemoveSubcategory = viewModel::removeSubcategory,
         onCreate = viewModel::create,
         onClose = onClose,
     )
+    state.subcategoryDraft?.let { name ->
+        SubcategoryNameDialog(
+            name = name,
+            error = if (state.subcategoryTaken) stringResource(R.string.subcategory_name_taken) else null,
+            busy = false,
+            onNameChange = viewModel::onSubcategoryNameChange,
+            onConfirm = viewModel::confirmSubcategory,
+            onDismiss = viewModel::dismissSubcategoryDialog,
+        )
+    }
 }
 
 @Composable
@@ -86,6 +106,8 @@ fun NewCategoryContent(
     onNameChange: (String) -> Unit,
     onSelectColor: (Int) -> Unit,
     onSelectIcon: (String) -> Unit,
+    onAddSubcategory: () -> Unit,
+    onRemoveSubcategory: (Int) -> Unit,
     onCreate: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -138,6 +160,9 @@ fun NewCategoryContent(
             Section(title = stringResource(R.string.new_category_icon)) {
                 IconGrid(selected = state.iconKey, onSelect = onSelectIcon)
             }
+            Section(title = stringResource(R.string.new_category_subcategories), spacing = Spacing.s2) {
+                SubcategoryList(names = state.subcategories, onAdd = onAddSubcategory, onRemove = onRemoveSubcategory)
+            }
         }
         Button(
             onClick = onCreate,
@@ -155,8 +180,8 @@ fun NewCategoryContent(
 }
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
+private fun Section(title: String, spacing: Dp = Spacing.s3, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,
@@ -257,5 +282,38 @@ private fun IconGrid(selected: String, onSelect: (String) -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+/** Subcategories typed so far (tap one to take it away) and the "Aggiungi" chip. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SubcategoryList(names: List<String>, onAdd: () -> Unit, onRemove: (Int) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        names.forEachIndexed { index, name ->
+            val removeLabel = stringResource(R.string.new_category_remove_subcategory, name)
+            ChoiceChip(
+                label = name,
+                selected = true,
+                onClick = { onRemove(index) },
+                trailingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                modifier = Modifier
+                    .semantics { contentDescription = removeLabel }
+                    .testTag(NewCategoryTags.subcategory(index)),
+            )
+        }
+        IconChip(
+            label = stringResource(R.string.new_expense_add_subcategory),
+            icon = R.drawable.ic_add,
+            onClick = onAdd,
+            description = stringResource(R.string.new_expense_add_subcategory_description),
+            modifier = Modifier.testTag(NewCategoryTags.ADD_SUBCATEGORY),
+        )
     }
 }

@@ -1,5 +1,6 @@
 # Single source of truth for versions. Reconfirmed on Google Maven / Maven Central on 2026-11-17;
-# patch updates (AGP, Compose BOM, Lifecycle, Navigation 3, Robolectric) reconfirmed on 2026-11-28.
+# patch updates (AGP, Compose BOM, Lifecycle, Navigation 3, Robolectric) reconfirmed on 2026-11-28;
+# Roborazzi reconfirmed on Maven Central on 2026-11-29.
 # Add a library here only when the code starts using it.
 
 [versions]
@@ -18,6 +19,7 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 androidxTestCore = "1.7.0"
 coroutines = "1.11.0"
+roborazzi = "1.79.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -45,6 +47,9 @@ junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+# Screenshots of the screens on the JVM (Robolectric), compared by eye with docs/design/screens.
+roborazzi = { module = "io.github.takahirom.roborazzi:roborazzi", version.ref = "roborazzi" }
+roborazzi-compose = { module = "io.github.takahirom.roborazzi:roborazzi-compose", version.ref = "roborazzi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -52,3 +57,4 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidx-room3 = { id = "androidx.room3", version.ref = "room3" }
+roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }

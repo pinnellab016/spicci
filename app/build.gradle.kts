@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room3)
+    alias(libs.plugins.roborazzi)
 }
 
 // The Room 3 plugin registers its extension as "room3" (the KMP guide still shows "room").
@@ -115,6 +116,9 @@ dependencies {
     testImplementation(libs.androidx.sqlite.bundled.jvm)
     testImplementation(composeBom)
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    // Screenshots of the Home variants and Monthly budget (docs/PIANO-TECNICO.md, section 6).
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 }
 
 /**

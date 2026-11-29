@@ -27,8 +27,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       # No keystore in CI: the release APK stays unsigned, which is enough for the permission check.
+      # roborazzi.test.record writes the Roborazzi screenshots during the tests (an artifact, never a blocker).
       - name: Lint, tests, builds and permission check
-        run: ./gradlew lintDebug testDebugUnitTest assembleDebug assembleRelease checkReleaseManifestPermissions
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug assembleRelease checkReleaseManifestPermissions -Proborazzi.test.record=true
 
       - name: Upload debug APK
         if: always()
@@ -36,6 +37,14 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: app/build/outputs/roborazzi/
           if-no-files-found: ignore
 
       - name: Upload reports

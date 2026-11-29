@@ -474,8 +474,8 @@ e frecce del mese). Differenze volute:
 
 - Chiuse con il collaudo M3 (accettate come sono): a budget superato nel mese corrente restano "Restano N giorni"
   senza quota; un mese passato senza budget mostra "Nessun budget per questo mese" senza pulsante.
-- Accanto al keystore c'è un file `spiccipswd`, mai aperto dall'agente. Consigliato di non tenere la password accanto
-  alla chiave: decide l'utente.
+- Chiusa il 29/11/2026: il file `spiccipswd` (mai aperto dall'agente) resta accanto al keystore, per scelta
+  dell'utente. Da rivedere solo se l'app verrà distribuita ad altri.
 - L'app non è ancora stata provata sul telefono vero: serve per il cronometro dei 5 secondi (criterio 1), meglio prima
   di M4, quando arrivano i dati veri.
 

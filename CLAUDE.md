@@ -85,7 +85,11 @@ in quel caso ricaricarle con
 - CI: `gh run list --limit 3`, `gh run watch <id> --exit-status`.
 - Maestro (provato in M1, con il telefono virtuale acceso e l'APK release installato): `maestro test .maestro/`.
   Statistiche disattivate con la variabile utente `MAESTRO_CLI_NO_ANALYTICS=1`. Screenshot di errore e quelli
-  di `takeScreenshot` finiscono in `%USERPROFILE%\.maestro	ests\<data>\`.
+  di `takeScreenshot` finiscono in `%USERPROFILE%\.maestro\tests\<data>\`.
   Compose espone la selezione all'accessibilità come `checked`: nei flussi usare `checked: true`, non `selected`.
 - Tema del telefono virtuale: `adb shell cmd uimode night yes` / `no`.
-- Non ancora provato: `recordRoborazziDebug` (Roborazzi non è ancora tra le dipendenze).
+- Roborazzi (provato in M3): `.\gradlew.bat recordRoborazziDebug` scrive i PNG in `app\build\outputs\roborazzi\`.
+  In alternativa `.\gradlew.bat testDebugUnitTest "-Proborazzi.test.record=true"`: in PowerShell il parametro va
+  tra virgolette. Senza, i test girano ma non salvano immagini.
+- Maestro: per le schede in basso usare gli id `tab_home`, `tab_report`, `tab_settings` (`tapOn: "Home"` può toccare
+  il tasto Home di Android).

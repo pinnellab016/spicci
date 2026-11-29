@@ -1,14 +1,122 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 28 novembre 2026, fine sessione M2 (collaudata).
+Aggiornato il 29 novembre 2026, fine sessione M3 (in attesa di collaudo).
 
 ## Dove siamo
 
-**Tappa M2 (Spesa completa): completata e collaudata dall'utente il 28/11/2026 ("Tutto ok"), sulla versione 0.3.1.**
-Prossima tappa: M3 (Budget e Home). Si parte solo con il via dell'utente.
-M1 è stata collaudata il 28/11/2026 ("Tutto ok"), M0 il 17/11/2026 ("Tutto ok").
+**Tappa M3 (Budget e Home): completata, in attesa del collaudo dell'utente.** Versione 0.4.0 (`versionCode 5`).
+M2 è stata collaudata il 28/11/2026 ("Tutto ok"), M1 il 28/11/2026, M0 il 17/11/2026.
 
 **Fino a M4 l'app si usa solo con dati di prova** (il backup arriva in M4).
+
+Consegna di M3: l'APK release firmato è stato installato **sopra la 0.3.1 senza azzerare i dati** sul telefono
+virtuale `Medium_Phone_API_37.0` (nessun telefono collegato via USB in questa sessione): le tre spese di prova del
+collaudo M2 (sab 28 nov, 77,50 €) erano ancora lì dopo l'aggiornamento, con la nuova scheda "Speso del mese ·
+Nessun budget impostato" (screenshot prima e dopo). Impronta della firma verificata: uguale a quella della sezione
+Firma. Poi, come previsto dalle istruzioni M3, i flussi Maestro hanno azzerato i dati: l'app è rimasta con i dati
+dell'ultimo flusso (`06`). Il cronometro dei 5 secondi (criterio 1) resta da fare sul telefono vero.
+
+Verifiche di uscita M3 (`docs/sessioni/M3.md`):
+
+| Verifica | Esito |
+| --- | --- |
+| Test del dominio con i casi limite | Verdi: `MonthSummaryTest` (mesi di 28, 29, 30, 31 giorni; primo e ultimo giorno; speso = budget; nessun budget; budget cambiato a metà mese; mese passato; residuo negativo; esempio di controllo 25,78 €; notte del cambio d'ora) e `ValidationTest.budgetAmountIsPositiveAndWithinTheKeypadLimit` |
+| Test del repository, criterio 6 | Verdi: `BudgetRepositoryTest.changingTheBudgetMidMonthDoesNotTouchPastMonths` e altri 6 |
+| Test dei ViewModel con orologio fisso, mezzanotte di fine mese | Verdi: `BudgetHomeViewModelTest` (17 test, tra cui `atMidnightAtTheEndOfTheMonthTheHomeMovesToTheNewMonth`, `aPastMonthPickedByTheUserStaysAcrossMidnight`, `aPageLeftOpenAcrossMidnightSavesIntoTheNewMonth`, `pickedMonthSurvivesTheViewModelBeingRecreated`) |
+| Test Compose UI | Verdi: `BudgetHomeFlowTest` (5 test: Impostazioni → Budget → Home, Home senza budget, budget superato con testo, selettore del mese, mese che resta dopo Nuova spesa) |
+| Maestro `05_budget_home`, `06_mesi_passati` sull'APK release, più `01`–`04` | Verdi, tutti e 6 nella stessa esecuzione |
+| Screenshot Roborazzi registrati e confrontati | Sì, 19 immagini (vedi "Confronto con i mockup (M3)") |
+| Lint e controllo dei permessi | Verdi in locale (lint: solo i due avvisi già noti) |
+| CI | Verde: GitHub Actions run 46262003690 (con l'artefatto `screenshots`) |
+| `versionCode 5`, `versionName 0.4.0` | Sì |
+| Tutti i test JVM | 240 test verdi (165 a fine M2) |
+
+## Cosa è stato fatto in M3
+
+1. **Decisioni chiuse dopo M2** scritte in `docs/SPEC.md`, "Chiarimenti": "uso più recente" = spesa inserita più di
+   recente; Annulla solo per l'ultima eliminazione.
+2. **Dominio** (`domain/calc/MonthSummary.kt`): `budgetFor`, `remainingDays` (oggi incluso), `dailyAllowance`
+   (per difetto al centesimo), `monthSummary`, `totalCents`; in `Days.kt` `millisUntilNextDay` (per aggiornare
+   "oggi" a mezzanotte). Modello `Budget`; `isValidBudgetAmount` (maggiore di zero, al massimo 999.999,99 €).
+3. **Dati**: `BudgetDao` (lettura e `@Upsert` di Room 3, dalla documentazione ufficiale) e `BudgetRepository`:
+   `setFromCurrentMonth` scrive solo la riga del mese di oggi (`yyyymm`); i mesi passati non cambiano mai.
+   **Schema del database invariato (versione 1)**: la tabella `budget` esisteva già.
+4. **Budget mensile** (`ui/budget/`): pagina a tutto schermo con freccia Indietro, importo grande, nota "La modifica
+   vale da novembre 2026. I mesi passati mantengono il loro budget.", tastierino dell'app (lo stesso componente di
+   Nuova spesa) e Salva. Si apre con il budget in vigore; come in Modifica, il primo tasto scrive un importo nuovo.
+   Zero o niente: "Scrivi un importo maggiore di zero.". La nota segue il mese anche a pagina aperta a mezzanotte.
+5. **Impostazioni** (`ui/settings/`): una sola riga "Budget mensile" con l'importo in vigore o "Non impostato".
+6. **Home** (`ui/home/`): frecce del mese ai lati del titolo (avanti spenta sul mese corrente, indietro senza limite);
+   scheda del budget (`BudgetCard.kt`) con residuo grande, barra, Speso e Budget, "Restano N giorni · X € al giorno";
+   budget superato in rosso con avviso "Budget superato di X €" e icona; senza budget il riquadro con "Imposta il
+   budget" e, se ci sono spese, "Speso del mese". La scheda scorre con l'elenco.
+7. **Mese mostrato**: salvato in `SavedStateHandle` (resta dopo rotazione, chiusura del processo e Nuova spesa).
+   "Nessun mese scelto" vuol dire mese corrente: a mezzanotte di fine mese la Home passa da sola al mese nuovo (anche
+   restando aperta, con un timer fino alla mezzanotte successiva); un mese passato scelto dall'utente resta.
+8. **Icone nuove** (Material Symbols Outlined, repository Google): `ic_chevron_left`, `ic_chevron_right`,
+   `ic_arrow_back`, `ic_info`, `ic_warning`. La riga delle Impostazioni usa `ic_cat_wallet`.
+9. **Roborazzi 1.79.0** (plugin e due librerie di test, motivate dal piano): `HomeScreenshotTest`. La CI registra gli
+   screenshot e li allega come artefatto `screenshots`, senza bloccare.
+10. **Accessibilità**: barra di avanzamento letta come "Speso il N% del budget" e come indicatore di avanzamento;
+    il titolo del mese viene annunciato quando cambia; avviso, riga dei giorni e nota sono letti come una frase sola.
+11. Le schede in basso hanno gli id `tab_home`, `tab_report`, `tab_settings` (per Maestro).
+
+Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo, vedi Domande aperte):
+- **Mese corrente oltre il budget**: restano "Restano N giorni" (senza "X € al giorno"), sotto l'avviso. F11 e il piano
+  tolgono solo la quota; il mockup del budget superato è un mese passato e non mostra il caso. Suggerito dalla revisione.
+- **Mese passato senza budget**: "Speso del mese X €" e "Nessun budget per questo mese", **senza** il pulsante "Imposta il
+  budget" (il budget si imposta solo dal mese corrente in poi).
+- **Mese corrente senza budget ma con spese**: sopra il riquadro "Nessun budget impostato" c'è "Speso del mese X €".
+- **Mese passato senza spese**: "Nessuna spesa a ottobre", senza la frase "Tocca + per aggiungere la prima".
+- **Percentuale letta ad alta voce**: arrotondata all'intero più vicino, ma mai 100% se il budget non è raggiunto né se
+  è superato (99,96% → 99%, 100,3% → 101%), così concorda con l'avviso. La barra si riempie per millesimi, piena dal 100%.
+- **Mese mostrato dopo un orologio tornato indietro** (cambio di fuso): mai oltre il mese corrente.
+
+## Revisione indipendente M3
+
+Fatta da un sottoagente che aveva solo `docs/SPEC.md`, `docs/PIANO-TECNICO.md` e il diff. **Nessun difetto sui calcoli**:
+ricontrollati da lui quota per difetto con oggi incluso, ultimo giorno, mesi di 28–31 giorni e bisestili, barra,
+budget del mese corrente contro i mesi passati (criterio 6), "superato" solo se speso > budget, mese della Home a
+mezzanotte, dopo la rotazione e dopo Nuova spesa, testi tutti in `strings.xml`, niente `Double`/`Float` per il denaro,
+niente `now()` senza orologio.
+
+| Segnalazione | Gravità | Correzione |
+| --- | --- | --- |
+| Nel mese corrente oltre il budget sparivano anche i giorni rimanenti, che F11 chiede | Da correggere o chiedere | Restano "Restano N giorni" senza quota (scelta da confermare, vedi sopra). Test Compose e flusso `05` aggiornati |
+| Flussi Maestro `05` e `06` non ancora nel commit al momento della revisione | Da completare | Fatti girare verdi e salvati |
+| La nota di Budget mensile restava sul mese vecchio a pagina aperta oltre la mezzanotte (e il salvataggio andava nel mese nuovo) | Minore | Timer di mezzanotte anche su Budget mensile, come nella Home |
+| Il totale della Home non viene dalla query unica dei totali prevista dal piano (§4) | Minore, futuro | Lasciato: oggi i numeri sono giusti (somma dei centesimi delle spese del mese). Da allineare in M6, vedi "Cose da sapere" |
+| Un test ViewModel (spesa in un altro mese) poteva passare senza aspettare il database | Minore | Il test ora aspetta un segnale certo (una spesa da 1 centesimo nel mese mostrato) |
+| Percentuale letta e barra potevano dire "100%" sotto o sopra il budget | Minore | Mai 100% se speso ≠ budget. Test `spokenPercentAgreesWithOverBudget` |
+| La barra non era esposta come indicatore di avanzamento | Minore | Aggiunto `progressBarRangeInfo` |
+| Il cambio di mese non veniva annunciato | Osservazione | Titolo del mese come regione "live" |
+| Un budget non valido nel database (es. 0 da un import sbagliato) farebbe chiudere la Home | Osservazione, M4 | Lasciato: il validatore del backup (M4) deve rifiutare budget ≤ 0. Annotato in "Cose da sapere" |
+| `fontScale` 1,5 fotografato solo sulla Home normale | Osservazione | Aggiunti Budget mensile e Home senza budget a 1,5: nessun testo tagliato |
+| Nomi dei mesi da `java.time` e non da `strings.xml` | Osservazione | Lasciato: stesso schema di M1 (lingua fissa italiana) |
+
+## Confronto con i mockup (M3)
+
+Screenshot Roborazzi (app vera su database in memoria, orologio fisso a domenica 15 novembre 2026, schermo 390×844 dp
+a 2x), in `app/build/outputs/roborazzi/` (artefatto `screenshots` in CI). Confrontati a vista:
+- `home_normale` (chiaro e scuro) con `home.html` e `home-scuro.html`: 412,60 €, barra al 71%, Speso 987,40 €,
+  Budget 1.400,00 €, "Restano 16 giorni · 25,78 € al giorno". Uguali.
+- `home_budget_superato` (chiaro e scuro) con `home-budget-superato.html` (ottobre): −62,40 € in rosso, barra piena
+  rossa, avviso con icona. Uguali.
+- `home_nessun_budget` con `home-primo-avvio.html`: uguale.
+- `home_dopo_eliminazione` con `home-spesa-eliminata.html`: snackbar con Annulla, + sopra lo snackbar. Uguale (colori
+  dello snackbar come in M2).
+- `budget_mensile` con `budget-mensile.html` e `impostazioni` con la prima riga di `impostazioni.html`: uguali.
+- In più: `home_mese_passato`, `home_budget_superato_mese_corrente` (con "Restano 16 giorni"), e a `fontScale` 1,5
+  `home_normale`, `home_nessun_budget`, `budget_mensile`: l'importo grande si rimpicciolisce invece di essere tagliato;
+  la riga dei giorni va a capo.
+- Contrasto calcolato per ogni coppia nuova, nei due temi: residuo rosso su scheda 5,26 / 8,46; avviso 7,24 / 7,24;
+  testi secondari su scheda 7,56 / 8,43; barra blu e rossa sul binario ≥ 4,99; pulsanti ≥ 6,45; frecce del mese ≥ 8,86.
+  Tutti sopra le soglie.
+
+Differenze volute: la scheda scorre con l'elenco (nel mockup l'elenco è corto); a budget superato nel mese corrente
+c'è la riga dei giorni (vedi Scelte); le Impostazioni hanno una sola riga (le altre in M4 e M5).
+
+## Collaudo e verifiche di uscita M2
 
 **Collaudo M2, primo giro (28/11/2026): un problema segnalato dall'utente.**
 "Per modificare l'importo devo prima cancellare la cifra": in Modifica (e in Duplica) il primo tasto aggiungeva cifre
@@ -67,12 +175,13 @@ tranne Gradle, che sta nel wrapper.
 | Core KTX | 1.19.1 |
 | kotlinx.serialization | 1.13.0 (solo `core`, per le chiavi di Navigation 3) |
 | JUnit / Robolectric / androidx.test core / coroutines-test | 4.13.2 / 4.18.1 (da M2) / 1.7.0 / 1.11.0 |
+| Roborazzi (plugin Gradle e librerie `roborazzi`, `roborazzi-compose`, solo test) | 1.79.0 (da M3, riconfermata su Maven Central il 29/11/2026) |
 | SDK | minSdk 34, compileSdk 37.1 (da M2: `compileSdk { version = release(37) { minorApiLevel = 1 } }`), targetSdk 37, Build Tools 36.0.0 |
 | JDK | Java di Android Studio (JBR 25.0.4) in locale; Temurin 21 in CI (da M1: Robolectric con SDK 37 richiede Java 21); bytecode 17 |
 | Azioni GitHub | checkout v7, setup-java v6, gradle/actions/setup-gradle v6, upload-artifact v7 |
 
 Rilevate ma non ancora usate (da aggiungere quando servono, versioni del 17/11/2026): DataStore 1.3.0,
-kotlinx.serialization-json 1.13.0, Reorderable 3.1.0, Turbine 1.2.1, Roborazzi 1.79.0.
+kotlinx.serialization-json 1.13.0, Reorderable 3.1.0, Turbine 1.2.1.
 
 ## Ambiente del PC
 
@@ -256,6 +365,12 @@ e frecce del mese). Differenze volute:
 
 | Problema | Soluzione |
 | --- | --- |
+| M3: in PowerShell `-Proborazzi.test.record=true` diventa il task ".test.record=true" | Parametro tra virgolette: `"-Proborazzi.test.record=true"` (in CI, con bash, va bene senza) |
+| M3: Maestro, `tapOn: "Home"` ha toccato il tasto Home di Android e il flusso è uscito dall'app | Schede in basso con id `tab_home`, `tab_report`, `tab_settings`; i flussi usano gli id |
+| M3: Maestro non trovava "Residuo del mese … 100,00 €" come testo unico | Maestro vede i testi separati con il loro id: il flusso controlla `id: budget_residual` |
+| M3: test Compose, i tag dentro un blocco letto come uno solo non si trovano nell'albero unito | Si aspetta la scheda (`budget_card`) e si legge il tag con `useUnmergedTree = true` |
+| M3: "System UI isn't responding" sul telefono virtuale subito dopo l'installazione | Toccato "Wait", app riaperta: dati intatti |
+| M3: un comando Gradle lanciato con `-q` in background non dava segni di vita per molti minuti | Fermato e rilanciato in primo piano da PowerShell: compilazione in 1 minuto |
 | M2: Compose BOM 2026.11.01 chiede `compileSdk` 37.1 ("requires ... version 37.1 or later") | Piattaforma SDK 37.1 installata con il permesso dell'utente; `compileSdk { version = release(37) { minorApiLevel = 1 } }` (sintassi dalla documentazione ufficiale) |
 | M2: test Compose bloccati ("Compose did not get idle") aprendo la finestra della sottocategoria | Il vecchio `OutlinedTextField(value, ...)` dentro un `AlertDialog` non si ferma mai sotto Robolectric: passato alla versione con `TextFieldState` |
 | M2: Maestro non trovava gli id nella finestra della sottocategoria | Le finestre di dialogo e i menu sono radici a sé: `testTagsAsResourceId` anche lì |
@@ -300,7 +415,11 @@ e frecce del mese). Differenze volute:
   `surfaceVariant`=`surfaceContainerHighest`, `surfaceTint`=`primary`. Da M2 `inverseSurface`, `inverseOnSurface` e il
   colore esteso `inverseAccent` sono in `tokens.json` e nel tema (snackbar).
 - **M2, Turbine e Roborazzi ancora non aggiunti:** ViewModel provati con attese semplici, confronto con i mockup con
-  screenshot Maestro. Roborazzi resta previsto per le varianti della Home (M3).
+  screenshot Maestro. **Da M3 Roborazzi c'è** (varianti della Home, Impostazioni, Budget mensile); Turbine no.
+- **M3, totale della Home:** somma in Kotlin delle spese del mese già lette per l'elenco, non la query dei totali per
+  `(giorno, categoria)` del piano (§4), che ancora non esiste: da allineare in M6.
+- **M3, screenshot sull'app vera:** gli screenshot Roborazzi usano `AppScaffold` con database in memoria invece di
+  uno stato finto, così mostrano anche barra in basso e snackbar.
 - **Icona dell'app:** è ancora quella standard di Android, mancando un'icona nei documenti di design.
 - **R8 spento** fino a M7, come da tabella milestone. Nei comandi chiave del piano `assembleRelease` è indicato "con R8".
 - **`versionName`:** schema scelto `0.<tappa+1>.0` (M0 = 0.1.0, M1 = 0.2.0…, M7 = 1.0.0); una correzione durante il
@@ -308,72 +427,75 @@ e frecce del mese). Differenze volute:
 - **`android init`** ha installato la skill `android-cli` anche nelle cartelle di altri assistenti
   (`.gemini`, `.codex`, `.cursor`, …) dell'utente. Effetto collaterale innocuo, segnalato.
 
-## Cose da sapere per M3 e oltre
+## Cose da sapere per M4 e oltre
 
-- **Il database esiste sul telefono** (versione 1, invariata in M2). Ogni modifica dello schema: versione 2, migrazione,
-  test di migrazione, schema esportato. Mai migrazioni distruttive.
-- L'editor delle spese è uno solo per tre modi (`EditorMode`). La bozza è in `SavedStateHandle` (chiavi `amount`,
-  `dateEpochDay` solo se scelta, `categoryId`, `subcategoryId`, `paymentMethodChosen`, `paymentMethodId`, `note`,
-  `archivedCategoryId`, `kept*`, `prefilled`).
-- La Home in M3 riceve scheda del budget e selettore del mese: il pulsante + ha già lo spostamento per lo snackbar
-  (`snackbarShown`), e `UndoDeleteEffect` sta nella radice.
+- **Il database esiste sul telefono** (versione 1, invariata in M2 e M3). Ogni modifica dello schema: versione 2,
+  migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
+- **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese
+  ≤ al mese richiesto. Si scrive solo dal mese corrente (`BudgetRepository.setFromCurrentMonth`).
+- **M4, backup**: il validatore deve rifiutare budget ≤ 0 (o oltre 999.999,99 €, come il tastierino) e mesi non validi:
+  `monthSummary` lancia un'eccezione con un budget ≤ 0 e la Home si chiuderebbe. Un budget con mese futuro (import o
+  orologio spostato) è tollerato: vale da quel mese.
+- **M6, report**: il piano (§4) vuole Home e tre report dalla stessa query dei totali per `(giorno, categoria)`. Oggi la
+  Home somma in Kotlin (`totalCents`) le spese del mese che già legge per l'elenco: in M6, quando arriva quella query,
+  far passare anche la Home da lì (criterio 8, totali coincidenti per costruzione).
+- Home e Budget mensile aggiornano "oggi" alla ripresa e con un timer fino alla mezzanotte successiva
+  (`millisUntilNextDay`). Il mese scelto nella Home sta in `SavedStateHandle` con la chiave `month` (assente = mese corrente).
 - **M5**: prima di permettere l'eliminazione di categorie o metodi senza spese, controllare che non ci sia una spesa in
   attesa di Annulla che li usa (`RecentlyDeleted`), altrimenti il ripristino fallisce.
 - **M4**: `AmountInput.fromCents` restituisce `null` sopra 999.999,99 €: un import con un importo così grande si aprirebbe
   in Modifica con importo vuoto. Il validatore del backup dovrà decidere se accettarli.
-- Il calendario Material legge le etichette per l'accessibilità (es. "Friday, November 27, 2026") nella lingua del
-  telefono, non in italiano, anche se a schermo è italiano. Sul telefono virtuale (inglese) si vede; su un telefono in
-  italiano no. Il flusso `04` cerca il giorno in modo indipendente dalla lingua.
-- Nei test dei ViewModel su Room: cancellare `viewModelScope` dei ViewModel creati prima di `db.close()`, altrimenti
-  le letture ancora attive lanciano "Connection pool is closed" e fanno fallire un test successivo a caso.
+- **Roborazzi**: `.\gradlew.bat recordRoborazziDebug` (o `testDebugUnitTest "-Proborazzi.test.record=true"`, **tra
+  virgolette** in PowerShell, che altrimenti spezza il parametro al punto) scrive i PNG in `app/build/outputs/roborazzi/`.
+  Senza quel parametro i test girano ma non salvano immagini. Gli screenshot usano l'app vera (`AppScaffold`) con
+  database in memoria e orologio fisso (`HomeScreenshotTest`).
+- **Maestro** legge l'albero "non unito": gli id dei testi dentro un blocco letto come uno solo (es. `budget_residual`,
+  `budget_spent`) sono visibili a Maestro anche se non ai test Compose sull'albero unito. Per toccare le schede in basso
+  usare gli id `tab_home`, `tab_report`, `tab_settings`: `tapOn: "Home"` può toccare il tasto Home di Android.
+- Il calendario Material legge le etichette per l'accessibilità nella lingua del telefono; il flusso `06` cerca il
+  pulsante "mese precedente" in inglese o italiano.
+- Nei test dei ViewModel su Room: cancellare `viewModelScope` dei ViewModel creati prima di `db.close()`.
 - Finestre di dialogo e menu sono finestre a sé: serve `testTagsAsResourceId` anche lì perché Maestro veda gli id.
 - Nei test Robolectric il vecchio `OutlinedTextField(value, onValueChange)` dentro un `AlertDialog` non diventa mai
   "idle": usare la versione con `TextFieldState` (come in `SubcategoryNameDialog`).
 - In Maestro `hideKeyboard` preme Indietro: se la tastiera è già chiusa, chiude la schermata. Per chiudere la tastiera
   dopo la nota, toccare l'importo (`id: amount`).
 - Nei flussi Maestro le selezioni si verificano con `checked: true`; i flussi partono con `clearState: true`.
-- Con il telefono virtuale acceso, compilare può lasciare poca memoria: in M2 l'emulatore si è chiuso due volte
-  (una durante un flusso, una da solo dopo la consegna). Riaccenderlo a freddo con `-no-snapshot-load` funziona.
-- L'istantanea temporanea `m1_dati` è stata cancellata dopo il collaudo M2.
+  Gli importi nei YAML si scrivono con ` ` tra virgolette doppie (alcuni strumenti scrivono il carattere vero: va
+  bene lo stesso, ma per coerenza usare l'escape).
+- Con il telefono virtuale acceso, compilare può lasciare poca memoria. In M3 una volta è comparso "System UI isn't
+  responding" subito dopo un'installazione: toccare "Wait" e riaprire l'app è bastato.
 - Per provare un aggiornamento senza perdere i dati e far girare anche Maestro (che li azzera): prima l'aggiornamento e
-  il controllo, poi Maestro; oppure Maestro prima, sull'APK nuovo, e l'aggiornamento finale da una copia dei dati.
-  Non affidarsi alle istantanee del telefono virtuale.
+  il controllo, poi Maestro. Non affidarsi alle istantanee del telefono virtuale.
 
 ## Domande aperte all'utente
 
-Le due domande su F9 e Annulla sono rimaste senza risposta nel collaudo M2 ("Tutto ok"): il comportamento attuale resta
-finché l'utente non dice altro. Riproporle all'inizio di M3.
-
-- **F9, "uso più recente"**: ora vince la spesa inserita più di recente, anche se con una data vecchia. Va bene, o deve
-  contare la data della spesa?
-- **Annulla**: si può annullare solo l'ultima eliminazione. Va bene?
+- **Budget superato nel mese corrente**: ora la scheda mostra l'avviso "Budget superato di X €" e sotto "Restano N
+  giorni", senza quota giornaliera. Va bene, o preferisci nascondere anche i giorni (come nel mockup, che però è un mese
+  passato)?
+- **Mese passato senza budget**: mostra quanto speso e "Nessun budget per questo mese", senza pulsante. Va bene?
 - Accanto al keystore c'è un file `spiccipswd`, mai aperto dall'agente. Consigliato di non tenere la password accanto
   alla chiave: decide l'utente.
+- L'app non è ancora stata provata sul telefono vero: serve per il cronometro dei 5 secondi (criterio 1), meglio prima
+  di M4, quando arrivano i dati veri.
 
-## Cosa deve provare l'utente (collaudo M2)
+## Cosa deve provare l'utente (collaudo M3)
 
-Sul telefono virtuale, già acceso, con la versione 0.3.1 e l'app vuota (dati cancellati dai flussi automatici, con il
-permesso dell'utente). **Usa solo dati di prova.**
+Sul telefono virtuale, già acceso, con la versione 0.4.0. Dentro ci sono i dati lasciati dall'ultimo flusso automatico
+(una categoria "Svago", budget 300 €). **Usa solo dati di prova.**
 
-1. Apri **Spicci**: la Home è vuota ("Ancora nessuna spesa a novembre").
-2. Tocca **+**. Scrivi un importo, scegli una categoria. Sotto compaiono le sue sottocategorie e il chip **Aggiungi**:
-   toccalo, scrivi per esempio "Supermercato" e conferma. La nuova sottocategoria è già scelta.
-3. Tocca il chip del metodo di pagamento (accanto a "Oggi"): scegli **Carta**. Prova anche **Nessuno**.
-4. Tocca **Aggiungi una nota** e scrivi qualcosa: compare la tastiera del telefono e il tastierino dell'app si fa da parte.
-   Premi Indietro una volta: si chiude solo la tastiera. Tocca **Salva**.
-5. Sulla Home la riga ha la seconda riga "Supermercato · Carta" (o la nota, se non hai scelto né sottocategoria né metodo).
-6. Fai un'altra spesa: il metodo proposto è quello usato per ultimo.
-7. Tocca una riga: si apre **Modifica spesa** con tutto compilato. **Scrivi subito il nuovo importo** con il
-   tastierino: sostituisce quello vecchio senza doverlo cancellare (il tasto cancella, se lo premi per primo,
-   corregge invece l'ultima cifra). Cambia anche la data (perfino al mese scorso) e tocca **Salva modifiche**:
-   la Home si aggiorna (una spesa spostata a ottobre sparisce da novembre).
-8. Apri una spesa e tocca il **cestino**: torni subito alla Home con "Spesa eliminata · **Annulla**". Tocca Annulla
-   entro 10 secondi: la spesa torna uguale. Riprova senza toccare Annulla: dopo circa 10 secondi sparisce del tutto.
-9. Elimina una spesa, poi tocca subito **+**, salva un'altra spesa e torna alla Home entro 10 secondi: Annulla c'è ancora.
-10. Apri una spesa e tocca **Duplica** (le due pagine): si apre "Nuova spesa" con gli stessi dati e la data **Oggi**.
-    Cambia qualcosa e salva: ci sono due spese, l'originale è intatta.
-11. Crea una **Nuova categoria** con una o due sottocategorie (tasto Aggiungi; la crocetta le toglie). Prova a mettere
-    due volte lo stesso nome: l'app lo dice.
-12. Le categorie più usate negli ultimi 90 giorni vengono per prime nella riga di Nuova spesa.
-13. Cambia il tema del telefono in **scuro** e ricontrolla Nuova spesa, Modifica, la Home e lo snackbar dopo un'eliminazione.
-14. Rispondi, se vuoi, alle due domande aperte qui sopra (uso più recente, Annulla solo dell'ultima eliminazione).
+1. Apri **Spicci**. In alto ci sono il mese e due frecce. Sotto, la scheda del budget: **Residuo del mese**, la barra,
+   **Speso** e **Budget**, e la riga "Restano N giorni · X € al giorno". Controlla a mano un conto: residuo = budget −
+   speso; quota = residuo diviso i giorni che restano, oggi compreso, arrotondata per difetto.
+2. Tocca **Impostazioni**: c'è la riga **Budget mensile** con l'importo. Toccala: si apre la pagina con il tastierino e
+   la nota "La modifica vale da novembre 2026. I mesi passati mantengono il loro budget.". Scrivi subito un importo
+   nuovo (il primo tasto sostituisce quello vecchio) e tocca **Salva**. Torna alla Home: la scheda è aggiornata.
+3. Aggiungi spese finché superi il budget: residuo e barra diventano **rossi**, compare l'avviso **"Budget superato di
+   X €"** con il triangolo, e la quota giornaliera sparisce (restano i giorni). Se spendi esattamente quanto il budget,
+   non è "superato" e la quota è 0,00 €.
+4. Tocca la **freccia a sinistra**: vedi il mese scorso, con le sue spese, speso e residuo, ma senza giorni né quota.
+   Torna indietro quanto vuoi; la **freccia a destra** si ferma al mese corrente (lì è spenta).
+5. Stando su un mese passato, tocca **+** e salva una spesa di oggi: la Home resta sul mese passato. Con la freccia a
+   destra torni al mese corrente e la trovi.
+6. Cambia il tema del telefono in **scuro** e ricontrolla Home, budget superato, Impostazioni e Budget mensile.
+7. Rispondi, se vuoi, alle domande aperte qui sopra.

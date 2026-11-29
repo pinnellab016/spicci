@@ -119,6 +119,10 @@ Ogni regola diventa almeno un test.
 - **Mese nei report.** Selettore proprio, indipendente dalla Home. La scheda Mesi mostra sempre gli ultimi 12 mesi.
 - **Annullamento dell'eliminazione.** La spesa viene eliminata subito e reinserita identica (stesso identificativo e momento di creazione) se l'utente annulla.
   Si può annullare solo l'ultima eliminazione: eliminare un'altra spesa rende definitiva la precedente (deciso dopo M2).
+- **Tocco lungo su una spesa (F3, F19).** Nell'elenco della Home il tocco lungo su una spesa apre un menu con Elimina e
+  Duplica, senza passare da Modifica. Elimina funziona come da Modifica (subito, con Annulla per circa 10 secondi);
+  Duplica apre Nuova spesa precompilata con la data di oggi. Il tocco normale apre sempre Modifica. Le due voci sono
+  disponibili anche come azioni di accessibilità della riga. Da realizzare in M5 (deciso dall'utente dopo M3).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
 
 ## Requisiti tecnici

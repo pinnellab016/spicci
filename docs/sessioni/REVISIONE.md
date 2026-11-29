@@ -86,6 +86,11 @@ File `docs/sessioni/M<n+1>.md`, con la stessa struttura dei precedenti:
   Prova manuale reale, non solo test. Annulla svuotato dopo un import; `createdAt` con i millisecondi.
 - **M5 Categorie e metodi**: archiviare non cambia nessun totale; eliminare solo voci senza spese, **e** senza una spesa
   in attesa di Annulla (`RecentlyDeleted`); nomi unici tra le attive anche riattivando; riordino accessibile.
+  **Da mettere nelle istruzioni M5, per primo:** tocco lungo su una spesa della Home con menu Elimina e Duplica
+  (`docs/SPEC.md`, "Chiarimenti", deciso dall'utente il 29/11/2026). Stesso percorso di eliminazione e Annulla di Modifica
+  (non un secondo codice), azioni di accessibilità sulla riga, test Compose e un passo Maestro (nel flusso `03` o in uno
+  nuovo). È una seconda via di eliminazione: rivedere il caso "Modifica di una spesa sparita nel frattempo" annotato in
+  M2 (oggi si chiude senza messaggio).
 - **M6 Report**: Home e tre report devono dare gli stessi totali per lo stesso mese (stessa query di base);
   percentuali senza correzioni e "<1%"; mese in corso segnato come parziale; geometria dei grafici in funzioni pure.
 - **M7 Rilascio**: tutti i 13 criteri della specifica sull'APK release; R8 acceso e app riprovata **dopo** R8;

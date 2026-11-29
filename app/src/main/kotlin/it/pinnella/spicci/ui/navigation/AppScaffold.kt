@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -195,6 +196,8 @@ private fun BottomBar(selected: TopLevelTab, onSelect: (TopLevelTab) -> Unit) {
             NavigationBarItem(
                 selected = isSelected,
                 onClick = { onSelect(tab) },
+                // "tab_home", "tab_report", "tab_settings": Maestro would otherwise confuse "Home" with the system key.
+                modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                 label = {
                     Text(

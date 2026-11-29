@@ -57,6 +57,8 @@ fun decodeBackup(bytes: ByteArray): DecodeResult {
     } catch (e: Exception) {
         return DecodeResult.Invalid("not JSON: ${e.message}")
     }
+    // The JSON tree keeps the last of two equal keys without a word: the app never writes one twice.
+    if (hasRepeatedKey(text)) return DecodeResult.Invalid("repeated key")
     return try {
         val file = root.obj("file")
         // Format and version first: a newer file may have other keys, and still deserves its own message.
@@ -219,6 +221,49 @@ private fun toJson(file: BackupFile): JsonObject = buildJsonObject {
             }
         }
     }
+}
+
+/**
+ * True when an object of [text] has the same key twice. [text] must already be valid strict JSON
+ * (so strings are always in double quotes and nothing else contains a quote).
+ */
+internal fun hasRepeatedKey(text: String): Boolean {
+    // One entry per open object (its keys so far) or array (null).
+    val open = ArrayDeque<MutableSet<String>?>()
+    var expectingKey = false
+    var i = 0
+    while (i < text.length) {
+        when (text[i]) {
+            '{' -> {
+                open.addLast(mutableSetOf())
+                expectingKey = true
+            }
+            '[' -> {
+                open.addLast(null)
+                expectingKey = false
+            }
+            '}', ']' -> {
+                open.removeLast()
+                expectingKey = false
+            }
+            ',' -> expectingKey = open.lastOrNull() != null
+            ':' -> expectingKey = false
+            '"' -> {
+                var end = i + 1
+                while (text[end] != '"') end += if (text[end] == '\\') 2 else 1
+                if (expectingKey) {
+                    // Compare keys as JSON reads them: "format" is "format".
+                    val raw = text.substring(i + 1, end)
+                    val key = if ('\\' !in raw) raw else (Json.parseToJsonElement("\"$raw\"") as JsonPrimitive).content
+                    if (!checkNotNull(open.last()).add(key)) return true
+                    expectingKey = false
+                }
+                i = end
+            }
+        }
+        i++
+    }
+    return false
 }
 
 // --- Strict field readers ---

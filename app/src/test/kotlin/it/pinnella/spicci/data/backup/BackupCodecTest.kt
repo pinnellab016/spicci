@@ -105,6 +105,23 @@ class BackupCodecTest {
         assertInvalid(decode(sampleJson.toString() + " {}"))
     }
 
+    /** The app never writes a key twice: a file that does is not one of its backups. */
+    @Test
+    fun repeatedKeyIsRefused() {
+        val text = encodeBackup(sample).decodeToString()
+        assertInvalid(decode(text.replaceFirst("\"format\": \"spicci-backup\",", "\"format\": \"spicci-backup\", \"format\": \"spicci-backup\",")))
+        assertInvalid(decode(text.replaceFirst("\"amountCents\": 1250,", "\"amountCents\": 1250, \"amountCents\": 1,")))
+        assertInvalid(decode(text.replaceFirst("\"format\": \"spicci-backup\",", "\"format\": \"spicci-backup\", \"\\u0066ormat\": \"x\",")))
+    }
+
+    @Test
+    fun repeatedKeyCheckerReadsStringsCorrectly() {
+        assertEquals(false, hasRepeatedKey("""{"a": "x\"a\": 1", "b": [{"a": 1}, {"a": 2}], "c": {"a": {"a": 1}}}"""))
+        assertEquals(true, hasRepeatedKey("""{"a": [1, 2], "b": {"x": "{\"x\":1}", "x": 2}}"""))
+        assertEquals(false, hasRepeatedKey("""["a", "a", {"a": "\\"}]"""))
+        assertEquals(false, hasRepeatedKey(encodeBackup(sample).decodeToString()))
+    }
+
     @Test
     fun notUtf8IsRefused() {
         val bytes = encodeBackup(sample).toMutableList()

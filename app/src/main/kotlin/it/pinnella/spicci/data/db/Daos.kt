@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -124,4 +125,15 @@ interface PaymentMethodDao {
     /** All methods, archived included: old expenses still show their method. */
     @Query("SELECT * FROM payment_method ORDER BY position, id")
     fun observeAll(): Flow<List<PaymentMethodEntity>>
+}
+
+@Dao
+interface BudgetDao {
+    /** Every budget value, oldest first. Few rows: one per month the user changed it. */
+    @Query("SELECT * FROM budget ORDER BY validFromMonth")
+    fun observeAll(): Flow<List<BudgetEntity>>
+
+    /** Writes the value of one month, replacing the one already there. */
+    @Upsert
+    suspend fun upsert(budget: BudgetEntity)
 }

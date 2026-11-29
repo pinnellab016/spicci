@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.db.SeedCallback
+import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
@@ -26,6 +27,7 @@ class AppContainer(
     val categoryRepository = CategoryRepository(database)
     val expenseRepository = ExpenseRepository(database)
     val paymentMethodRepository = PaymentMethodRepository(database)
+    val budgetRepository = BudgetRepository(database)
 
     /** The last deleted expense, for the "Annulla" of the snackbar. Lives as long as the process. */
     val recentlyDeleted = RecentlyDeleted()

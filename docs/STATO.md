@@ -15,7 +15,9 @@ virtuale `Medium_Phone_API_37.0` (nessun telefono collegato via USB in questa se
 collaudo M2 (sab 28 nov, 77,50 €) erano ancora lì dopo l'aggiornamento, con la nuova scheda "Speso del mese ·
 Nessun budget impostato" (screenshot prima e dopo). Impronta della firma verificata: uguale a quella della sezione
 Firma. Poi, come previsto dalle istruzioni M3, i flussi Maestro hanno azzerato i dati: l'app è rimasta con i dati
-dell'ultimo flusso (`06`). Il cronometro dei 5 secondi (criterio 1) resta da fare sul telefono vero.
+dell'ultimo flusso (`06`). **Criterio 1 (spesa entro 5 secondi) verificato dall'utente il 29/11/2026 sul suo
+telefono vero** con l'APK release 0.4.0, installato a mano dal file: "siamo sotto i 5 secondi, molto rapido". Sul
+telefono vero ci sono solo dati di prova.
 
 Verifiche di uscita M3 (`docs/sessioni/M3.md`):
 
@@ -476,8 +478,8 @@ e frecce del mese). Differenze volute:
   senza quota; un mese passato senza budget mostra "Nessun budget per questo mese" senza pulsante.
 - Chiusa il 29/11/2026: il file `spiccipswd` (mai aperto dall'agente) resta accanto al keystore, per scelta
   dell'utente. Da rivedere solo se l'app verrà distribuita ad altri.
-- L'app non è ancora stata provata sul telefono vero: serve per il cronometro dei 5 secondi (criterio 1), meglio prima
-  di M4, quando arrivano i dati veri.
+- Chiusa il 29/11/2026: provata sul telefono vero, criterio 1 superato (sotto i 5 secondi). Gli aggiornamenti futuri
+  sul telefono vero vanno installati sopra (stessa firma), senza disinstallare, per non perdere i dati.
 
 ## Cosa deve provare l'utente (collaudo M3, superato il 29/11/2026)
 

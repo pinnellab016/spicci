@@ -1,11 +1,12 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 29 novembre 2026, fine sessione M3 (in attesa di collaudo).
+Aggiornato il 29 novembre 2026, M3 collaudata. Prossima tappa: M4.
 
 ## Dove siamo
 
-**Tappa M3 (Budget e Home): completata, in attesa del collaudo dell'utente.** Versione 0.4.0 (`versionCode 5`).
-M2 è stata collaudata il 28/11/2026 ("Tutto ok"), M1 il 28/11/2026, M0 il 17/11/2026.
+**Tappa M3 (Budget e Home): completata e collaudata dall'utente il 29/11/2026 ("collaudo ok").** Versione 0.4.0
+(`versionCode 5`). M4 non è ancora iniziata. M2 è stata collaudata il 28/11/2026 ("Tutto ok"), M1 il 28/11/2026, M0 il
+17/11/2026.
 
 **Fino a M4 l'app si usa solo con dati di prova** (il backup arriva in M4).
 
@@ -61,7 +62,8 @@ Verifiche di uscita M3 (`docs/sessioni/M3.md`):
     il titolo del mese viene annunciato quando cambia; avviso, riga dei giorni e nota sono letti come una frase sola.
 11. Le schede in basso hanno gli id `tab_home`, `tab_report`, `tab_settings` (per Maestro).
 
-Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo, vedi Domande aperte):
+Scelte fatte dove i documenti non dicevano tutto (accettate così con il collaudo del 29/11/2026, che non ha chiesto
+modifiche):
 - **Mese corrente oltre il budget**: restano "Restano N giorni" (senza "X € al giorno"), sotto l'avviso. F11 e il piano
   tolgono solo la quota; il mockup del budget superato è un mese passato e non mostra il caso. Suggerito dalla revisione.
 - **Mese passato senza budget**: "Speso del mese X €" e "Nessun budget per questo mese", **senza** il pulsante "Imposta il
@@ -470,16 +472,14 @@ e frecce del mese). Differenze volute:
 
 ## Domande aperte all'utente
 
-- **Budget superato nel mese corrente**: ora la scheda mostra l'avviso "Budget superato di X €" e sotto "Restano N
-  giorni", senza quota giornaliera. Va bene, o preferisci nascondere anche i giorni (come nel mockup, che però è un mese
-  passato)?
-- **Mese passato senza budget**: mostra quanto speso e "Nessun budget per questo mese", senza pulsante. Va bene?
+- Chiuse con il collaudo M3 (accettate come sono): a budget superato nel mese corrente restano "Restano N giorni"
+  senza quota; un mese passato senza budget mostra "Nessun budget per questo mese" senza pulsante.
 - Accanto al keystore c'è un file `spiccipswd`, mai aperto dall'agente. Consigliato di non tenere la password accanto
   alla chiave: decide l'utente.
 - L'app non è ancora stata provata sul telefono vero: serve per il cronometro dei 5 secondi (criterio 1), meglio prima
   di M4, quando arrivano i dati veri.
 
-## Cosa deve provare l'utente (collaudo M3)
+## Cosa deve provare l'utente (collaudo M3, superato il 29/11/2026)
 
 Sul telefono virtuale, già acceso, con la versione 0.4.0. Dentro ci sono i dati lasciati dall'ultimo flusso automatico
 (una categoria "Svago", budget 300 €). **Usa solo dati di prova.**

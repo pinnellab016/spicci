@@ -1,0 +1,87 @@
+# F15, F16, F17 sul selettore di file vero: crea dati, esporta, cambia i dati, importa il file,
+# controlla che i dati siano quelli esportati. Il selettore di file cambia da telefono a telefono:
+# questo flusso è scritto per quello di Google (DocumentsUI, telefono virtuale Medium_Phone_API_37.0).
+# Prima di farlo girare conviene svuotare i backup vecchi: adb shell rm /sdcard/Download/spicci-backup-*
+# (altrimenti il selettore crea "spicci-backup-… (1).json" e l'import prende il più recente).
+appId: it.pinnella.spicci
+name: 09 Backup
+---
+- launchApp:
+    clearState: true
+# Dati: una categoria e una spesa di 12,50 €.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "save_expense"
+- assertVisible: "12,50 €"
+# Impostazioni: mai esportato.
+- tapOn:
+    id: "tab_settings"
+- assertVisible: "Nessun export"
+- tapOn:
+    id: "settings_backup"
+- assertVisible: "Backup"
+- assertVisible:
+    id: "backup_last_export_date"
+    text: "Nessun export"
+# Export: il selettore propone il nome con la data di oggi; si salva.
+- tapOn:
+    id: "backup_export"
+- assertVisible: "spicci-backup-[0-9]{4}-[0-9]{2}-[0-9]{2}.*\\.json"
+- tapOn:
+    id: "android:id/button1"
+- assertVisible: "Export riuscito\\. .*"
+- assertVisible:
+    id: "backup_age"
+    text: "Oggi · avviso dopo 30 giorni"
+- tapOn:
+    id: "back"
+- assertVisible: "Ultimo export oggi"
+# I dati cambiano dopo l'export: una seconda spesa di 99 €.
+- tapOn:
+    id: "tab_home"
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_9"
+- tapOn:
+    id: "key_9"
+- tapOn: "Casa"
+- tapOn:
+    id: "save_expense"
+- assertVisible: "99,00 €"
+# Import del file appena esportato (il più recente nel selettore): conferma con data e numero di spese.
+- tapOn:
+    id: "tab_settings"
+- tapOn:
+    id: "settings_backup"
+- tapOn:
+    id: "backup_import"
+- tapOn:
+    text: "spicci-backup-.*\\.json"
+    index: 0
+- assertVisible: "Sostituire tutti i dati con il backup del .*\\? Contiene 1 spesa\\. I dati attuali andranno persi\\."
+- tapOn: "Sostituisci"
+- assertVisible: "Import riuscito: 1 spesa\\."
+# Di nuovo i dati esportati: la spesa da 12,50 € c'è, quella da 99 € no.
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "tab_home"
+- assertVisible: "12,50 €"
+- assertNotVisible: "99,00 €"

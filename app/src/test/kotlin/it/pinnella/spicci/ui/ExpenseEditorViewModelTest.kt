@@ -1,7 +1,6 @@
 package it.pinnella.spicci.ui
 
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
 import it.pinnella.spicci.data.repo.CategoryRepository
@@ -24,7 +23,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -79,7 +77,7 @@ class ExpenseEditorViewModelTest {
     @After
     fun tearDown() {
         // Stop the ViewModels' database readers before closing the database, so nothing leaks into later tests.
-        created.forEach { it.viewModelScope.cancel() }
+        stopViewModels(created)
         db.close()
         Dispatchers.resetMain()
     }

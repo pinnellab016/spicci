@@ -1,7 +1,6 @@
 package it.pinnella.spicci.ui
 
 import android.net.Uri
-import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.FileDocuments
 import it.pinnella.spicci.data.backup.BackupDocuments
@@ -24,7 +23,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -66,7 +64,7 @@ class BackupViewModelTest {
 
     @After
     fun tearDown() {
-        viewModel.viewModelScope.cancel()
+        stopViewModels(listOf(viewModel))
         container.database.close()
         Dispatchers.resetMain()
     }
@@ -151,7 +149,7 @@ class BackupViewModelTest {
             assertNull(state.status.lastExport)
             assertFalse(target.exists())
         } finally {
-            vm.viewModelScope.cancel()
+            stopViewModels(listOf(vm))
         }
     }
 

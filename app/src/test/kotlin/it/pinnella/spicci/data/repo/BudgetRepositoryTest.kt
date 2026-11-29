@@ -2,6 +2,7 @@ package it.pinnella.spicci.data.repo
 
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.sql
 import it.pinnella.spicci.domain.calc.budgetFor
 import it.pinnella.spicci.domain.calc.monthSummary
 import it.pinnella.spicci.domain.model.Budget
@@ -101,6 +102,18 @@ class BudgetRepositoryTest {
         assertEquals(emptyList<Budget>(), budgets.observeAll().first())
         budgets.setFromCurrentMonth(99_999_999, today)
         assertEquals(listOf(Budget(YearMonth.of(2026, 11), 99_999_999)), budgets.observeAll().first())
+    }
+
+    /** A value of January 2027 (moved clock or import): saving in November 2026 removes it. */
+    @Test
+    fun savingRemovesTheValuesOfLaterMonths() = runTest {
+        db.sql("INSERT INTO budget (validFromMonth, amountCents) VALUES (202610, 100000), (202612, 90000), (202701, 80000)")
+        budgets.setFromCurrentMonth(140_000, today = LocalDate.of(2026, 11, 20))
+        val all = budgets.observeAll().first()
+        assertEquals(listOf(Budget(YearMonth.of(2026, 10), 100_000), Budget(YearMonth.of(2026, 11), 140_000)), all)
+        assertEquals(100_000L, budgetFor(YearMonth.of(2026, 10), all))
+        assertEquals(140_000L, budgetFor(YearMonth.of(2026, 12), all))
+        assertEquals(140_000L, budgetFor(YearMonth.of(2027, 1), all))
     }
 
     @Test

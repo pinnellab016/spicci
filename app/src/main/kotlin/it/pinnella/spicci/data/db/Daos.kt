@@ -136,4 +136,8 @@ interface BudgetDao {
     /** Writes the value of one month, replacing the one already there. */
     @Upsert
     suspend fun upsert(budget: BudgetEntity)
+
+    /** Removes the values that start after [monthKey] (yyyymm): a moved clock or an import can leave them. */
+    @Query("DELETE FROM budget WHERE validFromMonth > :monthKey")
+    suspend fun deleteAfter(monthKey: Int): Int
 }

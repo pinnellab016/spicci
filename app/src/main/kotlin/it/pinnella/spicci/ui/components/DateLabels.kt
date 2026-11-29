@@ -26,3 +26,6 @@ fun LocalDate.toPickerMillis(): Long = toEpochDay() * MILLIS_PER_DAY
 
 /** The calendar day the date picker selected. Pure arithmetic: no time zone involved. */
 fun pickerMillisToDate(utcMillis: Long): LocalDate = LocalDate.ofEpochDay(Math.floorDiv(utcMillis, MILLIS_PER_DAY))
+
+/** Month inside a sentence, lower case: "novembre 2026". */
+fun formatMonthInSentence(month: YearMonth): String = MonthTitle.format(month)

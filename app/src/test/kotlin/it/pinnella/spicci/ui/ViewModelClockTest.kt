@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
@@ -74,6 +75,10 @@ class ViewModelClockTest {
     private fun newExpense(clock: Clock) = ExpenseEditorViewModel(
         EditorMode.New, expenses, categories, PaymentMethodRepository(db), RecentlyDeleted(), clock, SavedStateHandle(),
     ).tracked()
+
+    private fun newHome(clock: Clock) = HomeViewModel(
+        expenses, categories, PaymentMethodRepository(db), BudgetRepository(db), clock, SavedStateHandle(),
+    )
 
     private fun waitUntil(condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 5_000
@@ -156,13 +161,13 @@ class ViewModelClockTest {
         }
         val instant = Instant.parse("2026-10-31T23:30:00Z")
 
-        val inRome = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, rome)).tracked()
+        val inRome = newHome(Clock.fixed(instant, rome)).tracked()
         val inRomeState = runBlocking { inRome.uiState.first { it.loaded } }
         assertEquals(YearMonth.of(2026, 11), inRomeState.month)
         assertEquals(listOf(LocalDate.of(2026, 11, 1)), inRomeState.days.map { it.date })
         assertEquals(listOf(100L), inRomeState.days.map { it.totalCents })
 
-        val inLosAngeles = HomeViewModel(expenses, categories, PaymentMethodRepository(db), Clock.fixed(instant, ZoneId.of("America/Los_Angeles"))).tracked()
+        val inLosAngeles = newHome(Clock.fixed(instant, ZoneId.of("America/Los_Angeles"))).tracked()
         val inLosAngelesState = runBlocking { inLosAngeles.uiState.first { it.loaded } }
         assertEquals(YearMonth.of(2026, 10), inLosAngelesState.month)
         assertEquals(listOf(LocalDate.of(2026, 10, 31)), inLosAngelesState.days.map { it.date })

@@ -222,8 +222,8 @@ class ExpenseEditFlowTest {
         assertEquals(fun_, saved.categoryId)
         // The subcategory belonged to Alimentari: it was cleared with the category change.
         assertNull(saved.subcategoryId)
-        // Row and day total.
-        compose.onAllNodesWithText("18,35${NO_BREAK_SPACE}€", useUnmergedTree = true).assertCountEquals(2)
+        // Spent of the month (no budget yet), day total and row.
+        compose.onAllNodesWithText("18,35${NO_BREAK_SPACE}€", useUnmergedTree = true).assertCountEquals(3)
     }
 
     @Test

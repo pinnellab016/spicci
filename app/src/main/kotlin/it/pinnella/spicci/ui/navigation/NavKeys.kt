@@ -31,6 +31,10 @@ data class DuplicateExpenseKey(val sourceId: Long) : NavKey
 @Serializable
 data object NewCategoryKey : NavKey
 
+/** Full-screen: Monthly budget, opened from Settings or from the Home without a budget. Hides the bottom bar. */
+@Serializable
+data object BudgetKey : NavKey
+
 /** The three tabs of the bottom bar, in display order. */
 enum class TopLevelTab(
     val key: NavKey,

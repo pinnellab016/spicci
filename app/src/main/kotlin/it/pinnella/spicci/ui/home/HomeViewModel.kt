@@ -1,16 +1,24 @@
 package it.pinnella.spicci.ui.home
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import it.pinnella.spicci.AppContainer
+import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.domain.calc.DayGroup
+import it.pinnella.spicci.domain.calc.MonthSummary
+import it.pinnella.spicci.domain.calc.budgetFor
 import it.pinnella.spicci.domain.calc.groupByDay
+import it.pinnella.spicci.domain.calc.millisUntilNextDay
+import it.pinnella.spicci.domain.calc.monthSummary
+import it.pinnella.spicci.domain.calc.totalCents
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
@@ -22,14 +30,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
 data class HomeUiState(
+    /** The month shown: the current one unless the user went back with the month selector. */
     val month: YearMonth,
     val today: LocalDate,
     /** Days of the month with expenses, newest first. */
     val days: List<DayGroup> = emptyList(),
+    /** Budget card: spent, residual, days and allowance. Null until loaded. */
+    val summary: MonthSummary? = null,
     /** Every category by id, archived included, to draw each expense row. */
     val categories: Map<Long, Category> = emptyMap(),
     /** Every subcategory and payment method by id, archived included, for the second line of a row. */
@@ -37,32 +49,49 @@ data class HomeUiState(
     val paymentMethods: Map<Long, PaymentMethod> = emptyMap(),
     /** False until the first read from the database, so the empty state does not flash. */
     val loaded: Boolean = false,
-)
+) {
+    /** The forward arrow stops at the current month (F5). */
+    val canGoForward: Boolean get() = month < YearMonth.from(today)
+    val isPastMonth: Boolean get() = month < YearMonth.from(today)
+}
 
-/** Home of M2: the current month's expenses grouped by day. Budget card and month selector arrive in M3. */
+/**
+ * Home (F4, F5, F11): the expenses of the month shown, grouped by day, with the budget card.
+ *
+ * The month the user picked is kept in [SavedStateHandle] (it survives a configuration change, the
+ * process being killed and a trip to New expense). "No month picked" means the current month, so
+ * the Home moves on by itself at midnight at the end of a month; a past month stays where it is.
+ */
 class HomeViewModel(
     expenses: ExpenseRepository,
     categories: CategoryRepository,
     paymentMethods: PaymentMethodRepository,
+    budgets: BudgetRepository,
     private val clock: Clock,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
     private val today = MutableStateFlow(LocalDate.now(clock))
+    private val pickedMonth = savedState.getStateFlow<String?>(KEY_MONTH, null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<HomeUiState> = today
-        .flatMapLatest { day ->
-            val month = YearMonth.from(day)
+    val uiState: StateFlow<HomeUiState> = combine(today, pickedMonth) { day, picked ->
+        day to shownMonth(picked?.let(YearMonth::parse), YearMonth.from(day))
+    }
+        .distinctUntilChanged()
+        .flatMapLatest { (day, month) ->
             combine(
                 expenses.observeMonth(month),
+                budgets.observeAll(),
                 categories.observeAll(),
                 categories.observeAllSubcategories(),
                 paymentMethods.observeAll(),
-            ) { monthExpenses, allCategories, allSubcategories, allMethods ->
+            ) { monthExpenses, allBudgets, allCategories, allSubcategories, allMethods ->
                 HomeUiState(
                     month = month,
                     today = day,
                     days = groupByDay(monthExpenses),
+                    summary = monthSummary(month, day, totalCents(monthExpenses), budgetFor(month, allBudgets)),
                     categories = allCategories.associateBy { it.id },
                     subcategories = allSubcategories.associateBy { it.id },
                     paymentMethods = allMethods.associateBy { it.id },
@@ -73,24 +102,58 @@ class HomeViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = HomeUiState(month = YearMonth.from(today.value), today = today.value),
+            initialValue = initialState(),
         )
 
-    /** Called when the screen comes back to the foreground: the day (or month) may have changed. */
+    private fun initialState(): HomeUiState {
+        val day = today.value
+        return HomeUiState(month = shownMonth(pickedMonth.value?.let(YearMonth::parse), YearMonth.from(day)), today = day)
+    }
+
+    private fun currentShownMonth(): YearMonth =
+        shownMonth(pickedMonth.value?.let(YearMonth::parse), YearMonth.from(today.value))
+
+    fun previousMonth() {
+        savedState[KEY_MONTH] = currentShownMonth().minusMonths(1).toString()
+    }
+
+    /** Forward up to the current month; there the Home goes back to following "today". */
+    fun nextMonth() {
+        val current = YearMonth.from(today.value)
+        val next = currentShownMonth().plusMonths(1)
+        savedState[KEY_MONTH] = if (next >= current) null else next.toString()
+    }
+
+    /** Called when the screen comes back to the foreground and at midnight: the day (or month) may have changed. */
     fun refreshToday() {
         today.value = LocalDate.now(clock)
     }
 
+    /** How long until the next day starts, for the midnight refresh while the Home stays open. */
+    fun millisUntilTomorrow(): Long = millisUntilNextDay(clock.instant(), clock.zone)
+
     companion object {
+        internal const val KEY_MONTH = "month"
+
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 HomeViewModel(
                     container.expenseRepository,
                     container.categoryRepository,
                     container.paymentMethodRepository,
+                    container.budgetRepository,
                     container.clock,
+                    createSavedStateHandle(),
                 )
             }
         }
     }
 }
+
+/**
+ * The month to show: the one picked, or the current one when none is picked. A picked month that
+ * is not before the current one (the clock went back, for example after a time zone change) is
+ * shown as the current one, so the Home never shows a month after today's.
+ */
+internal fun shownMonth(picked: YearMonth?, current: YearMonth): YearMonth =
+    if (picked == null || picked >= current) current else picked

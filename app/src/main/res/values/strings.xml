@@ -9,7 +9,6 @@
 
     <!-- Tabs still empty (filled in later milestones) -->
     <string name="report_empty">Qui vedrai la ripartizione per categoria, l\'andamento e il confronto tra mesi.</string>
-    <string name="settings_empty">Qui imposterai budget, categorie, metodi di pagamento e backup.</string>
 
     <!-- Default payment methods, written into the database only when it is created -->
     <string name="payment_method_cash">Contanti</string>
@@ -18,6 +17,7 @@
 
     <!-- Shared -->
     <string name="action_close">Chiudi</string>
+    <string name="action_back">Indietro</string>
 
     <!-- Home -->
     <string name="home_add_expense">Aggiungi spesa</string>
@@ -30,6 +30,32 @@
     <!-- Between subcategory and payment method on the second line of a row: "Supermercato · Carta" -->
     <string name="home_row_details_separator">" · "</string>
     <string name="home_row_edit">Modifica spesa</string>
+    <!-- Month selector -->
+    <string name="home_previous_month">Mese precedente</string>
+    <string name="home_next_month">Mese successivo</string>
+    <!-- %1$s: month with its preposition, from month_with_preposition ("a ottobre"). A past month without expenses -->
+    <string name="home_empty_past_title">Nessuna spesa %1$s</string>
+    <!-- Budget card -->
+    <string name="home_budget_residual">Residuo del mese</string>
+    <!-- %1$s: amount such as "987,40 €" -->
+    <string name="home_budget_spent">Speso %1$s</string>
+    <!-- %1$s: amount such as "1.400,00 €" -->
+    <string name="home_budget_amount">Budget %1$s</string>
+    <!-- Read aloud for the progress bar. %1$d: whole percent, not capped at 100 -->
+    <string name="home_budget_progress">Speso il %1$d%% del budget</string>
+    <!-- %1$d: days left, today included; %2$s: amount per day such as "25,78 €" -->
+    <plurals name="home_budget_days_left">
+        <item quantity="one">Resta %1$d giorno · %2$s al giorno</item>
+        <item quantity="many">Restano %1$d giorni · %2$s al giorno</item>
+        <item quantity="other">Restano %1$d giorni · %2$s al giorno</item>
+    </plurals>
+    <!-- %1$s: amount over the budget, such as "62,40 €" -->
+    <string name="home_budget_over">Budget superato di %1$s</string>
+    <string name="home_spent_of_month">Speso del mese</string>
+    <string name="home_no_budget_title">Nessun budget impostato</string>
+    <string name="home_no_budget_body">Imposta quanto vuoi spendere al mese per vedere quanto ti resta.</string>
+    <string name="home_no_budget_action">Imposta il budget</string>
+    <string name="home_no_budget_past">Nessun budget per questo mese</string>
     <string-array name="month_with_preposition">
         <item>a gennaio</item>
         <item>a febbraio</item>
@@ -44,6 +70,21 @@
         <item>a novembre</item>
         <item>a dicembre</item>
     </string-array>
+
+    <!-- Settings -->
+    <string name="settings_budget">Budget mensile</string>
+    <string name="settings_budget_not_set">Non impostato</string>
+
+    <!-- Monthly budget -->
+    <string name="budget_title">Budget mensile</string>
+    <string name="budget_amount_label">Quanto vuoi spendere al mese</string>
+    <!-- %1$s: amount as shown, such as "1.400,00 €" -->
+    <string name="budget_amount_description">Budget %1$s</string>
+    <!-- %1$s: current month in lower case with the year, such as "novembre 2026" -->
+    <string name="budget_note">La modifica vale da %1$s. I mesi passati mantengono il loro budget.</string>
+    <string name="budget_save">Salva</string>
+    <string name="budget_error_amount">Scrivi un importo maggiore di zero.</string>
+    <string name="budget_error_save_failed">Non sono riuscito a salvare il budget. Tocca Salva per riprovare.</string>
 
     <!-- New expense -->
     <string name="new_expense_title">Nuova spesa</string>

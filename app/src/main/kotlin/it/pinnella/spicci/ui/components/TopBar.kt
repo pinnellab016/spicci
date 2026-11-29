@@ -26,15 +26,17 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.ui.theme.Spacing
 
 /**
- * The 64 dp top bar of the mockups: optional close button on the left, then the title.
+ * The 64 dp top bar of the mockups: optional close (or back) button on the left, then the title.
  * Without [actions] the title is centred, with an empty 48 dp slot on the right; with actions
- * (Edit expense) the title starts after the close button and the actions sit on the right.
+ * (Edit expense) or a back button (Monthly budget) the title starts after the left button.
  */
 @Composable
 fun SpicciTopBar(
     title: String,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    /** Shows the back arrow instead of the close button. */
+    onBack: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     Row(
@@ -45,7 +47,15 @@ fun SpicciTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            if (onClose != null) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("back")) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (onClose != null) {
                 IconButton(onClick = onClose, modifier = Modifier.testTag("close")) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
@@ -59,7 +69,7 @@ fun SpicciTopBar(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = if (actions == null) TextAlign.Center else TextAlign.Start,
+            textAlign = if (actions == null && onBack == null) TextAlign.Center else TextAlign.Start,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier

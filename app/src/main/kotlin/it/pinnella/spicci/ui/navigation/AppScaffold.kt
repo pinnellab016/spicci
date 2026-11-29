@@ -34,6 +34,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.pinnella.spicci.AppContainer
+import it.pinnella.spicci.ui.budget.BudgetScreen
+import it.pinnella.spicci.ui.budget.BudgetViewModel
 import it.pinnella.spicci.ui.category.NewCategoryScreen
 import it.pinnella.spicci.ui.category.NewCategoryViewModel
 import it.pinnella.spicci.ui.expense.EditorMode
@@ -45,6 +47,7 @@ import it.pinnella.spicci.ui.home.HomeScreen
 import it.pinnella.spicci.ui.home.HomeViewModel
 import it.pinnella.spicci.ui.report.ReportScreen
 import it.pinnella.spicci.ui.settings.SettingsScreen
+import it.pinnella.spicci.ui.settings.SettingsViewModel
 import it.pinnella.spicci.ui.theme.Spacing
 
 /**
@@ -127,10 +130,22 @@ fun AppScaffold(container: AppContainer) {
                         snackbarShown = snackbarHostState.currentSnackbarData != null,
                         onAddExpense = { backStack.pushIfNotOnTop(NewExpenseKey) },
                         onExpenseClick = { id -> backStack.pushIfNotOnTop(EditExpenseKey(id)) },
+                        onSetBudget = { backStack.pushIfNotOnTop(BudgetKey) },
                     )
                 }
                 entry<ReportKey> { ReportScreen() }
-                entry<SettingsKey> { SettingsScreen() }
+                entry<SettingsKey> {
+                    SettingsScreen(
+                        viewModel = viewModel(factory = SettingsViewModel.factory(container)),
+                        onBudget = { backStack.pushIfNotOnTop(BudgetKey) },
+                    )
+                }
+                entry<BudgetKey> {
+                    BudgetScreen(
+                        viewModel = viewModel(factory = BudgetViewModel.factory(container)),
+                        onClose = { backStack.popIf(BudgetKey) },
+                    )
+                }
                 entry<NewExpenseKey> { key -> ExpenseEditorEntry(EditorMode.New, key) }
                 entry<EditExpenseKey> { key ->
                     ExpenseEditorEntry(

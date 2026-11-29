@@ -101,8 +101,8 @@ class ExpenseEntryFlowTest {
         assertEquals(1830L, saved.amountCents)
         assertEquals(today, saved.date)
         assertEquals(id, saved.categoryId)
-        // Day total and expense row.
-        compose.onAllNodesWithText("18,30\u00A0€").assertCountEquals(2)
+        // Spent of the month (no budget yet), day total and expense row.
+        compose.onAllNodesWithText("18,30\u00A0€").assertCountEquals(3)
         compose.onNodeWithTag(HomeTags.dayTotal(today), useUnmergedTree = true).assertTextEquals("18,30\u00A0€")
         compose.onNodeWithText("Alimentari").assertIsDisplayed()
         compose.onNodeWithText("Oggi · dom 15 nov").assertIsDisplayed()
@@ -142,8 +142,8 @@ class ExpenseEntryFlowTest {
         assertEquals(categoryId, saved.categoryId)
         val category = runBlocking { container.categoryRepository.observeAll().first().single() }
         assertEquals(4, category.colorIndex)
-        // Day total and expense row.
-        compose.onAllNodesWithText("18,30\u00A0€").assertCountEquals(2)
+        // Spent of the month (no budget yet), day total and expense row.
+        compose.onAllNodesWithText("18,30\u00A0€").assertCountEquals(3)
         compose.onNodeWithTag(HomeTags.dayTotal(today), useUnmergedTree = true).assertTextEquals("18,30\u00A0€")
     }
 

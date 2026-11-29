@@ -44,6 +44,7 @@ val FileDocuments = BackupDocuments(
     // FileOutputStream truncates, as the "wt" mode of the app.
     openForWriting = { uri -> FileOutputStream(requireNotNull(uri.path)) },
     openForReading = { uri -> FileInputStream(requireNotNull(uri.path)) },
+    delete = { uri -> File(requireNotNull(uri.path)).delete() },
 )
 
 /** The app's container on an in-memory database, a fresh DataStore and plain files. */

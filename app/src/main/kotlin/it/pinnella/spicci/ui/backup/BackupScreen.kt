@@ -246,6 +246,7 @@ private fun MessageBox(message: BackupMessage) {
     val text = when (message) {
         BackupMessage.ExportDone -> stringResource(R.string.backup_export_done)
         BackupMessage.ExportFailed -> stringResource(R.string.backup_export_failed)
+        BackupMessage.NotExportable -> stringResource(R.string.backup_not_exportable)
         is BackupMessage.ImportDone ->
             pluralStringResource(R.plurals.backup_import_done, message.expenses, message.expenses)
         BackupMessage.ImportFailed -> stringResource(R.string.backup_import_failed)

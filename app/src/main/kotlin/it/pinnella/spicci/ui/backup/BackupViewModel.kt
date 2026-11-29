@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 sealed interface BackupMessage {
     data object ExportDone : BackupMessage
     data object ExportFailed : BackupMessage
+    data object NotExportable : BackupMessage
     data class ImportDone(val expenses: Int) : BackupMessage
     data object ImportFailed : BackupMessage
     data object InvalidFile : BackupMessage
@@ -108,8 +109,19 @@ class BackupViewModel(
         if (!start()) return
         viewModelScope.launch {
             // Not cancelled by leaving the page: the date must follow what really happened to the file.
-            val result = withContext(NonCancellable) { service.export { documents.openForWriting(uri) } }
-            finish(if (result is ExportResult.Done) BackupMessage.ExportDone else BackupMessage.ExportFailed)
+            val result = withContext(NonCancellable) {
+                service.export { documents.openForWriting(uri) }.also { result ->
+                    // The picker already created the file: do not leave an empty or partial one behind.
+                    if (result !is ExportResult.Done) documents.delete(uri)
+                }
+            }
+            finish(
+                when (result) {
+                    is ExportResult.Done -> BackupMessage.ExportDone
+                    ExportResult.Failed -> BackupMessage.ExportFailed
+                    ExportResult.NotExportable -> BackupMessage.NotExportable
+                },
+            )
         }
     }
 
@@ -132,10 +144,11 @@ class BackupViewModel(
         val file = local.value.pending ?: return
         if (local.value.busy) return
         local.update { it.copy(busy = true, pending = null, message = null) }
+        // Before the transaction: no "Annulla" may put an old expense back while the data is replaced.
+        // If the import fails, losing the undo of the last deletion is the lesser harm.
+        recentlyDeleted.clear()
         viewModelScope.launch {
-            val done = withContext(NonCancellable) {
-                service.import(file).also { replaced -> if (replaced) recentlyDeleted.clear() }
-            }
+            val done = withContext(NonCancellable) { service.import(file) }
             finish(if (done) BackupMessage.ImportDone(file.expenses.size) else BackupMessage.ImportFailed)
         }
     }

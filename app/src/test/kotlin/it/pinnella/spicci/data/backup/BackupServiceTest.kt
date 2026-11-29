@@ -240,6 +240,20 @@ class BackupServiceTest {
         assertNull(lastExportMillis())
     }
 
+    /** Data that would not import back (here a budget of 0 written behind the app's back) is never written. */
+    @Test
+    fun dataThatWouldNotImportBackIsNotWritten() = runBlocking {
+        db.sql("INSERT INTO budget (validFromMonth, amountCents) VALUES (202611, 0)")
+        var opened = false
+        val result = service.export {
+            opened = true
+            ByteArrayOutputStream()
+        }
+        assertEquals(ExportResult.NotExportable, result)
+        assertFalse(opened)
+        assertNull(lastExportMillis())
+    }
+
     @Test
     fun exportTruncatesALongerFile() = runBlocking {
         val target = File.createTempFile("spicci-backup-", ".json").apply { deleteOnExit() }

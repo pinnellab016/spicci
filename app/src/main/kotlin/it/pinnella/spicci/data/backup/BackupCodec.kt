@@ -57,9 +57,9 @@ fun decodeBackup(bytes: ByteArray): DecodeResult {
     } catch (e: Exception) {
         return DecodeResult.Invalid("not JSON: ${e.message}")
     }
-    // The JSON tree keeps the last of two equal keys without a word: the app never writes one twice.
-    if (hasRepeatedKey(text)) return DecodeResult.Invalid("repeated key")
     return try {
+        // The JSON tree keeps the last of two equal keys without a word: the app never writes one twice.
+        if (hasRepeatedKey(text)) return DecodeResult.Invalid("repeated key")
         val file = root.obj("file")
         // Format and version first: a newer file may have other keys, and still deserves its own message.
         if (file.field("format", "file").string("format") != BACKUP_FORMAT) return DecodeResult.Invalid("format")

@@ -126,6 +126,7 @@
     <string name="backup_confirm_replace">Sostituisci</string>
     <string name="backup_confirm_cancel">Annulla</string>
     <string name="backup_export_done">Export riuscito. Tieni una copia del file anche fuori dal telefono.</string>
+    <string name="backup_not_exportable">Non sono riuscito a creare un backup valido. I dati nell\'app non sono cambiati: segnala il problema.</string>
     <string name="backup_export_failed">Export non riuscito: il file non è stato scritto per intero. Riprova.</string>
     <!-- %1$d: expenses now in the app -->
     <plurals name="backup_import_done">

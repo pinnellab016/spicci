@@ -3,6 +3,8 @@ package it.pinnella.spicci.ui
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.AppContainer
+import it.pinnella.spicci.data.FileDocuments
+import it.pinnella.spicci.data.backup.BackupDocuments
 import it.pinnella.spicci.data.backup.encodeBackup
 import it.pinnella.spicci.data.backup.sampleBackup
 import it.pinnella.spicci.data.repo.CreateCategoryResult
@@ -14,6 +16,8 @@ import it.pinnella.spicci.ui.backup.BackupUiState
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.backup.PendingImport
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -115,6 +119,40 @@ class BackupViewModelTest {
         assertEquals(BackupMessage.ExportFailed, state.message)
         assertEquals(LocalDate.of(2026, 11, 3), state.status.lastExport)
         assertEquals(12L, state.status.daysSinceExport)
+    }
+
+    /** The picker has already created the file: a write failing half way must not leave it behind. */
+    @Test
+    fun failedWriteRemovesThePartialFile() {
+        addExpense(1_250)
+        val target = tempFile().apply { createNewFile() }
+        val halfWay = BackupDocuments(
+            openForWriting = { uri ->
+                object : FileOutputStream(requireNotNull(uri.path)) {
+                    override fun write(b: ByteArray) = write(b, 0, b.size)
+
+                    override fun write(b: ByteArray, off: Int, len: Int) {
+                        super.write(b, off, minOf(len, 50))
+                        throw IOException("disk full")
+                    }
+                }
+            },
+            openForReading = FileDocuments.openForReading,
+            delete = FileDocuments.delete,
+        )
+        val vm = BackupViewModel(
+            container.backupService, container.expenseRepository, container.lastExportStore,
+            container.recentlyDeleted, halfWay, clock,
+        )
+        try {
+            vm.export(Uri.fromFile(target))
+            val state = runBlocking { withTimeout(10_000) { vm.uiState.first { it.message != null } } }
+            assertEquals(BackupMessage.ExportFailed, state.message)
+            assertNull(state.status.lastExport)
+            assertFalse(target.exists())
+        } finally {
+            vm.viewModelScope.cancel()
+        }
     }
 
     @Test

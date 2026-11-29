@@ -12,6 +12,7 @@ import it.pinnella.spicci.data.prefs.LastExportStore
 import it.pinnella.spicci.data.repo.monthFromKey
 import it.pinnella.spicci.data.repo.monthKey
 import java.io.ByteArrayOutputStream
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.time.Clock
@@ -32,6 +33,12 @@ sealed interface ExportResult {
 
     /** Nothing was written, or the write did not finish: the date of the last export is unchanged. */
     data object Failed : ExportResult
+
+    /**
+     * The data would not read back or not pass the import checks, so nothing was written. It cannot
+     * happen with data the app wrote; if it ever does, it is a bug to report, not a retry.
+     */
+    data object NotExportable : ExportResult
 }
 
 /** Outcome of reading a file chosen for import. Only [Ready] may go on to [BackupService.import]. */
@@ -106,13 +113,14 @@ class BackupService(
         try {
             val file = snapshot()
             val bytes = encodeBackup(file)
-            val readBack = decodeBackup(bytes)
-            check(readBack == DecodeResult.Decoded(file)) { "The file does not read back identical: $readBack" }
-            val issues = validateBackup(file)
-            check(issues.isEmpty()) { "The data would not import back: $issues" }
+            if (decodeBackup(bytes) != DecodeResult.Decoded(file) || validateBackup(file).isNotEmpty()) {
+                return@withContext ExportResult.NotExportable
+            }
             open().use { stream ->
                 stream.write(bytes)
                 stream.flush()
+                // On the disk before the date says "exported" (content providers give a file stream).
+                (stream as? FileOutputStream)?.fd?.sync()
             }
             lastExport.set(file.exportedAt.toEpochMilli())
             ExportResult.Done(file)
@@ -172,7 +180,7 @@ class BackupService(
             return@withContext false
         }
         // The data is replaced: from here on the import counts as done. If only the date cannot be
-        // saved, it stays the old one, which at worst brings the 30-day warning earlier.
+        // saved, it keeps its previous value, which may move the 30-day warning earlier or later.
         try {
             lastExport.set(file.exportedAt.toEpochMilli())
         } catch (e: CancellationException) {

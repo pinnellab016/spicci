@@ -229,6 +229,16 @@ class MonthSummaryTest {
     }
 
     @Test
+    fun spokenPercentAgreesWithOverBudget() {
+        assertEquals(71, spentPercent(98_740, 140_000))
+        assertEquals(99, spentPercent(99_996, 100_000)) // 99,996%: not 100, the budget is not reached
+        assertEquals(100, spentPercent(100_000, 100_000))
+        assertEquals(101, spentPercent(100_300, 100_000)) // 100,3%: over, so not 100
+        assertEquals(104, spentPercent(146_240, 140_000))
+        assertEquals(0, spentPercent(0, 100_000))
+    }
+
+    @Test
     fun permilleIsRoundedDownAndCapped() {
         assertEquals(999, monthSummary(november, LocalDate.of(2026, 11, 1), 99_999, 100_000).spentPermille)
         assertEquals(1000, monthSummary(november, LocalDate.of(2026, 11, 1), 1_000_000, 100_000).spentPermille)

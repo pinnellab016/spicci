@@ -1,0 +1,91 @@
+# F10 e F11: dalla Home senza budget si imposta il budget; la scheda mostra residuo, speso, budget, giorni e quota;
+# il budget superato si dice con testo e icona; le Impostazioni mostrano il budget e lo cambiano.
+# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 05 Budget e Home
+---
+- launchApp:
+    clearState: true
+# Primo avvio: nessun budget.
+- assertVisible: "Nessun budget impostato"
+- tapOn:
+    id: "set_budget"
+- assertVisible: "Budget mensile"
+- assertVisible: "La modifica vale da .*\\. I mesi passati mantengono il loro budget\\."
+- tapOn:
+    id: "save_budget"
+- assertVisible: "Scrivi un importo maggiore di zero."
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "save_budget"
+# Di nuovo sulla Home: il residuo è il budget intero.
+- assertVisible:
+    id: "budget_card"
+- assertVisible: "Residuo del mese.*100,00 €.*"
+- assertVisible: "Budget 100,00 €"
+- assertVisible: "Restan?[oa] [0-9]+ giorn[oi] · .* al giorno"
+# Una spesa di 60 €: residuo 40 €.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_6"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "save_expense"
+- assertVisible: "Residuo del mese.*40,00 €.*"
+- assertVisible: "Speso 60,00 €"
+# Un'altra spesa di 52,50 €: budget superato di 12,50 €, con testo e icona, senza quota giornaliera.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_5"
+- tapOn: "Casa"
+- tapOn:
+    id: "save_expense"
+- assertVisible: "Residuo del mese.*−12,50 €.*"
+- assertVisible: "Budget superato di 12,50 €"
+- assertNotVisible:
+    id: "budget_days_left"
+# Le Impostazioni mostrano il budget; lo si porta a 200 € e la Home torna sotto il budget.
+- tapOn: "Impostazioni"
+- assertVisible: "Budget mensile.*100,00 €.*"
+- tapOn:
+    id: "settings_budget"
+- assertVisible:
+    id: "budget_input"
+    text: "100,00 €"
+# Il primo tasto scrive un importo nuovo.
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "save_budget"
+- assertVisible: "Budget mensile.*200,00 €.*"
+- tapOn: "Home"
+- assertVisible: "Residuo del mese.*87,50 €.*"
+- assertNotVisible:
+    id: "budget_over"
+- assertVisible:
+    id: "budget_days_left"

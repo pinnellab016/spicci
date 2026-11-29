@@ -49,6 +49,12 @@
         <item quantity="many">Restano %1$d giorni · %2$s al giorno</item>
         <item quantity="other">Restano %1$d giorni · %2$s al giorno</item>
     </plurals>
+    <!-- Current month over budget: the days left, without the amount per day. %1$d: days, today included -->
+    <plurals name="home_budget_days_only">
+        <item quantity="one">Resta %1$d giorno</item>
+        <item quantity="many">Restano %1$d giorni</item>
+        <item quantity="other">Restano %1$d giorni</item>
+    </plurals>
     <!-- %1$s: amount over the budget, such as "62,40 €" -->
     <string name="home_budget_over">Budget superato di %1$s</string>
     <string name="home_spent_of_month">Speso del mese</string>

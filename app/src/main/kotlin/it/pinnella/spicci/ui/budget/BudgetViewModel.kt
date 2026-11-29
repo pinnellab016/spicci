@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.domain.calc.budgetFor
+import it.pinnella.spicci.domain.calc.millisUntilNextDay
 import it.pinnella.spicci.domain.money.AmountInput
 import it.pinnella.spicci.domain.money.KeypadKey
 import it.pinnella.spicci.domain.validation.isValidBudgetAmount
@@ -113,10 +114,13 @@ class BudgetViewModel(
         }
     }
 
-    /** Back to the foreground: the month of the note may have changed. */
+    /** Back to the foreground, and at midnight: the month of the note may have changed. */
     fun refreshToday() {
         state.update { it.copy(month = YearMonth.now(clock)) }
     }
+
+    /** How long until the next day starts, so the note follows a new month while the page stays open. */
+    fun millisUntilTomorrow(): Long = millisUntilNextDay(clock.instant(), clock.zone)
 
     companion object {
         private const val KEY_AMOUNT = "amount"

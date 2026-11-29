@@ -28,8 +28,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -120,27 +122,34 @@ private fun WithBudget(summary: MonthSummary, budgetCents: Long, residualCents: 
     }
     val allowance = summary.dailyAllowanceCents
     val days = summary.remainingDays
-    when {
-        summary.overBudget -> OverBudgetBadge(overCents = -residualCents)
-        allowance != null && days != null -> Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .testTag(BudgetCardTags.DAYS_LEFT)
-                .semantics(mergeDescendants = true) { },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_calendar),
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = pluralStringResource(R.plurals.home_budget_days_left, days, days, formatEuro(allowance)),
-                style = CardSmallText,
-                color = colors.onSurfaceVariant,
-            )
+    if (summary.overBudget) OverBudgetBadge(overCents = -residualCents)
+    // F11: the days left show in the current month even when over budget; only the allowance goes (rule 11).
+    if (days != null) {
+        val text = if (allowance != null) {
+            pluralStringResource(R.plurals.home_budget_days_left, days, days, formatEuro(allowance))
+        } else {
+            pluralStringResource(R.plurals.home_budget_days_only, days, days)
         }
+        DaysLeft(text)
+    }
+}
+
+@Composable
+private fun DaysLeft(text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .testTag(BudgetCardTags.DAYS_LEFT)
+            .semantics(mergeDescendants = true) { },
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_calendar),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(text = text, style = CardSmallText, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -223,7 +232,10 @@ private fun ProgressBar(permille: Int, color: Color, description: String) {
             .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .testTag(BudgetCardTags.PROGRESS)
-            .clearAndSetSemantics { contentDescription = description },
+            .clearAndSetSemantics {
+                contentDescription = description
+                progressBarRangeInfo = ProgressBarRangeInfo(permille / 1000f, 0f..1f)
+            },
     ) {
         if (permille > 0) {
             Box(

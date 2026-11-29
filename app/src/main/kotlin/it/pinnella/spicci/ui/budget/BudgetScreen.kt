@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,8 @@ import it.pinnella.spicci.ui.components.formatMonthInSentence
 import it.pinnella.spicci.ui.theme.AmountStyles
 import it.pinnella.spicci.ui.theme.Radius
 import it.pinnella.spicci.ui.theme.Spacing
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Test tags, also resource ids for Maestro. */
 object BudgetTags {
@@ -58,9 +61,17 @@ object BudgetTags {
 fun BudgetScreen(viewModel: BudgetViewModel, onClose: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onClose() }
+    val scope = rememberCoroutineScope()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshToday()
-        onPauseOrDispose { }
+        // Saving writes the month of the moment: at midnight the note must already say the new month.
+        val midnight = scope.launch {
+            while (true) {
+                delay(viewModel.millisUntilTomorrow())
+                viewModel.refreshToday()
+            }
+        }
+        onPauseOrDispose { midnight.cancel() }
     }
     BudgetContent(state = state, onKey = viewModel::onKey, onSave = viewModel::save, onBack = onClose)
 }

@@ -1,0 +1,100 @@
+# F5: selettore del mese. Indietro senza limite, avanti fino al mese corrente (freccia spenta sul mese corrente).
+# Un mese passato mostra speso e residuo senza giorni né quota; un mese senza spese ha il messaggio con il nome del mese.
+# Il mese mostrato resta dopo Nuova spesa, e una spesa di oggi salvata mentre si guarda un mese passato non sposta la Home.
+# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 06 Mesi passati
+---
+- launchApp:
+    clearState: true
+- evalScript: ${output.months = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre']}
+- evalScript: ${output.prev = output.months[(new Date().getMonth() + 11) % 12]}
+- evalScript: ${output.prevTitle = output.prev.charAt(0).toUpperCase() + output.prev.slice(1)}
+- evalScript: ${output.prevPrev = output.months[(new Date().getMonth() + 10) % 12]}
+# Preparazione: budget 300 €, una categoria e una spesa di 45 € oggi.
+- tapOn:
+    id: "set_budget"
+- tapOn:
+    id: "key_3"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "save_budget"
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Svago"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_4"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "save_expense"
+- assertVisible: "Residuo del mese.*255,00 €.*"
+# Sul mese corrente la freccia avanti è spenta.
+- assertVisible:
+    id: "month_next"
+    enabled: false
+# Si sposta la spesa al mese scorso: in Modifica si apre il calendario e si va al mese precedente.
+- tapOn:
+    id: "expense_1"
+- tapOn:
+    id: "date_chip"
+# Il pulsante del mese precedente del calendario, in qualunque lingua del telefono.
+- tapOn: "(Change to previous month|Passa al mese precedente|Mese precedente)"
+- tapOn: ".*[^0-9]15[^0-9].*20[0-9][0-9].*"
+- tapOn: "OK"
+- tapOn:
+    id: "save_expense"
+# La spesa sparisce dal mese corrente; il budget resta intero.
+- assertVisible: "Ancora nessuna spesa .*"
+- assertVisible: "Residuo del mese.*300,00 €.*"
+# Mese precedente: la spesa c'è, con speso e residuo, senza giorni né quota.
+- tapOn:
+    id: "month_previous"
+- assertVisible:
+    id: "month_title"
+    text: "${output.prevTitle} 20[0-9][0-9]"
+- assertVisible:
+    id: "month_next"
+    enabled: true
+- assertVisible: "Svago"
+- assertVisible: "Speso del mese.*45,00 €.*"
+# Il budget è stato impostato questo mese: il mese scorso non ce l'ha (criterio 6).
+- assertVisible: "Nessun budget per questo mese"
+- assertNotVisible:
+    id: "set_budget"
+- assertNotVisible:
+    id: "budget_days_left"
+# Il mese mostrato resta dopo Nuova spesa, anche salvando una spesa di oggi.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_7"
+- tapOn: "Svago"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "month_title"
+    text: "${output.prevTitle} 20[0-9][0-9]"
+- assertVisible: "Speso del mese.*45,00 €.*"
+# Ancora indietro: mese senza spese, con il suo nome.
+- tapOn:
+    id: "month_previous"
+- assertVisible: "Nessuna spesa a.? ${output.prevPrev}"
+# Avanti due volte: di nuovo il mese corrente, con la spesa di 7 €, e la freccia avanti spenta.
+- tapOn:
+    id: "month_next"
+- tapOn:
+    id: "month_next"
+- assertVisible: "Residuo del mese.*293,00 €.*"
+- assertVisible:
+    id: "month_next"
+    enabled: false

@@ -212,17 +212,19 @@ class BudgetHomeViewModelTest {
         val viewModel = home(TestClock(noon(today)))
         viewModel.awaitState { it.days.isNotEmpty() }
 
+        // An October expense, then a 1-cent November one: once the cent shows, the October insert was seen too.
         addExpense(2_000, LocalDate.of(2026, 10, 20), createdAt = Long.MAX_VALUE / 2)
-        val state = viewModel.awaitState()
+        addExpense(1, today, createdAt = Long.MAX_VALUE / 2 + 1)
+        val state = viewModel.awaitState { it.summary?.spentCents == 1_001L }
         assertEquals(november, state.month)
-        assertEquals(1_000L, state.summary!!.spentCents)
 
         // And the other way round: on October, an expense of today leaves the Home on October.
         viewModel.previousMonth()
-        viewModel.awaitState { it.month == october }
-        addExpense(3_000, today, createdAt = Long.MAX_VALUE / 2 + 1)
-        val past = viewModel.awaitState { it.month == october }
-        assertEquals(2_000L, past.summary!!.spentCents)
+        viewModel.awaitState { it.month == october && it.summary?.spentCents == 2_000L }
+        addExpense(3_000, today, createdAt = Long.MAX_VALUE / 2 + 2)
+        addExpense(1, LocalDate.of(2026, 10, 21), createdAt = Long.MAX_VALUE / 2 + 3)
+        val past = viewModel.awaitState { it.summary?.spentCents == 2_001L }
+        assertEquals(october, past.month)
     }
 
     // --- Home across midnight ---
@@ -344,6 +346,7 @@ class BudgetHomeViewModelTest {
         viewModel.awaitState { !it.loading }
         viewModel.type("1500")
         clock.now = Instant.parse("2026-12-01T07:00:00Z")
+        assertEquals(60_000L + 50L, budgetPage(TestClock(Instant.parse("2026-11-30T22:59:00Z"))).millisUntilTomorrow())
         viewModel.refreshToday()
         assertEquals(december, viewModel.uiState.value.month)
         viewModel.save()

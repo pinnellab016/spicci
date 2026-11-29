@@ -146,7 +146,9 @@ class BudgetHomeFlowTest {
         waitForTag(BudgetCardTags.OVER)
         compose.onNodeWithTag(BudgetCardTags.OVER).assertTextContains(euro("Budget superato di 8,30 €"))
         compose.onNodeWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).assertTextEquals("−8,30${NO_BREAK_SPACE}€")
-        compose.onNodeWithTag(BudgetCardTags.DAYS_LEFT).assertDoesNotExist()
+        // The days left stay (F11); the amount per day goes (rule 11).
+        compose.onNodeWithTag(BudgetCardTags.DAYS_LEFT).assertTextEquals("Restano 16 giorni")
+        compose.onNodeWithText("al giorno", substring = true).assertDoesNotExist()
     }
 
     @Test

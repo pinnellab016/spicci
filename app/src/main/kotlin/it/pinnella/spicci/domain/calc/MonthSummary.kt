@@ -58,7 +58,11 @@ data class MonthSummary(
     val dailyAllowanceCents: Long?,
     /** Share of the budget spent, for the progress bar: 0..1000, full from 100% on. Null without a budget. */
     val spentPermille: Int?,
-    /** Share of the budget spent in percent, rounded half up, NOT capped (104 when 4% over). Null without a budget. */
+    /**
+     * Share of the budget spent in percent, read aloud with the bar: rounded half up, NOT capped (104 when
+     * 4% over), but never 100 unless spent equals the budget, so it always agrees with "superato" (99 at
+     * 99,96%, 101 at 100,3%). Null without a budget.
+     */
     val spentPercent: Int?,
 )
 
@@ -76,8 +80,17 @@ fun monthSummary(month: YearMonth, today: LocalDate, spentCents: Long, budgetCen
         remainingDays = if (isPast) null else remainingDays(month, today),
         dailyAllowanceCents = residual?.let { dailyAllowance(it, month, today) },
         spentPermille = budgetCents?.let { minOf(1000L, Math.multiplyExact(spentCents, 1000L) / it).toInt() },
-        spentPercent = budgetCents?.let { percentHalfUp(spentCents, it) },
+        spentPercent = budgetCents?.let { spentPercent(spentCents, it) },
     )
+}
+
+internal fun spentPercent(spentCents: Long, budgetCents: Long): Int {
+    val rounded = percentHalfUp(spentCents, budgetCents)
+    return when {
+        spentCents < budgetCents -> minOf(rounded, 99)
+        spentCents > budgetCents -> maxOf(rounded, 101)
+        else -> 100
+    }
 }
 
 /** [part] / [whole] in percent, rounded half up with integers only. Both non-negative, [whole] > 0. */

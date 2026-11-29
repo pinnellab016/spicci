@@ -178,11 +178,24 @@ class HomeScreenshotTest {
 
     @Test fun homeOverBudgetDark() = overBudget(dark = true)
 
-    private fun firstLaunch(dark: Boolean) {
-        launch(dark)
-        waitForTag(BudgetCardTags.SET_BUDGET)
-        shoot("home_nessun_budget", dark)
+    /** The current month over budget: badge and days left, without the amount per day. */
+    @Test
+    fun homeOverBudgetCurrentMonthLight() {
+        val ids = sampleCatalog()
+        november(ids)
+        add(50_000, LocalDate.of(2026, 11, 15), ids.house, method = ids.card)
+        launch(dark = false)
+        waitForTag(BudgetCardTags.OVER)
+        shoot("home_budget_superato_mese_corrente", dark = false)
     }
+
+    private fun firstLaunch(dark: Boolean, fontScale: Float = 1f, name: String = "home_nessun_budget") {
+        launch(dark, fontScale)
+        waitForTag(BudgetCardTags.SET_BUDGET)
+        shoot(name, dark)
+    }
+
+    @Test fun homeNoBudgetFontScale150() = firstLaunch(dark = false, fontScale = 1.5f, name = "home_nessun_budget_fontscale150")
 
     @Test fun homeNoBudgetLight() = firstLaunch(dark = false)
 
@@ -225,17 +238,19 @@ class HomeScreenshotTest {
 
     // --- Monthly budget (budget-mensile.html) and Settings (first row of impostazioni.html) ---
 
-    private fun budgetPage(dark: Boolean) {
+    private fun budgetPage(dark: Boolean, fontScale: Float = 1f, suffix: String = "") {
         runBlocking { container.budgetRepository.setFromCurrentMonth(140_000, today) }
-        launch(dark)
+        launch(dark, fontScale)
         compose.onNodeWithText("Impostazioni").performClick()
         waitForTag(SettingsTags.BUDGET)
-        shoot("impostazioni", dark)
+        shoot("impostazioni$suffix", dark)
         compose.onNodeWithTag(SettingsTags.BUDGET).performClick()
         waitForTag(BudgetTags.SAVE)
         compose.waitUntilAtLeastOneExists(hasTestTag(BudgetTags.AMOUNT) and hasText("1.400,00 €"), 5_000)
-        shoot("budget_mensile", dark)
+        shoot("budget_mensile$suffix", dark)
     }
+
+    @Test fun budgetPageFontScale150() = budgetPage(dark = false, fontScale = 1.5f, suffix = "_fontscale150")
 
     @Test fun budgetPageLight() = budgetPage(dark = false)
 

@@ -30,8 +30,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -189,7 +191,11 @@ private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -
             modifier = Modifier
                 .weight(1f)
                 .testTag(HomeTags.MONTH_TITLE)
-                .semantics { heading() },
+                .semantics {
+                    heading()
+                    // Read aloud when the arrows change the month.
+                    liveRegion = LiveRegionMode.Polite
+                },
         )
         IconButton(
             onClick = onNext,

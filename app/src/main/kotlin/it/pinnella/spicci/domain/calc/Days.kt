@@ -1,8 +1,11 @@
 package it.pinnella.spicci.domain.calc
 
 import it.pinnella.spicci.domain.model.Expense
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 
 /** From the first to the last day of the month, both included. */
 fun YearMonth.dayRange(): ClosedRange<LocalDate> = atDay(1)..atEndOfMonth()
@@ -31,3 +34,14 @@ fun groupByDay(expenses: List<Expense>): List<DayGroup> =
                 ),
             )
         }
+
+/**
+ * Milliseconds from [now] to the next midnight in [zone], plus a small margin so that a timer
+ * set with it wakes up when the new day has surely started. Always at least the margin.
+ */
+fun millisUntilNextDay(now: Instant, zone: ZoneId): Long {
+    val nextMidnight = LocalDate.ofInstant(now, zone).plusDays(1).atStartOfDay(zone).toInstant()
+    return Duration.between(now, nextMidnight).toMillis().coerceAtLeast(0) + NEW_DAY_MARGIN_MILLIS
+}
+
+internal const val NEW_DAY_MARGIN_MILLIS: Long = 50

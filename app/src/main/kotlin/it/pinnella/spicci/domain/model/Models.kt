@@ -1,6 +1,7 @@
 package it.pinnella.spicci.domain.model
 
 import java.time.LocalDate
+import java.time.YearMonth
 
 data class Category(
     val id: Long,
@@ -40,4 +41,11 @@ data class PaymentMethod(
     val name: String,
     val position: Int,
     val archived: Boolean,
+)
+
+/** F10: the monthly budget, valid from [validFrom] until the next value (docs/SPEC.md, rule 4). */
+data class Budget(
+    val validFrom: YearMonth,
+    /** Euro cents, always > 0. */
+    val amountCents: Long,
 )

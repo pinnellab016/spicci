@@ -105,4 +105,14 @@ class ValidationTest {
         assertTrue(areNamesDistinct(listOf("Mercato", "Supermercato")))
         assertFalse(areNamesDistinct(listOf("Mercato", " mercato ")))
     }
+
+    @Test
+    fun budgetAmountIsPositiveAndWithinTheKeypadLimit() {
+        assertFalse(isValidBudgetAmount(null))
+        assertFalse(isValidBudgetAmount(0))
+        assertFalse(isValidBudgetAmount(-100))
+        assertTrue(isValidBudgetAmount(1))
+        assertTrue(isValidBudgetAmount(99_999_999))
+        assertFalse(isValidBudgetAmount(100_000_000))
+    }
 }

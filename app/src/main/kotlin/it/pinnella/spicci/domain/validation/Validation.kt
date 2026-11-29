@@ -1,5 +1,6 @@
 package it.pinnella.spicci.domain.validation
 
+import it.pinnella.spicci.domain.money.AmountInput
 import java.time.LocalDate
 import java.util.Locale
 
@@ -66,3 +67,10 @@ fun areNamesDistinct(names: List<String>): Boolean = names.map(::normalizeName).
 fun normalizeName(name: String): String = name.trim().lowercase(ITALIAN)
 
 private val ITALIAN: Locale = Locale.ITALIAN
+
+/**
+ * F10: a budget is greater than zero and no larger than what the keypad accepts
+ * ([AmountInput.MAX_CENTS]). Null (nothing typed) is not valid.
+ */
+fun isValidBudgetAmount(cents: Long?): Boolean =
+    cents != null && cents > 0 && cents <= AmountInput.MAX_CENTS

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -30,26 +31,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.SpicciTopBar
+import it.pinnella.spicci.ui.components.WarningBadge
 import it.pinnella.spicci.ui.theme.Spacing
 
 /** Test tags, also resource ids for Maestro. */
 object SettingsTags {
     const val BUDGET = "settings_budget"
+    const val BACKUP = "settings_backup"
+    const val BACKUP_OVERDUE = "settings_backup_overdue"
 }
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBudget: () -> Unit) {
+fun SettingsScreen(viewModel: SettingsViewModel, onBudget: () -> Unit, onBackup: () -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshToday()
         onPauseOrDispose { }
     }
-    SettingsContent(state = state, onBudget = onBudget)
+    SettingsContent(state = state, onBudget = onBudget, onBackup = onBackup)
 }
 
-/** First row of impostazioni.html. The other rows (categories, methods, backup, information) arrive in M4 and M5. */
+/**
+ * Rows "Budget mensile" and "Backup" of impostazioni.html (the backup row is the fourth there).
+ * Categories, payment methods and information arrive in M5.
+ */
 @Composable
-fun SettingsContent(state: SettingsUiState, onBudget: () -> Unit) {
+fun SettingsContent(state: SettingsUiState, onBudget: () -> Unit, onBackup: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         SpicciTopBar(title = stringResource(R.string.nav_settings))
         if (state.loaded) {
@@ -62,12 +69,38 @@ fun SettingsContent(state: SettingsUiState, onBudget: () -> Unit) {
                     .padding(top = Spacing.s1)
                     .testTag(SettingsTags.BUDGET),
             )
+            val days = state.backup.daysSinceExport
+            SettingsRow(
+                icon = R.drawable.ic_download,
+                title = stringResource(R.string.settings_backup),
+                value = when (days) {
+                    null -> stringResource(R.string.settings_backup_never)
+                    0L -> stringResource(R.string.settings_backup_today)
+                    1L -> stringResource(R.string.settings_backup_yesterday)
+                    else -> pluralStringResource(
+                        R.plurals.settings_backup_days,
+                        days.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                        days,
+                    )
+                },
+                onClick = onBackup,
+                modifier = Modifier.testTag(SettingsTags.BACKUP),
+                warning = if (state.backup.overdue) stringResource(R.string.settings_backup_overdue) else null,
+            )
         }
     }
 }
 
 @Composable
-private fun SettingsRow(icon: Int, title: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SettingsRow(
+    icon: Int,
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** F17: told with text and icon, never by colour alone. */
+    warning: String? = null,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier
@@ -100,6 +133,14 @@ private fun SettingsRow(icon: Int, title: String, value: String, onClick: () -> 
         ) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
             Text(text = value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            if (warning != null) {
+                WarningBadge(
+                    text = warning,
+                    modifier = Modifier
+                        .padding(top = Spacing.s1)
+                        .testTag(SettingsTags.BACKUP_OVERDUE),
+                )
+            }
         }
         Icon(
             painter = painterResource(R.drawable.ic_chevron_right),

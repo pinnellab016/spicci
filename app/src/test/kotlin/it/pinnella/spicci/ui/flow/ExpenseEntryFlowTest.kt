@@ -18,7 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.SemanticsProperties
 import it.pinnella.spicci.AppContainer
-import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.domain.money.KeypadKey
 import it.pinnella.spicci.ui.category.NewCategoryTags
@@ -58,7 +58,7 @@ class ExpenseEntryFlowTest {
     @Before
     fun setUp() {
         val clock = Clock.fixed(Instant.parse("2026-11-15T10:00:00Z"), ZoneId.of("Europe/Rome"))
-        container = AppContainer(inMemoryDatabase(), clock)
+        container = testContainer(clock)
     }
 
     @After

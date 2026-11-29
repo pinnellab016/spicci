@@ -80,6 +80,9 @@ class ExpenseRepository(private val db: AppDatabase) {
     fun observeSubcategoryUsage(today: LocalDate): Flow<Map<Long, Usage>> =
         dao.observeSubcategoryUsage(mostUsedWindowStart(today).toEpochDay()).map(::toUsageMap)
 
+    /** F17: creation moment (milliseconds UTC) of the first expense entered; null without expenses. */
+    fun observeFirstCreatedAt(): Flow<Long?> = dao.observeFirstCreatedAt()
+
     /** F18: the method to propose in New expense, or null. */
     fun observeLastUsedPaymentMethodId(): Flow<Long?> = dao.observeLastActivePaymentMethodId()
 

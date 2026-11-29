@@ -63,6 +63,10 @@ interface ExpenseDao {
     @Query("SELECT * FROM expense WHERE id = :id")
     suspend fun get(id: Long): ExpenseEntity?
 
+    /** F17: creation moment of the first expense ever entered; null without expenses. */
+    @Query("SELECT MIN(createdAt) FROM expense")
+    fun observeFirstCreatedAt(): Flow<Long?>
+
     /** Expenses of a day range, both ends included. The range comes from YearMonth.dayRange(). */
     @Query(
         """
@@ -140,4 +144,58 @@ interface BudgetDao {
     /** Removes the values that start after [monthKey] (yyyymm): a moved clock or an import can leave them. */
     @Query("DELETE FROM budget WHERE validFromMonth > :monthKey")
     suspend fun deleteAfter(monthKey: Int): Int
+}
+
+/**
+ * Whole tables, for the backup (docs/PIANO-TECNICO.md, section 5). Call these only inside one
+ * transaction: a read transaction for the export, a write transaction for the import.
+ */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM category ORDER BY id")
+    suspend fun categories(): List<CategoryEntity>
+
+    @Query("SELECT * FROM subcategory ORDER BY id")
+    suspend fun subcategories(): List<SubcategoryEntity>
+
+    @Query("SELECT * FROM payment_method ORDER BY id")
+    suspend fun paymentMethods(): List<PaymentMethodEntity>
+
+    @Query("SELECT * FROM budget ORDER BY validFromMonth")
+    suspend fun budgets(): List<BudgetEntity>
+
+    @Query("SELECT * FROM expense ORDER BY id")
+    suspend fun expenses(): List<ExpenseEntity>
+
+    // Deletes, children before parents.
+    @Query("DELETE FROM expense")
+    suspend fun deleteExpenses()
+
+    @Query("DELETE FROM subcategory")
+    suspend fun deleteSubcategories()
+
+    @Query("DELETE FROM category")
+    suspend fun deleteCategories()
+
+    @Query("DELETE FROM payment_method")
+    suspend fun deletePaymentMethods()
+
+    @Query("DELETE FROM budget")
+    suspend fun deleteBudgets()
+
+    // Inserts with the ids of the file, parents before children.
+    @Insert
+    suspend fun insertCategories(rows: List<CategoryEntity>)
+
+    @Insert
+    suspend fun insertSubcategories(rows: List<SubcategoryEntity>)
+
+    @Insert
+    suspend fun insertPaymentMethods(rows: List<PaymentMethodEntity>)
+
+    @Insert
+    suspend fun insertBudgets(rows: List<BudgetEntity>)
+
+    @Insert
+    suspend fun insertExpenses(rows: List<ExpenseEntity>)
 }

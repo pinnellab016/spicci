@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.MonthSummary
 import it.pinnella.spicci.domain.money.formatEuro
+import it.pinnella.spicci.ui.components.WarningBadge
 import it.pinnella.spicci.ui.theme.AmountStyles
 import it.pinnella.spicci.ui.theme.Radius
 import it.pinnella.spicci.ui.theme.Spacing
@@ -252,26 +253,8 @@ private fun ProgressBar(permille: Int, color: Color, description: String) {
 /** "Budget superato di X €" with the warning icon: the overrun is never told by colour alone. */
 @Composable
 private fun OverBudgetBadge(overCents: Long) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(Radius.sm))
-            .background(MaterialTheme.colorScheme.errorContainer)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag(BudgetCardTags.OVER)
-            .semantics(mergeDescendants = true) { },
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_warning),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = stringResource(R.string.home_budget_over, formatEuro(overCents)),
-            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
-            color = MaterialTheme.colorScheme.onErrorContainer,
-        )
-    }
+    WarningBadge(
+        text = stringResource(R.string.home_budget_over, formatEuro(overCents)),
+        modifier = Modifier.testTag(BudgetCardTags.OVER),
+    )
 }

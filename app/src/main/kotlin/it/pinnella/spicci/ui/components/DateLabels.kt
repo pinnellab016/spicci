@@ -10,9 +10,13 @@ import java.util.Locale
 private val Italian: Locale = Locale.ITALIAN
 private val ShortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d MMM", Italian)
 private val MonthTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("LLLL yyyy", Italian)
+private val LongDate: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Italian)
 
 /** Abbreviated, lower case: "dom 15 nov". */
 fun formatShortDate(date: LocalDate): String = ShortDate.format(date)
+
+/** Full date, lower case: "3 novembre 2026" (Backup). */
+fun formatLongDate(date: LocalDate): String = LongDate.format(date)
 
 /** Home title: "Novembre 2026". */
 fun formatMonthTitle(month: YearMonth): String =

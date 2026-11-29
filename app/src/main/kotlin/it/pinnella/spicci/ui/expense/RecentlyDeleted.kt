@@ -27,4 +27,12 @@ class RecentlyDeleted {
     fun forget(entry: Entry) {
         _entry.compareAndSet(entry, null)
     }
+
+    /**
+     * After an import the old data is gone: an "Annulla" left from before would put an expense of
+     * the old data among the new one (or fail on its references). The snackbar goes away with it.
+     */
+    fun clear() {
+        _entry.value = null
+    }
 }

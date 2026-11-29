@@ -12,7 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import it.pinnella.spicci.AppContainer
-import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.domain.model.Budget
 import it.pinnella.spicci.domain.money.KeypadKey
@@ -60,7 +60,7 @@ class BudgetHomeFlowTest {
     @Before
     fun setUp() {
         val clock = Clock.fixed(Instant.parse("2026-11-15T10:00:00Z"), ZoneId.of("Europe/Rome"))
-        container = AppContainer(inMemoryDatabase(), clock)
+        container = testContainer(clock)
         categoryId = runBlocking {
             (container.categoryRepository.create("Alimentari", 4, "cart") as CreateCategoryResult.Created).id
         }

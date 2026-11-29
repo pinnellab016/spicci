@@ -80,6 +80,65 @@
     <!-- Settings -->
     <string name="settings_budget">Budget mensile</string>
     <string name="settings_budget_not_set">Non impostato</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_never">Nessun export</string>
+    <string name="settings_backup_today">Ultimo export oggi</string>
+    <string name="settings_backup_yesterday">Ultimo export ieri</string>
+    <!-- %1$d: whole days since the last export, 2 or more -->
+    <plurals name="settings_backup_days">
+        <item quantity="one">Ultimo export %1$d giorno fa</item>
+        <item quantity="many">Ultimo export %1$d giorni fa</item>
+        <item quantity="other">Ultimo export %1$d giorni fa</item>
+    </plurals>
+    <string name="settings_backup_overdue">Più di 30 giorni senza backup</string>
+
+    <!-- Backup -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_last_export">Ultimo export</string>
+    <string name="backup_never">Nessun export</string>
+    <string name="backup_age_today">Oggi · avviso dopo 30 giorni</string>
+    <string name="backup_age_yesterday">Ieri · avviso dopo 30 giorni</string>
+    <!-- %1$d: whole days since the last export, 2 to 30 -->
+    <plurals name="backup_age_days">
+        <item quantity="one">%1$d giorno fa · avviso dopo 30 giorni</item>
+        <item quantity="many">%1$d giorni fa · avviso dopo 30 giorni</item>
+        <item quantity="other">%1$d giorni fa · avviso dopo 30 giorni</item>
+    </plurals>
+    <!-- %1$d: whole days since the last export, more than 30: the warning below says the rest -->
+    <plurals name="backup_age_days_overdue">
+        <item quantity="one">%1$d giorno fa</item>
+        <item quantity="many">%1$d giorni fa</item>
+        <item quantity="other">%1$d giorni fa</item>
+    </plurals>
+    <string name="backup_never_reminder">Avviso dopo 30 giorni senza export</string>
+    <string name="backup_overdue">Più di 30 giorni senza backup: esporta i dati</string>
+    <string name="backup_export">Esporta dati</string>
+    <string name="backup_export_body">Crea un file con spese, categorie, metodi di pagamento e budget. Scegli tu dove salvarlo.</string>
+    <string name="backup_import">Importa da file</string>
+    <string name="backup_import_warning">L\'importazione sostituisce tutti i dati presenti nell\'app. Prima ti viene chiesta conferma.</string>
+    <string name="backup_confirm_title">Importa da file</string>
+    <!-- %1$d: expenses in the file; %2$s: day of the backup, such as "3 novembre 2026" -->
+    <plurals name="backup_confirm_text">
+        <item quantity="one">Sostituire tutti i dati con il backup del %2$s? Contiene %1$d spesa. I dati attuali andranno persi.</item>
+        <item quantity="many">Sostituire tutti i dati con il backup del %2$s? Contiene %1$d spese. I dati attuali andranno persi.</item>
+        <item quantity="other">Sostituire tutti i dati con il backup del %2$s? Contiene %1$d spese. I dati attuali andranno persi.</item>
+    </plurals>
+    <string name="backup_confirm_replace">Sostituisci</string>
+    <string name="backup_confirm_cancel">Annulla</string>
+    <string name="backup_export_done">Export riuscito. Tieni una copia del file anche fuori dal telefono.</string>
+    <string name="backup_export_failed">Export non riuscito: il file non è stato scritto per intero. Riprova.</string>
+    <!-- %1$d: expenses now in the app -->
+    <plurals name="backup_import_done">
+        <item quantity="one">Import riuscito: %1$d spesa.</item>
+        <item quantity="many">Import riuscito: %1$d spese.</item>
+        <item quantity="other">Import riuscito: %1$d spese.</item>
+    </plurals>
+    <string name="backup_import_failed">Import non riuscito. I tuoi dati non sono cambiati.</string>
+    <string name="backup_invalid_file">Questo file non è un backup valido di Spicci. I tuoi dati non sono cambiati.</string>
+    <string name="backup_newer_version">Il file è stato creato da una versione più recente dell\'app. Aggiorna Spicci e riprova. I tuoi dati non sono cambiati.</string>
+    <string name="backup_too_large">Il file è troppo grande per essere un backup di Spicci. I tuoi dati non sono cambiati.</string>
+    <string name="backup_unreadable">Non sono riuscito a leggere il file. I tuoi dati non sono cambiati.</string>
+    <string name="backup_no_file_picker">Sul telefono manca il selettore di file.</string>
 
     <!-- Monthly budget -->
     <string name="budget_title">Budget mensile</string>

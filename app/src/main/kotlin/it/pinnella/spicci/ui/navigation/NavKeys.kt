@@ -35,6 +35,10 @@ data object NewCategoryKey : NavKey
 @Serializable
 data object BudgetKey : NavKey
 
+/** Full-screen: Backup (export and import), opened from Settings. Hides the bottom bar. */
+@Serializable
+data object BackupKey : NavKey
+
 /** The three tabs of the bottom bar, in display order. */
 enum class TopLevelTab(
     val key: NavKey,

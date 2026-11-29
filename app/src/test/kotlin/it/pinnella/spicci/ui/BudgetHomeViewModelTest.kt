@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.prefs.LastExportStore
+import it.pinnella.spicci.data.testPreferences
 import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.CreateCategoryResult
@@ -375,7 +377,7 @@ class BudgetHomeViewModelTest {
     @Test
     fun settingsShowTheBudgetInForceThisMonth() {
         val clock = TestClock(noon(LocalDate.of(2026, 11, 15)))
-        val viewModel = SettingsViewModel(budgets, clock).tracked()
+        val viewModel = SettingsViewModel(budgets, expenses, LastExportStore(testPreferences()), clock).tracked()
         val empty = runBlocking { withTimeout(5_000) { viewModel.uiState.first { it.loaded } } }
         assertNull(empty.budgetCents)
 

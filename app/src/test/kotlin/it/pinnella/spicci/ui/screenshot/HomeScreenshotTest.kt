@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import it.pinnella.spicci.AppContainer
-import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.repo.CreateSubcategoryResult
 import it.pinnella.spicci.domain.validation.ExpenseDraft
@@ -60,7 +60,7 @@ class HomeScreenshotTest {
     @Before
     fun setUp() {
         val clock = Clock.fixed(Instant.parse("2026-11-15T10:00:00Z"), ZoneId.of("Europe/Rome"))
-        container = AppContainer(inMemoryDatabase(), clock)
+        container = testContainer(clock)
     }
 
     @After

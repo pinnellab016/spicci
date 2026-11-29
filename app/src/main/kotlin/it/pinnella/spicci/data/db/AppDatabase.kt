@@ -20,6 +20,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun expenseDao(): ExpenseDao
     abstract fun paymentMethodDao(): PaymentMethodDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         const val FILE_NAME = "spicci.db"

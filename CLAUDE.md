@@ -93,3 +93,6 @@ in quel caso ricaricarle con
   tra virgolette. Senza, i test girano ma non salvano immagini.
 - Maestro: per le schede in basso usare gli id `tab_home`, `tab_report`, `tab_settings` (`tapOn: "Home"` può toccare
   il tasto Home di Android).
+- Maestro `09_backup` (provato in M4) usa il selettore di file di Google: prima svuotare i backup vecchi con
+  `adb shell rm /sdcard/Download/spicci-backup-*`. In Git Bash i comandi `adb shell` con percorsi vogliono
+  `MSYS_NO_PATHCONV=1`, altrimenti `/sdcard/...` diventa un percorso di Windows.

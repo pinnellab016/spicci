@@ -99,6 +99,7 @@ import it.pinnella.spicci.ui.theme.AmountStyles
 import it.pinnella.spicci.ui.theme.Radius
 import it.pinnella.spicci.ui.theme.Spacing
 import java.time.LocalDate
+import kotlinx.coroutines.flow.drop
 
 /** Test tags, also resource ids for Maestro. */
 object ExpenseEditorTags {
@@ -645,7 +646,9 @@ private fun NoteField(
         if (fieldState.text.toString() != note) fieldState.setTextAndPlaceCursorAtEnd(note)
     }
     LaunchedEffect(fieldState) {
-        snapshotFlow { fieldState.text.toString() }.collect { currentOnNoteChange(it) }
+        // The first value is the field's starting text, which came from the ViewModel: sending it back
+        // late could overwrite a note loaded in the meantime (Edit, Duplicate) with an empty one.
+        snapshotFlow { fieldState.text.toString() }.drop(1).collect { currentOnNoteChange(it) }
     }
     BasicTextField(
         state = fieldState,

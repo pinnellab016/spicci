@@ -1,14 +1,140 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 29 novembre 2026, M3 collaudata. Prossima tappa: M4.
+Aggiornato il 29 novembre 2026, fine lavori di M4. **In attesa del collaudo di M4.**
 
 ## Dove siamo
 
-**Tappa M3 (Budget e Home): completata e collaudata dall'utente il 29/11/2026 ("collaudo ok").** Versione 0.4.0
-(`versionCode 5`). M4 non è ancora iniziata. M2 è stata collaudata il 28/11/2026 ("Tutto ok"), M1 il 28/11/2026, M0 il
-17/11/2026.
+**Tappa M4 (Backup): completata, da collaudare.** Versione 0.5.0 (`versionCode 6`). M5 non è iniziata.
+M3 è stata collaudata il 29/11/2026 ("collaudo ok"), M2 il 28/11/2026, M1 il 28/11/2026, M0 il 17/11/2026.
 
-**Fino a M4 l'app si usa solo con dati di prova** (il backup arriva in M4).
+**Dopo il collaudo di M4 si possono inserire dati veri.** Da quel momento: gli aggiornamenti si installano sempre
+sopra la versione precedente (stessa firma), **mai disinstallare**; e conviene fare un export prima di ogni
+aggiornamento.
+
+Consegna di M4: l'APK release firmato è stato installato **sopra la 0.4.0 senza azzerare i dati** sul telefono
+virtuale `Medium_Phone_API_37.0`: le spese del collaudo M3 (dom 29 nov, Svago 55,00 € "ffffgg" e 7,00 €, budget
+800,00 €, residuo 738,00 €) erano ancora lì dopo l'aggiornamento, e le Impostazioni mostravano la nuova riga
+"Backup · Nessun export" (screenshot e testo della schermata prima e dopo). Impronta della firma verificata: uguale a
+quella della sezione Firma. Poi, come previsto dalle istruzioni, Maestro e la prova di reinstallazione hanno azzerato
+i dati: **sul telefono virtuale ora ci sono i dati di prova della reinstallazione** (60 spese da agosto a novembre,
+vedi sotto), con budget superato a novembre.
+
+Verifiche di uscita M4 (`docs/sessioni/M4.md`):
+
+| Verifica | Esito |
+| --- | --- |
+| Correzione del budget (mesi successivi) | Verde: `BudgetRepositoryTest.savingRemovesTheValuesOfLaterMonths` (gennaio 2027 presente, salvataggio a novembre 2026: dicembre e gennaio valgono il nuovo importo, ottobre non cambia) |
+| Giro completo del codec (criterio 9) | Verdi: `BackupServiceTest.roundTripGivesIdenticalTables` (dati inseriti con i repository dell'app, categoria, sottocategoria e metodo archiviati, note, metodi nulli, 3 budget, `createdAt` con millisecondi; export → database nuovo → import: tutte le tabelle identiche, id compresi), `roundTripOfTheSampleFile`, `BackupCodecTest.roundTripGivesTheSameFile` e `millisecondsOfCreatedAtSurvive` |
+| Test di rifiuto (criterio 10), dati intatti | Verdi: `BackupServiceTest.everyDamagedFileIsRefusedWithoutTouchingTheData` (24 file rovinati: troncato, non JSON, chiave sconosciuta o mancante, formato sbagliato, conteggio e totale sbagliati, id doppio, riferimenti inesistenti, sottocategoria di un'altra categoria, importo 0, negativo, decimale, testo, oltre il tetto, budget 0, oltre il tetto e doppio, data e mese inesistenti, `colorIndex` 10, nomi attivi doppi, nota su due righe), `newerVersionIsRefusedWithItsOwnOutcome`, `fileOverTheSizeLimitIsRefusedWithoutReadingItAll`, `errorInTheMiddleOfTheImportChangesNothing` (errore iniettato con un trigger SQLite a metà dell'inserimento delle spese). In più `BackupCodecTest` (21) e `BackupValidatorTest` (19) |
+| Data dell'ultimo export | Verdi: invariata se l'apertura o la scrittura falliscono (`failedOpenLeavesTheDateUnchanged`, `writeFailingHalfWayLeavesTheDateUnchanged`, `BackupViewModelTest.failedExportKeepsTheOldDate`), uguale a `exportedAt` del file dopo un import (`dateAfterImportIsTheFilesMoment`, al millisecondo) |
+| `RecentlyDeleted` vuoto dopo un import | Verdi: `BackupViewModelTest.importEmptiesTheUndoOfTheLastDeletion`, `BackupFlowTest.importRemovesTheUndoSnackbar` |
+| Regola dei 30 giorni | Verdi: `BackupReminderTest` (13: nessuna spesa; prima spesa inserita 30 e 31 giorni fa; mai esportato; ultimo export 30 e 31 giorni fa; export con data futura; fuso del `Clock` sia per l'export sia per la prima spesa) |
+| Prova manuale di reinstallazione sul telefono virtuale | Superata, vedi "Prova di reinstallazione (M4)" |
+| Maestro `09_backup` sull'APK release, più `01`–`06` | Verdi, tutti e 7 nella stessa esecuzione (9 min 26 s) |
+| Screenshot Roborazzi registrati e confrontati | Sì, 18 immagini nuove (vedi "Confronto con i mockup (M4)") |
+| Lint e controllo dei permessi | Verdi in locale (lint: solo i due avvisi già noti; unico permesso `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) |
+| CI | CI_RESULT |
+| `versionCode 6`, `versionName 0.5.0` | Sì |
+| Tutti i test JVM | 344 test verdi (240 a fine M3) |
+
+## Cosa è stato fatto in M4
+
+1. **Budget**: `BudgetRepository.setFromCurrentMonth` scrive il mese corrente e, nella stessa transazione, cancella i
+   valori con mese successivo (decisione dopo M3).
+2. **Dipendenze nuove** (previste dal piano, versioni riconfermate il 29/11/2026 su Maven Central e Google Maven):
+   `kotlinx-serialization-json` 1.13.0 (si usa solo l'albero JSON: lettura e scrittura) e DataStore Preferences 1.3.0
+   (data dell'ultimo export). Nessun permesso nuovo.
+3. **Formato del file** (`data/backup/BackupFile.kt`, `BackupCodec.kt`) come nel piano, sezione 5. Nome
+   `spicci-backup-AAAA-MM-GG.json` con la data dal `Clock`. File leggibile (indentato), circa 300 byte per spesa (5.000 spese: circa 1,6 MB).
+   Lettura rigorosa scritta a mano sull'albero JSON: chiavi sconosciute, mancanti o **ripetute** rifiutate a ogni
+   livello; importi, id, posizioni e conteggi solo numeri interi JSON (`12.5`, `1e3`, `"1250"` rifiutati); date, mesi e
+   istanti solo nella forma esatta che scrive l'app (anno di 4 cifre, `2026-02-30` rifiutato, istanti in UTC al
+   millisecondo). `format` e `schemaVersion` si controllano per primi: una versione più recente ha il suo messaggio.
+4. **Validatore** (`BackupValidator.kt`, funzione pura): conteggi e totale (somma con `Math.addExact`), id da 1 in su e
+   unici, riferimenti, sottocategoria della categoria giusta, importi e budget tra 1 centesimo e 999.999,99 €, un budget
+   per mese, `colorIndex` 0–9, nomi non vuoti e senza spazi esterni, nomi attivi unici (stesso confronto di
+   `normalizeName`), note assenti o come le produce `normalizeNote`. Tollerate: icone sconosciute e date future.
+5. **Export** (`BackupService.export`): tutte le tabelle in una transazione di lettura (`withReadTransaction` di Room 3,
+   firma letta nel jar della libreria), file costruito in memoria e **ricontrollato** (deve rileggersi identico e passare
+   il validatore, altrimenti non si scrive nulla), scrittura in modalità `"wt"` con `fsync`, poi la data dell'ultimo
+   export. Se la scrittura fallisce: messaggio, data invariata e il file creato dal selettore viene cancellato.
+6. **Import** (`BackupService.check` e `import`): lettura con limite di 10 MB (si smette di leggere appena lo supera),
+   decodifica, versione, validazione, conferma con data e numero di spese; poi in **una sola transazione di scrittura**
+   si cancellano tutte le tabelle e si reinseriscono con i loro id in ordine di chiavi esterne. `import` rivalida il file
+   da sé. Dopo l'import la data dell'ultimo export è `exportedAt` del file. Il seed dei metodi predefiniti non si ripete.
+   `RecentlyDeleted` si svuota prima della transazione (lo snackbar con Annulla sparisce).
+7. **Schermata Backup** (`ui/backup/`) come `backup.html`, pagina a tutto schermo con freccia Indietro. Stati in più:
+   "Nessun export", avviso dei 30 giorni con testo e icona (stesso riquadro di "Budget superato", ora componente
+   `WarningBadge`), finestra di conferma con "Annulla" e "Sostituisci", messaggi di esito (export riuscito o non
+   riuscito, import riuscito o non riuscito, file non valido, versione più recente, file troppo grande, file illeggibile,
+   dati non esportabili). Selettore di file di sistema (`CreateDocument`, `OpenDocument`): nessun permesso.
+8. **Impostazioni**: seconda riga "Backup" con "Ultimo export oggi / ieri / N giorni fa" o "Nessun export", e l'avviso
+   dei 30 giorni con testo e icona. Icone nuove `ic_download` e `ic_upload` (Material Symbols Outlined, repository Google).
+9. **Regola dei 30 giorni** in `domain/calc/BackupReminder.kt` (funzione pura, giorni di calendario nel fuso del `Clock`).
+10. **Test**: 104 test nuovi (dominio, codec, validatore, servizio su Room, ViewModel, Compose UI con un selettore di
+    file finto, screenshot). Flusso Maestro `09_backup`.
+
+Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo):
+- **Export con data futura** (orologio spostato): conta come oggi ("Oggi", nessun avviso), mai "−3 giorni fa".
+- **Mai esportato e nessuna spesa vecchia**: la scheda dice "Nessun export · Avviso dopo 30 giorni senza export".
+- **Tipi di file proposti all'import**: JSON, ma anche "binario" e "testo", perché un file passato da un'altra app o da
+  un cloud non sempre è etichettato come JSON. Tanto il file viene controllato.
+- **Messaggi di esito** in un riquadro sotto la scheda dell'ultimo export (non uno snackbar): restano finché non si fa
+  un'altra azione, e il lettore di schermo li annuncia.
+- **Annulla perso se l'import fallisce**: si svuota prima di iniziare, così nessuna spesa vecchia può tornare in mezzo ai
+  dati nuovi (suggerito dalla revisione).
+
+## Prova di reinstallazione (M4)
+
+Sul telefono virtuale, con l'APK release 0.5.0 e il selettore di file vero (cartella Download):
+1. Importato un file di prova (60 spese da agosto a novembre 2026, totale 7.869,85 €; 5 categorie di cui una archiviata,
+   6 sottocategorie di cui una archiviata, Bonifico archiviato, 3 budget, note con accenti e "·", `createdAt` con
+   millisecondi): conferma "…backup del 20 novembre 2026? Contiene 60 spese…", poi "Import riuscito: 60 spese.".
+2. Export (file A, 20.664 byte). Il file è stato rinominato `spicci-prima-della-reinstallazione.json`.
+3. `adb uninstall`, `adb install` dello stesso APK: app vuota ("Nessun budget impostato", "Nessun export").
+4. Import del file A: "Contiene 60 spese", "Import riuscito: 60 spese.". Home di novembre: speso 2.662,60 € (= somma
+   delle 18 spese di novembre nel file), budget 1.400,00 €, "Budget superato di 1.262,60 €".
+5. Nuovo export (file B) e confronto con A: conteggi, totale (786.985 centesimi) e **tutte e cinque le tabelle identiche**,
+   id e `createdAt` compresi; cambiano solo `exportedAt`. Anche A è identico al file di prova del punto 1.
+
+## Revisione indipendente M4
+
+Fatta da un sottoagente che aveva solo `docs/SPEC.md`, `docs/PIANO-TECNICO.md` e il diff. **Nessun difetto su calcoli
+e dati**: ricontrollati da lui import atomico (cancellazioni e inserimenti in una transazione, rivalidazione dentro
+`import`), validazione prima di scrivere, importi solo interi, millisecondi conservati, somma con controllo di overflow,
+data dell'ultimo export scritta solo dopo una scrittura riuscita, budget ≤ 0 impossibile, orologio iniettato, testi in
+`strings.xml`, nessun `Double`/`Float`, `NonCancellable` su export e import.
+
+| Segnalazione | Gravità | Correzione |
+| --- | --- | --- |
+| Flusso `09` e `STATO.md` mancanti nel diff | Da completare | Flusso scritto e verde; questo documento |
+| Un export fallito lasciava nella cartella un file vuoto o a metà con il nome di un backup; un unico messaggio anche per "dati non esportabili" | Minore | Il file creato dal selettore viene cancellato (`DocumentsContract.deleteDocument`); messaggio a parte per i dati non esportabili. Test `failedWriteRemovesThePartialFile`, `dataThatWouldNotImportBackIsNotWritten` |
+| Annulla svuotato solo dopo la transazione | Minore | Svuotato prima. (Sulla pagina Backup lo snackbar comunque non si vede: compare solo sulle schede) |
+| Nessun `fsync` prima di salvare la data | Minore | `fd.sync()` sul flusso del file prima di chiuderlo |
+| `hasRepeatedKey` fuori dal blocco protetto di `decodeBackup` | Minore | Spostato dentro |
+| Commento impreciso sulla data dopo un import | Minore | Corretto |
+| Alcuni fornitori potrebbero rifiutare la modalità `"wt"` | Osservazione | Ripiego su `"w"` (il file appena creato dal selettore è vuoto) |
+| Le Impostazioni mostrano "N giorni fa", non la data | Osservazione | Lasciato: è come `impostazioni.html`; la data è nella pagina Backup |
+| Un file vicino ai 10 MB occupa molta memoria | Osservazione | Lasciato: limite deciso nelle istruzioni; un backup reale da 5.000 spese è circa 1,6 MB |
+
+## Confronto con i mockup (M4)
+
+Screenshot Roborazzi (app vera su database in memoria, orologio fisso a domenica 15 novembre 2026, 390×844 dp a 2x),
+in `app/build/outputs/roborazzi/` (artefatto `screenshots` in CI). Confrontati a vista:
+- `backup_normale` (chiaro e scuro) con `backup.html`: "Ultimo export", "3 novembre 2026", "12 giorni fa · avviso dopo
+  30 giorni", Esporta dati pieno, Importa da file con contorno, riquadro rosso sull'importazione. Uguali.
+- `impostazioni_backup` (chiaro e scuro) con `impostazioni.html`: righe "Budget mensile 1.400,00 €" e "Backup · Ultimo
+  export 12 giorni fa" con l'icona di download. Uguali (le altre righe arrivano in M5).
+- Stati non disegnati: `backup_mai_esportato`, `backup_avviso_30_giorni` e `impostazioni_avviso_backup` (avviso con
+  triangolo e testo), `backup_conferma_import`, `backup_import_riuscito`, `backup_file_non_valido`, in chiaro e scuro;
+  `backup_normale` e `backup_avviso_30_giorni` a `fontScale` 1,5 (testi a capo, niente tagliato).
+- Contrasto calcolato per le coppie nuove, chiaro / scuro: "Sostituisci" (error) sul dialogo 5,26 / 8,46; "Annulla"
+  (primary) sul dialogo 5,25 / 8,41; testo del bottone a contorno 6,15 / 10,88; contorno 4,27 / 5,84 (soglia 3);
+  messaggio di esito riuscito 7,20 / 7,20; avvisi 7,24 / 7,24. Tutti sopra le soglie.
+
+Differenze volute: nessuna sulla schermata disegnata; gli stati in più usano componenti e colori già esistenti.
+
+## Consegna e verifiche di uscita M3
 
 Consegna di M3: l'APK release firmato è stato installato **sopra la 0.3.1 senza azzerare i dati** sul telefono
 virtuale `Medium_Phone_API_37.0` (nessun telefono collegato via USB in questa sessione): le tre spese di prova del
@@ -177,15 +303,15 @@ tranne Gradle, che sta nel wrapper.
 | Compose UI test (dal BOM) | `ui-test-junit4` nei test, `ui-test-manifest` in debug |
 | Activity Compose | 1.13.0 |
 | Core KTX | 1.19.1 |
-| kotlinx.serialization | 1.13.0 (solo `core`, per le chiavi di Navigation 3) |
+| kotlinx.serialization | 1.13.0 (`core` per le chiavi di Navigation 3; da M4 anche `json`, per il backup) |
+| DataStore Preferences | 1.3.0 (da M4, data dell'ultimo export; riconfermata su Google Maven il 29/11/2026) |
 | JUnit / Robolectric / androidx.test core / coroutines-test | 4.13.2 / 4.18.1 (da M2) / 1.7.0 / 1.11.0 |
 | Roborazzi (plugin Gradle e librerie `roborazzi`, `roborazzi-compose`, solo test) | 1.79.0 (da M3, riconfermata su Maven Central il 29/11/2026) |
 | SDK | minSdk 34, compileSdk 37.1 (da M2: `compileSdk { version = release(37) { minorApiLevel = 1 } }`), targetSdk 37, Build Tools 36.0.0 |
 | JDK | Java di Android Studio (JBR 25.0.4) in locale; Temurin 21 in CI (da M1: Robolectric con SDK 37 richiede Java 21); bytecode 17 |
 | Azioni GitHub | checkout v7, setup-java v6, gradle/actions/setup-gradle v6, upload-artifact v7 |
 
-Rilevate ma non ancora usate (da aggiungere quando servono, versioni del 17/11/2026): DataStore 1.3.0,
-kotlinx.serialization-json 1.13.0, Reorderable 3.1.0, Turbine 1.2.1.
+Rilevate ma non ancora usate (da aggiungere quando servono, versioni del 17/11/2026): Reorderable 3.1.0, Turbine 1.2.1.
 
 ## Ambiente del PC
 
@@ -369,6 +495,12 @@ e frecce del mese). Differenze volute:
 
 | Problema | Soluzione |
 | --- | --- |
+| M4: CI rossa una volta su `ViewModelClockTest` ("Dispatchers.Main is used concurrently with setting it"), test di M2 non toccato; in locale verde | Corsa già latente: un ViewModel del test non veniva fermato e gli altri erano cancellati senza aspettarli, così una lettura dal database ancora in corso tornava su Main mentre il test lo ripristinava. Ora `stopViewModels` cancella e aspetta la fine di tutti i ViewModel prima di chiudere il database |
+| M4: il lettore JSON di kotlinx accetta in silenzio una chiave ripetuta (vale l'ultima) | Controllo apposito `hasRepeatedKey` prima di leggere i campi; test `repeatedKeyIsRefused` |
+| M4: Kotlin dava "Return type mismatch: expected Nothing" su `withWriteTransaction { … }` dentro un `try` con `return@withContext` nel `catch` | Tipo esplicito: `withWriteTransaction<Unit> { … }` |
+| M4: script Python su Windows riscrivevano i file con fine riga CRLF | Aprire i file con `newline=''`; il repository vuole LF (`.gitattributes`) |
+| M4: in Git Bash `adb shell cat /sdcard/…` diventava `C:/Program Files/Git/sdcard/…` | `export MSYS_NO_PATHCONV=1` prima dei comandi `adb shell` con percorsi |
+| M4: `FileOutputStream.write(array)` non passa da `write(array, off, len)` (test di scrittura interrotta) | Nel test si ridefiniscono entrambi |
 | M3: in PowerShell `-Proborazzi.test.record=true` diventa il task ".test.record=true" | Parametro tra virgolette: `"-Proborazzi.test.record=true"` (in CI, con bash, va bene senza) |
 | M3: Maestro, `tapOn: "Home"` ha toccato il tasto Home di Android e il flusso è uscito dall'app | Schede in basso con id `tab_home`, `tab_report`, `tab_settings`; i flussi usano gli id |
 | M3: Maestro non trovava "Residuo del mese … 100,00 €" come testo unico | Maestro vede i testi separati con il loro id: il flusso controlla `id: budget_residual` |
@@ -424,6 +556,9 @@ e frecce del mese). Differenze volute:
   `(giorno, categoria)` del piano (§4), che ancora non esiste: da allineare in M6.
 - **M3, screenshot sull'app vera:** gli screenshot Roborazzi usano `AppScaffold` con database in memoria invece di
   uno stato finto, così mostrano anche barra in basso e snackbar.
+- **M4, lettura del file senza DTO `@Serializable`:** il piano dice "decodificare nei DTO"; i DTO ci sono (classi Kotlin
+  semplici), ma si riempiono a mano dall'albero JSON invece che con il plugin di serializzazione, per poter rifiutare
+  numeri tra virgolette, esponenti, chiavi ripetute e date scritte in forma diversa.
 - **Icona dell'app:** è ancora quella standard di Android, mancando un'icona nei documenti di design.
 - **R8 spento** fino a M7, come da tabella milestone. Nei comandi chiave del piano `assembleRelease` è indicato "con R8".
 - **`versionName`:** schema scelto `0.<tappa+1>.0` (M0 = 0.1.0, M1 = 0.2.0…, M7 = 1.0.0); una correzione durante il
@@ -431,15 +566,24 @@ e frecce del mese). Differenze volute:
 - **`android init`** ha installato la skill `android-cli` anche nelle cartelle di altri assistenti
   (`.gemini`, `.codex`, `.cursor`, …) dell'utente. Effetto collaterale innocuo, segnalato.
 
-## Cose da sapere per M4 e oltre
+## Cose da sapere per M5 e oltre
 
-- **Il database esiste sul telefono** (versione 1, invariata in M2 e M3). Ogni modifica dello schema: versione 2,
+- **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
   migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese
-  ≤ al mese richiesto. Si scrive solo dal mese corrente (`BudgetRepository.setFromCurrentMonth`).
-- **M4, backup**: il validatore deve rifiutare budget ≤ 0 (o oltre 999.999,99 €, come il tastierino) e mesi non validi:
-  `monthSummary` lancia un'eccezione con un budget ≤ 0 e la Home si chiuderebbe. Un budget con mese futuro (import o
-  orologio spostato) è tollerato: vale da quel mese.
+  ≤ al mese richiesto. Si scrive solo dal mese corrente (`BudgetRepository.setFromCurrentMonth`), che cancella anche i
+  valori dei mesi successivi. Un budget con mese futuro può arrivare da un import: vale da quel mese.
+- **Backup (M4)**: ogni regola nuova sui dati (M5: rinomina, archiviazione, metodi di pagamento) deve restare
+  compatibile con `validateBackup`, altrimenti l'export rifiuta i dati ("dati non esportabili"). In particolare: nomi
+  sempre con `trim()` e unici tra gli attivi con `normalizeName`, `colorIndex` 0–9, id da 1. **Cambiare il formato del
+  file vuol dire `schemaVersion` 2** e una funzione pura di aggiornamento v1 → v2 (piano, sezione 5).
+- **Backup, test**: `testContainer(clock)` (in `TestDatabase.kt`) costruisce `AppContainer` con database in memoria,
+  DataStore su file temporaneo e `FileDocuments` (file `file://` al posto del selettore). Nei test Compose il selettore
+  di file si sostituisce con un `ActivityResultRegistry` finto passato in `LocalActivityResultRegistryOwner`
+  (`BackupFlowTest`, `BackupScreenshotTest`).
+- **Maestro `09_backup`** usa il selettore di Google (DocumentsUI): prima di farlo girare svuotare i backup vecchi con
+  `adb shell rm /sdcard/Download/spicci-backup-*` (in Git Bash con `MSYS_NO_PATHCONV=1`). Il pulsante di salvataggio del
+  selettore ha id `android:id/button1`; nel dialogo di conferma si tocca il testo "Sostituisci".
 - **M6, report**: il piano (§4) vuole Home e tre report dalla stessa query dei totali per `(giorno, categoria)`. Oggi la
   Home somma in Kotlin (`totalCents`) le spese del mese che già legge per l'elenco: in M6, quando arriva quella query,
   far passare anche la Home da lì (criterio 8, totali coincidenti per costruzione).
@@ -447,8 +591,6 @@ e frecce del mese). Differenze volute:
   (`millisUntilNextDay`). Il mese scelto nella Home sta in `SavedStateHandle` con la chiave `month` (assente = mese corrente).
 - **M5**: prima di permettere l'eliminazione di categorie o metodi senza spese, controllare che non ci sia una spesa in
   attesa di Annulla che li usa (`RecentlyDeleted`), altrimenti il ripristino fallisce.
-- **M4**: `AmountInput.fromCents` restituisce `null` sopra 999.999,99 €: un import con un importo così grande si aprirebbe
-  in Modifica con importo vuoto. Il validatore del backup dovrà decidere se accettarli.
 - **Roborazzi**: `.\gradlew.bat recordRoborazziDebug` (o `testDebugUnitTest "-Proborazzi.test.record=true"`, **tra
   virgolette** in PowerShell, che altrimenti spezza il parametro al punto) scrive i PNG in `app/build/outputs/roborazzi/`.
   Senza quel parametro i test girano ma non salvano immagini. Gli screenshot usano l'app vera (`AppScaffold`) con
@@ -458,7 +600,8 @@ e frecce del mese). Differenze volute:
   usare gli id `tab_home`, `tab_report`, `tab_settings`: `tapOn: "Home"` può toccare il tasto Home di Android.
 - Il calendario Material legge le etichette per l'accessibilità nella lingua del telefono; il flusso `06` cerca il
   pulsante "mese precedente" in inglese o italiano.
-- Nei test dei ViewModel su Room: cancellare `viewModelScope` dei ViewModel creati prima di `db.close()`.
+- Nei test dei ViewModel su Room: chiamare `stopViewModels(...)` (cancella e aspetta) su tutti i ViewModel creati prima
+  di `db.close()` e `Dispatchers.resetMain()`; cancellare soltanto non basta (vedi Problemi, M4).
 - Finestre di dialogo e menu sono finestre a sé: serve `testTagsAsResourceId` anche lì perché Maestro veda gli id.
 - Nei test Robolectric il vecchio `OutlinedTextField(value, onValueChange)` dentro un `AlertDialog` non diventa mai
   "idle": usare la versione con `TextFieldState` (come in `SubcategoryNameDialog`).
@@ -474,6 +617,10 @@ e frecce del mese). Differenze volute:
 
 ## Domande aperte all'utente
 
+- Da confermare nel collaudo M4 (scelte fatte dove i documenti non dicevano tutto, vedi "Cosa è stato fatto in M4"):
+  un export con data futura conta come "Oggi"; all'import il selettore mostra anche file non etichettati come JSON;
+  i messaggi di esito restano in un riquadro sulla pagina Backup; se l'import fallisce, l'Annulla dell'ultima
+  eliminazione si perde.
 - Chiuse con il collaudo M3 (accettate come sono): a budget superato nel mese corrente restano "Restano N giorni"
   senza quota; un mese passato senza budget mostra "Nessun budget per questo mese" senza pulsante.
 - Chiusa il 29/11/2026: il file `spiccipswd` (mai aperto dall'agente) resta accanto al keystore, per scelta
@@ -481,7 +628,48 @@ e frecce del mese). Differenze volute:
 - Chiusa il 29/11/2026: provata sul telefono vero, criterio 1 superato (sotto i 5 secondi). Gli aggiornamenti futuri
   sul telefono vero vanno installati sopra (stessa firma), senza disinstallare, per non perdere i dati.
 
-## Cosa deve provare l'utente (collaudo M3, superato il 29/11/2026)
+## Cosa deve provare l'utente (collaudo M4)
+
+**Prima parte, sul telefono virtuale** (già acceso, versione 0.5.0). Dentro ci sono i dati di prova della prova di
+reinstallazione: 60 spese da agosto a novembre, budget 1.400 € superato a novembre.
+
+1. Tocca **Impostazioni**: sotto "Budget mensile" c'è la riga **Backup** con "Ultimo export oggi". Toccala.
+2. La pagina **Backup** mostra "Ultimo export", la data di oggi e "Oggi · avviso dopo 30 giorni". Tocca **Esporta dati**:
+   si apre il selettore di file di Android, con il nome già scritto (`spicci-backup-` e la data). Tocca **Salva**.
+   Torni in Backup con "Export riuscito".
+3. Torna alla Home e aggiungi una spesa qualsiasi, per esempio 99 €. Annotati il residuo del mese.
+4. Impostazioni → Backup → **Importa da file**: scegli il file appena salvato (il più recente). Compare la domanda
+   "Sostituire tutti i dati con il backup del …? Contiene N spese. I dati attuali andranno persi.". Prova prima
+   **Annulla**: non cambia niente (la spesa da 99 € c'è ancora). Poi rifallo e tocca **Sostituisci**: "Import
+   riuscito". Nella Home la spesa da 99 € non c'è più e il residuo è tornato quello di prima.
+5. Prova un file rovinato: Importa da file e scegli **`spicci-rovinato.json`** (un backup tagliato a metà, preparato
+   apposta nella cartella Download). Deve comparire "Questo file non è un backup valido di Spicci. I tuoi dati non sono
+   cambiati." e i dati restano quelli.
+6. Cambia il tema del telefono in **scuro** e ricontrolla Impostazioni e Backup.
+
+**Seconda parte, sul tuo telefono vero** (con la 0.4.0 e i dati di prova). Qui provi anche la reinstallazione:
+1. Installa la 0.5.0 **sopra** la 0.4.0, dal file come le altre volte (senza disinstallare). Apri Spicci: le spese di
+   prova devono esserci ancora, e in Impostazioni compare **Backup · Nessun export**.
+2. Impostazioni → Backup → **Esporta dati** → salva il file in **Download** (o dove preferisci, ma ricordati dove).
+   Controlla con l'app File che il file `spicci-backup-…json` ci sia. Annotati quante spese ci sono e il totale speso
+   del mese nella Home.
+3. **Disinstalla** Spicci (tieni premuta l'icona → Disinstalla). Il file di backup resta nella cartella.
+4. Reinstalla la 0.5.0 dal file. Spicci si apre vuota ("Nessun budget impostato", "Nessun export").
+5. Impostazioni → Backup → **Importa da file** → scegli il file del punto 2 → **Sostituisci**. Controlla che tornino
+   tutte le spese, le categorie, il budget e lo stesso totale della Home. In Backup la data dell'ultimo export è quella
+   del file.
+
+**Dopo questo collaudo puoi iniziare a usare Spicci con i dati veri.** Da lì in poi:
+- gli aggiornamenti si installano **sempre sopra** la versione che hai, **mai disinstallare** (disinstallare cancella i
+  dati);
+- **prima di ogni aggiornamento fai un export** e tieni una copia del file anche fuori dal telefono (per esempio su
+  Google Drive o sul PC);
+- dopo 30 giorni senza export, Impostazioni e Backup te lo ricordano con un avviso rosso.
+
+Se va tutto bene, rispondi "collaudo ok"; altrimenti scrivi cosa non va. Puoi anche rispondere alle domande aperte qui
+sopra.
+
+## Cosa doveva provare l'utente (collaudo M3, superato il 29/11/2026)
 
 Sul telefono virtuale, già acceso, con la versione 0.4.0. Dentro ci sono i dati lasciati dall'ultimo flusso automatico
 (una categoria "Svago", budget 300 €). **Usa solo dati di prova.**

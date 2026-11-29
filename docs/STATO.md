@@ -17,7 +17,9 @@ virtuale `Medium_Phone_API_37.0`: le spese del collaudo M3 (dom 29 nov, Svago 55
 "Backup · Nessun export" (screenshot e testo della schermata prima e dopo). Impronta della firma verificata: uguale a
 quella della sezione Firma. Poi, come previsto dalle istruzioni, Maestro e la prova di reinstallazione hanno azzerato
 i dati: **sul telefono virtuale ora ci sono i dati di prova della reinstallazione** (60 spese da agosto a novembre,
-vedi sotto), con budget superato a novembre.
+vedi sotto, reimportati dopo l'ultimo giro di Maestro), con budget superato a novembre. Nella cartella Download ci sono
+`spicci-prova.json`, `spicci-prima-della-reinstallazione.json` (validi) e `spicci-rovinato.json` (tagliato a metà, per
+la prova del file non valido).
 
 Verifiche di uscita M4 (`docs/sessioni/M4.md`):
 
@@ -30,12 +32,12 @@ Verifiche di uscita M4 (`docs/sessioni/M4.md`):
 | `RecentlyDeleted` vuoto dopo un import | Verdi: `BackupViewModelTest.importEmptiesTheUndoOfTheLastDeletion`, `BackupFlowTest.importRemovesTheUndoSnackbar` |
 | Regola dei 30 giorni | Verdi: `BackupReminderTest` (13: nessuna spesa; prima spesa inserita 30 e 31 giorni fa; mai esportato; ultimo export 30 e 31 giorni fa; export con data futura; fuso del `Clock` sia per l'export sia per la prima spesa) |
 | Prova manuale di reinstallazione sul telefono virtuale | Superata, vedi "Prova di reinstallazione (M4)" |
-| Maestro `09_backup` sull'APK release, più `01`–`06` | Verdi, tutti e 7 nella stessa esecuzione (9 min 26 s) |
+| Maestro `09_backup` sull'APK release, più `01`–`06` | Verdi, tutti e 7 nella stessa esecuzione (9 min 26 s), e di nuovo 7/7 sull'APK finale dopo la correzione della nota (9 min 25 s) |
 | Screenshot Roborazzi registrati e confrontati | Sì, 18 immagini nuove (vedi "Confronto con i mockup (M4)") |
 | Lint e controllo dei permessi | Verdi in locale (lint: solo i due avvisi già noti; unico permesso `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) |
-| CI | CI_RESULT |
+| CI | Verde: GitHub Actions run 46299815114 (le due esecuzioni precedenti erano rosse per due test instabili di M2, vedi "Difetto trovato in M4 nel codice di M2" e Problemi) |
 | `versionCode 6`, `versionName 0.5.0` | Sì |
-| Tutti i test JVM | 344 test verdi (240 a fine M3) |
+| Tutti i test JVM | 345 test verdi (240 a fine M3) |
 
 ## Cosa è stato fatto in M4
 
@@ -71,7 +73,7 @@ Verifiche di uscita M4 (`docs/sessioni/M4.md`):
 8. **Impostazioni**: seconda riga "Backup" con "Ultimo export oggi / ieri / N giorni fa" o "Nessun export", e l'avviso
    dei 30 giorni con testo e icona. Icone nuove `ic_download` e `ic_upload` (Material Symbols Outlined, repository Google).
 9. **Regola dei 30 giorni** in `domain/calc/BackupReminder.kt` (funzione pura, giorni di calendario nel fuso del `Clock`).
-10. **Test**: 104 test nuovi (dominio, codec, validatore, servizio su Room, ViewModel, Compose UI con un selettore di
+10. **Test**: 105 test nuovi (dominio, codec, validatore, servizio su Room, ViewModel, Compose UI con un selettore di
     file finto, screenshot). Flusso Maestro `09_backup`.
 
 Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo):
@@ -83,6 +85,16 @@ Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo):
   un'altra azione, e il lettore di schermo li annuncia.
 - **Annulla perso se l'import fallisce**: si svuota prima di iniziare, così nessuna spesa vecchia può tornare in mezzo ai
   dati nuovi (suggerito dalla revisione).
+
+## Difetto trovato in M4 nel codice di M2 (nota di Modifica e Duplica)
+
+Un test di M2 (`ExpenseEditFlowTest.duplicateOpensACopyDatedToday`) è fallito una volta in CI: la copia era stata
+salvata **senza la nota**. Causa: il campo della nota mandava al ViewModel il suo testo iniziale (vuoto) in modo
+asincrono; se nel frattempo Modifica o Duplica aveva già letto la spesa, quel testo vuoto **sovrascriveva la nota
+appena caricata**. In Modifica, salvando, la nota della spesa sarebbe stata cancellata. Raro (dipende dai tempi del
+telefono), ma tocca i dati. Corretto: il campo non rimanda più il suo valore iniziale, che viene già dal ViewModel
+(`ExpenseEditorScreen.NoteField`, `drop(1)`). Test nuovo `NoteFieldRaceTest`, che riproduceva il meccanismo prima della
+correzione. Flussi Maestro `03` e `04` di nuovo verdi sull'APK finale.
 
 ## Prova di reinstallazione (M4)
 
@@ -495,6 +507,7 @@ e frecce del mese). Differenze volute:
 
 | Problema | Soluzione |
 | --- | --- |
+| M4: CI rossa su `ExpenseEditFlowTest.duplicateOpensACopyDatedToday` (copia senza nota) | Difetto vero dell'app, vedi "Difetto trovato in M4 nel codice di M2" |
 | M4: CI rossa una volta su `ViewModelClockTest` ("Dispatchers.Main is used concurrently with setting it"), test di M2 non toccato; in locale verde | Corsa già latente: un ViewModel del test non veniva fermato e gli altri erano cancellati senza aspettarli, così una lettura dal database ancora in corso tornava su Main mentre il test lo ripristinava. Ora `stopViewModels` cancella e aspetta la fine di tutti i ViewModel prima di chiudere il database |
 | M4: il lettore JSON di kotlinx accetta in silenzio una chiave ripetuta (vale l'ultima) | Controllo apposito `hasRepeatedKey` prima di leggere i campi; test `repeatedKeyIsRefused` |
 | M4: Kotlin dava "Return type mismatch: expected Nothing" su `withWriteTransaction { … }` dentro un `try` con `return@withContext` nel `catch` | Tipo esplicito: `withWriteTransaction<Unit> { … }` |

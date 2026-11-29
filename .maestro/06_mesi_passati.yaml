@@ -1,7 +1,7 @@
 # F5: selettore del mese. Indietro senza limite, avanti fino al mese corrente (freccia spenta sul mese corrente).
 # Un mese passato mostra speso e residuo senza giorni né quota; un mese senza spese ha il messaggio con il nome del mese.
 # Il mese mostrato resta dopo Nuova spesa, e una spesa di oggi salvata mentre si guarda un mese passato non sposta la Home.
-# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+# Gli importi hanno uno spazio non separabile prima di €: "\u00A0" nelle stringhe YAML tra virgolette doppie.
 appId: it.pinnella.spicci
 name: 06 Mesi passati
 ---
@@ -37,7 +37,9 @@ name: 06 Mesi passati
     id: "key_5"
 - tapOn:
     id: "save_expense"
-- assertVisible: "Residuo del mese.*255,00 €.*"
+- assertVisible:
+    id: "budget_residual"
+    text: "255,00\u00A0€"
 # Sul mese corrente la freccia avanti è spenta.
 - assertVisible:
     id: "month_next"
@@ -55,7 +57,9 @@ name: 06 Mesi passati
     id: "save_expense"
 # La spesa sparisce dal mese corrente; il budget resta intero.
 - assertVisible: "Ancora nessuna spesa .*"
-- assertVisible: "Residuo del mese.*300,00 €.*"
+- assertVisible:
+    id: "budget_residual"
+    text: "300,00\u00A0€"
 # Mese precedente: la spesa c'è, con speso e residuo, senza giorni né quota.
 - tapOn:
     id: "month_previous"
@@ -66,7 +70,9 @@ name: 06 Mesi passati
     id: "month_next"
     enabled: true
 - assertVisible: "Svago"
-- assertVisible: "Speso del mese.*45,00 €.*"
+- assertVisible:
+    id: "budget_spent"
+    text: "45,00\u00A0€"
 # Il budget è stato impostato questo mese: il mese scorso non ce l'ha (criterio 6).
 - assertVisible: "Nessun budget per questo mese"
 - assertNotVisible:
@@ -84,7 +90,9 @@ name: 06 Mesi passati
 - assertVisible:
     id: "month_title"
     text: "${output.prevTitle} 20[0-9][0-9]"
-- assertVisible: "Speso del mese.*45,00 €.*"
+- assertVisible:
+    id: "budget_spent"
+    text: "45,00\u00A0€"
 # Ancora indietro: mese senza spese, con il suo nome.
 - tapOn:
     id: "month_previous"
@@ -94,7 +102,9 @@ name: 06 Mesi passati
     id: "month_next"
 - tapOn:
     id: "month_next"
-- assertVisible: "Residuo del mese.*293,00 €.*"
+- assertVisible:
+    id: "budget_residual"
+    text: "293,00\u00A0€"
 - assertVisible:
     id: "month_next"
     enabled: false

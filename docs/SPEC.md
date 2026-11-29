@@ -109,6 +109,13 @@ Ogni regola diventa almeno un test.
   "Uso più recente" è la spesa **inserita** più di recente (momento di creazione), qualunque sia la sua data
   (deciso dopo M2).
 - **Avviso dei 30 giorni (F17).** Compare solo se esistono spese e la prima ha più di 30 giorni.
+  "La prima" è la spesa **inserita** per prima (momento di creazione), non quella con la data più vecchia. L'avviso
+  compare quando l'ultimo export manca o ha più di 30 giorni, cioè dal 31° giorno; i giorni sono date di calendario
+  (deciso dopo M3).
+- **Budget e mesi successivi.** Salvare il budget cancella anche i valori con un mese di inizio successivo al mese
+  corrente, che possono esistere solo per un orologio spostato o un import (deciso dopo M3).
+- **Import rigoroso.** Un file è rifiutato anche con importi o budget oltre 999.999,99 € (il tetto del tastierino), con
+  nomi vuoti o con spazi iniziali o finali, con note su più righe. Un file senza spese è valido (deciso dopo M3).
 - **Mese nei report.** Selettore proprio, indipendente dalla Home. La scheda Mesi mostra sempre gli ultimi 12 mesi.
 - **Annullamento dell'eliminazione.** La spesa viene eliminata subito e reinserita identica (stesso identificativo e momento di creazione) se l'utente annulla.
   Si può annullare solo l'ultima eliminazione: eliminare un'altra spesa rende definitiva la precedente (deciso dopo M2).

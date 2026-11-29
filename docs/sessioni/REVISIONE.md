@@ -83,7 +83,7 @@ File `docs/sessioni/M<n+1>.md`, con la stessa struttura dei precedenti:
 - **M4 Backup**: da qui l'utente può inserire dati veri. Giro export–disinstalla–reinstalla–import con dati identici,
   id compresi; file troncato, incoerente o di versione futura rifiutato senza toccare i dati; importi oltre
   999.999,99 € (vedi `AmountInput.fromCents` in `STATO.md`); data dell'ultimo export aggiornata solo a scrittura riuscita.
-  Prova manuale reale, non solo test.
+  Prova manuale reale, non solo test. Annulla svuotato dopo un import; `createdAt` con i millisecondi.
 - **M5 Categorie e metodi**: archiviare non cambia nessun totale; eliminare solo voci senza spese, **e** senza una spesa
   in attesa di Annulla (`RecentlyDeleted`); nomi unici tra le attive anche riattivando; riordino accessibile.
 - **M6 Report**: Home e tre report devono dare gli stessi totali per lo stesso mese (stessa query di base);
@@ -93,10 +93,15 @@ File `docs/sessioni/M<n+1>.md`, con la stessa struttura dei precedenti:
 
 ## Cose ancora aperte da ricordare all'utente
 
-- File `spiccipswd` accanto al keystore: consigliato spostare la password nel gestore di password e cancellare il file.
-- L'app non è mai stata provata sul telefono vero: serve almeno per il criterio dei 5 secondi, meglio prima di M4.
+- File `spiccipswd` accanto al keystore: l'utente ha scelto di tenerlo (29/11/2026). Da rivedere solo se l'app verrà
+  distribuita ad altri.
+- Telefono vero: provato il 29/11/2026, criterio 1 superato. Dopo il collaudo di M4 ci saranno dati veri: aggiornare
+  sempre installando sopra, mai disinstallare, e esportare prima di ogni aggiornamento.
 - Il telefono virtuale va in crisi di memoria (15,2 GB di RAM): preferire il telefono via USB per Maestro.
 - L'icona dell'app va disegnata prima di M7.
+- Barra del budget (M7, accessibilità): il binario vuoto (`secondary-container`) sulla scheda (`surface-container-high`)
+  ha contrasto 1,05:1 in chiaro e 1,54:1 in scuro, come nel mockup: la fine della barra quasi non si vede. Non blocca
+  (Speso e Budget sono scritti), ma in M7 valutare un binario più visibile o un bordo, da far scegliere all'utente.
 
 ## Materiali fuori dal repository
 

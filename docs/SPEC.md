@@ -106,9 +106,12 @@ Ogni regola diventa almeno un test.
 - **Metodi di pagamento.** Stessa regola delle categorie: si elimina se mai usato, altrimenti si archivia.
 - **Ultimo metodo usato.** È il metodo della spesa creata più di recente che ne ha uno non archiviato.
 - **Più usate (F9).** Conteggio delle spese degli ultimi 90 giorni; a parità, l'uso più recente, poi la posizione.
+  "Uso più recente" è la spesa **inserita** più di recente (momento di creazione), qualunque sia la sua data
+  (deciso dopo M2).
 - **Avviso dei 30 giorni (F17).** Compare solo se esistono spese e la prima ha più di 30 giorni.
 - **Mese nei report.** Selettore proprio, indipendente dalla Home. La scheda Mesi mostra sempre gli ultimi 12 mesi.
 - **Annullamento dell'eliminazione.** La spesa viene eliminata subito e reinserita identica (stesso identificativo e momento di creazione) se l'utente annulla.
+  Si può annullare solo l'ultima eliminazione: eliminare un'altra spesa rende definitiva la precedente (deciso dopo M2).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
 
 ## Requisiti tecnici

@@ -30,7 +30,7 @@ name: 05 Budget e Home
     id: "budget_residual"
     text: "100,00\u00A0€"
 - assertVisible: "Budget 100,00\u00A0€"
-- assertVisible: "Restan?[oa] [0-9]+ giorn[oi] · .* al giorno"
+- assertVisible: "(Resta 1 giorno|Restano [0-9]+ giorni) · .* al giorno"
 # Una spesa di 60 €: residuo 40 €.
 - tapOn:
     id: "add_expense"
@@ -70,7 +70,7 @@ name: 05 Budget e Home
     text: "−12,50\u00A0€"
 - assertVisible: "Budget superato di 12,50\u00A0€"
 # I giorni rimanenti restano, la quota giornaliera no.
-- assertVisible: "Restan?[oa] [0-9]+ giorn[oi]"
+- assertVisible: "(Resta 1 giorno|Restano [0-9]+ giorni)"
 - assertNotVisible: ".* al giorno"
 # Le Impostazioni mostrano il budget; lo si porta a 200 € e la Home torna sotto il budget.
 - tapOn:

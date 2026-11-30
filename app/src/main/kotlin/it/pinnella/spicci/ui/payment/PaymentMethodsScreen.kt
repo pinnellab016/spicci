@@ -52,6 +52,7 @@ import it.pinnella.spicci.ui.components.ListSectionHeader
 import it.pinnella.spicci.ui.components.ManagedListTags
 import it.pinnella.spicci.ui.components.SpicciTopBar
 import it.pinnella.spicci.ui.components.moveActions
+import it.pinnella.spicci.ui.components.paymentMethodIcon
 import it.pinnella.spicci.ui.theme.Spacing
 import sh.calvin.reorderable.ReorderableColumn
 
@@ -264,7 +265,7 @@ private fun MethodRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_cat_card),
+                painter = painterResource(paymentMethodIcon(method.name)),
                 contentDescription = null,
                 tint = colors.onSecondaryContainer,
                 modifier = Modifier.size(20.dp),

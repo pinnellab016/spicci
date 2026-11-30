@@ -93,6 +93,7 @@ import it.pinnella.spicci.ui.components.SpicciTopBar
 import it.pinnella.spicci.ui.components.SubcategoryNameDialog
 import it.pinnella.spicci.ui.components.WithItalianLocale
 import it.pinnella.spicci.ui.components.formatShortDate
+import it.pinnella.spicci.ui.components.paymentMethodIcon
 import it.pinnella.spicci.ui.components.pickerMillisToDate
 import it.pinnella.spicci.ui.components.toPickerMillis
 import it.pinnella.spicci.ui.theme.AmountStyles
@@ -391,7 +392,7 @@ private fun PaymentMethodChip(
     Box {
         IconChip(
             label = selected?.name ?: stringResource(R.string.new_expense_no_payment_method),
-            icon = R.drawable.ic_cat_card,
+            icon = selected?.let { paymentMethodIcon(it.name) } ?: R.drawable.ic_cat_card,
             onClick = { open = true },
             description = stringResource(R.string.new_expense_payment_method_description, selected?.name ?: none),
             modifier = Modifier.testTag(ExpenseEditorTags.METHOD_CHIP),

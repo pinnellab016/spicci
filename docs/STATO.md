@@ -1,15 +1,153 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 30 novembre 2026, M4 collaudata. Prossima tappa: M5.
+Aggiornato il 30 novembre 2026, M5 consegnata e in attesa del collaudo. Prossima tappa: M6.
 
 ## Dove siamo
 
-**Tappa M4 (Backup): completata e collaudata dall'utente il 30/11/2026 ("collaudo ok").** Versione 0.5.0
-(`versionCode 6`). M5 non è ancora iniziata. M3 è stata collaudata il 29/11/2026 ("collaudo ok"), M2 il 28/11/2026, M1 il 28/11/2026, M0 il 17/11/2026.
+**Tappa M5 (Categorie, metodi di pagamento e Impostazioni): consegnata il 30/11/2026, in attesa del collaudo.**
+Versione 0.6.0 (`versionCode 7`). M6 non è iniziata. M4 è stata collaudata il 30/11/2026 ("collaudo ok"), M3 il
+29/11/2026, M2 il 28/11/2026, M1 il 28/11/2026, M0 il 17/11/2026.
 
-**Da qui l'app si può usare con dati veri** (collaudo M4 superato). Da adesso: gli aggiornamenti si installano sempre
-sopra la versione precedente (stessa firma), **mai disinstallare**; e conviene fare un export prima di ogni
-aggiornamento.
+**L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre sopra la versione precedente (stessa
+firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
+
+Consegna di M5 sul telefono virtuale `Medium_Phone_API_37.0`: prima un **export di sicurezza** dalla 0.5.0 (60 spese,
+totale 7.869,85 €, Home di novembre "Speso 2.662,60 €, Budget 1.400,00 €, Budget superato di 1.262,60 €"), poi l'APK
+release 0.6.0 installato **sopra, senza azzerare i dati**: stessa Home al centesimo (screenshot prima e dopo),
+Impostazioni con "4 categorie, 4 sottocategorie", "Contanti, Carta" (Bonifico era archiviato nei dati di prova),
+"Versione 0.6.0 · dati solo su questo telefono"; Categorie con Palestra in "Archiviate". Trascinamento vero provato
+con il dito simulato (`adb shell input swipe` sulla maniglia): Alimentari in fondo e poi di nuovo in cima. Un secondo
+export dalla 0.6.0 è identico al primo (60 spese, 786.985 centesimi, tutte le tabelle), salvo `exportedAt`,
+`appVersion` e la posizione di Casa (da 4 a 3: il riordino chiude il buco lasciato da Palestra archiviata; l'ordine è
+lo stesso). Impronta della firma verificata (sezione Firma). Poi Maestro ha azzerato i dati: vedi "Consegna M5".
+
+Verifiche di uscita M5 (`docs/sessioni/M5.md`):
+
+| Verifica | Esito |
+| --- | --- |
+| Archiviare non cambia i totali (criterio 7) | Verdi: `ArchiveKeepsTotalsTest` (4 test): Home del mese corrente e di due mesi passati, totali degli elenchi dei tre mesi e somma grezza di tutte le spese uguali prima e dopo l'archiviazione di una categoria, di una sottocategoria, di un metodo, di tutti e tre insieme e dopo il ripristino |
+| Eliminazione | Verdi: `ListManagementTest.deleteIsRefusedWithExpenses`, `deleteIsRefusedWhileTheOnlyExpenseWaitsForUndoThenAllowedAndUndoStillWorks` (rifiutata con la spesa in attesa di Annulla per categoria, sottocategoria e metodo; Annulla nella finestra rimette la spesa identica; scaduta la finestra l'eliminazione passa, la categoria va via con le sue sottocategorie; un Annulla successivo funziona ancora), `anUndoWaitingForAnotherCategoryDoesNotBlock`, `deletingACategoryDeletesItsSubcategoriesAndClosesTheGap`, `anArchivedItemWithoutExpensesCanBeDeleted`; regola pura in `DeletionTest`; finestra dell'Annulla in `RecentlyDeletedTest`; ViewModel in `ListViewModelsTest` (Elimina nascosto finché la spesa aspetta l'Annulla, offerto dopo) |
+| Nomi | Verdi: rinomina con nome occupato (maiuscole e spazi), ripristino con nome occupato, nomi unici solo dentro la stessa categoria, stesse regole per i metodi (`ListManagementTest`, 5 test); "rinomina e ripristina" in un passo (`ListViewModelsTest`, 2 test) |
+| Riordino e azioni di accessibilità | Verdi: posizioni 0…n-1 con archiviate escluse, elenco non attivo rifiutato, sottocategorie dentro la loro categoria, metodi (`ListManagementTest`, 5 test; `ReorderTest`); "Sposta su/giù" su categorie, sottocategorie e metodi e assenza di "Sposta su" sulla prima riga e "Sposta giù" sull'ultima (`ListPagesFlowTest`, 4 test) |
+| Tocco lungo (Compose) | Verdi: `ListPagesFlowTest` (menu → Elimina con Annulla che rimette la spesa identica; menu → Duplica con data di oggi; tocco normale apre ancora Modifica; azioni di accessibilità "Elimina spesa" e "Duplica spesa" sulla riga) |
+| Modifica di una spesa sparita (caso di M2) | Verdi: `ExpenseEditorViewModelTest.editOfAnExpenseDeletedMeanwhileDoesNotSaveOrRecreateIt` (Modifica aperta, spesa eliminata con lo stesso codice del tocco lungo: Salva non scrive nulla e Annulla rimette l'originale), `editOfAMissingExpenseSaysSoAndSavesNothing`, `duplicateOfAMissingExpenseSaysSo` |
+| Correzione dell'export | Verdi: `BackupAfterListChangesTest.anExportWhoseDateCannotBeSavedIsStillDoneAndKeepsTheFile`, `BackupViewModelTest.exportWhoseDateCannotBeSavedKeepsTheFile` (il file resta, messaggio "Export riuscito") |
+| Compatibilità con il backup | Verde: `BackupAfterListChangesTest.aSequenceOfListChangesStaysExportableAndComesBackIdentical` (crea, rinomina con spazi e maiuscole, archivia, ripristina, riordina, elimina, poi rinomina archiviate con i nomi di attive; export riuscito, `validateBackup` vuoto, import in un database vuoto con tutte le tabelle identiche, id compresi, e secondo export identico al byte) |
+| Maestro `07_archivia_categoria` (nuovo) e `03` con il tocco lungo, più `01`–`06` e `09` | Verdi, tutti e 8 nella stessa esecuzione (13 min 17 s). Nel primo giro il `05` (di M3) era fallito perché oggi, ultimo giorno del mese, la Home dice giustamente "Resta 1 giorno" e l'espressione del flusso accettava solo il plurale: corretto il flusso, non l'app |
+| Screenshot Roborazzi | Sì, 15 immagini nuove (vedi "Confronto con i mockup (M5)") |
+| Lint e controllo dei permessi | Verdi in locale (lint: solo i due avvisi già noti; unico permesso `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) |
+| CI | Verde: GitHub Actions run 46386180124 (commit del codice di M5) |
+| `versionCode 7`, `versionName 0.6.0` | Sì (verificati nell'APK) |
+| Tutti i test JVM | 427 test verdi (345 a fine M4) |
+
+## Cosa è stato fatto in M5
+
+1. **Correzioni di M4 fatte per prime.** Export: se il file è scritto per intero e fallisce solo il salvataggio della
+   data, l'export è riuscito e il file resta (come già l'import). Tocco lungo sulle righe della Home: menu con Duplica
+   ed Elimina, anche come azioni di accessibilità della riga; il tocco normale apre sempre Modifica. Elimina passa da
+   **una sola funzione** (`deleteExpenseWithUndo`, in `ui/expense/RecentlyDeleted.kt`) usata da Modifica e dal tocco
+   lungo. Modifica di una spesa che non c'è più (eliminata nel frattempo): non salva nulla (il repository controlla
+   nella sua transazione) e dice "Questa spesa non c'è più: è stata eliminata. Tocca la X per uscire."; prima si
+   chiudeva senza messaggio.
+2. **Dominio**: `moved` e `positionsFor` (`domain/calc/Reorder.kt`); regola "si elimina solo senza spese, una spesa in
+   attesa di Annulla conta" come funzione pura `canDeleteItem` (`domain/validation/Deletion.kt`).
+3. **Annulla e eliminazioni**: `RecentlyDeleted.waiting(now)` dice quale spesa aspetta ancora l'Annulla, guardando
+   l'orologio (vale anche quando l'utente è su una pagina a tutto schermo e lo snackbar non c'è); a finestra scaduta la
+   dimentica, così non può più tornare. La durata è la stessa dello snackbar (10 s, di più con i tempi lunghi
+   dell'accessibilità).
+4. **Repository**: rinomina, archivia, ripristina, elimina e riordina per categorie, sottocategorie e metodi; creazione
+   di metodi; modifica di nome, colore e icona della categoria. Regole comuni in `data/repo/ManagedList.kt`. Ogni
+   scrittura in una transazione con i controlli dei nomi e il conteggio delle spese dentro. Le attive hanno sempre
+   posizioni 0…n-1 (dopo riordino, archiviazione, ripristino ed eliminazione); una voce ripristinata o nuova va in
+   fondo. **Schema del database invariato (versione 1)**, formato del backup invariato (`schemaVersion` 1).
+5. **Categorie** (`ui/category/CategoriesScreen.kt`) come `categorie.html`: maniglia per trascinare, "Sposta su" e
+   "Sposta giù" per l'accessibilità, sottocategorie espandibili (riordinabili dentro la categoria, archiviate in grigio
+   con Ripristina, "Aggiungi sottocategoria"), sezione Archiviate, + per Nuova categoria. Una sottocategoria si tocca
+   per una finestra con nome, Archivia (o Ripristina) ed Elimina.
+6. **Modifica categoria**: la schermata di Nuova categoria con nome, colore, icona, Archivia o Ripristina, Elimina (solo
+   senza spese, con conferma) e "Salva modifiche".
+7. **Metodi di pagamento** (`ui/payment/`) come `metodi-di-pagamento.html`: maniglia, "Ultimo usato: proposto alla
+   prossima spesa" (stessa query di Nuova spesa), testo di aiuto, + per un metodo nuovo, sezione Archiviati.
+8. **Impostazioni** complete: Budget mensile, Categorie ("N categorie, M sottocategorie"), Metodi di pagamento (nomi
+   degli attivi in ordine), Backup, Informazioni ("Versione 0.6.0 · dati solo su questo telefono", non toccabile).
+9. **Dipendenza nuova**: Reorderable 3.1.0 (`sh.calvin.reorderable`), prevista dal piano; versione riconfermata su
+   Maven Central il 30/11/2026, nessun permesso nel suo manifest. Si usa `ReorderableColumn` (liste corte, una sola
+   scrittura quando si lascia la voce). Icone nuove `ic_drag_handle`, `ic_expand_more`, `ic_expand_less` (Material
+   Symbols Outlined, repository Google).
+10. **Test**: 82 test nuovi (dominio, Room, ViewModel, Compose, screenshot). Flusso Maestro `07_archivia_categoria`;
+    tocco lungo aggiunto al flusso `03`.
+
+Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo):
+- **Archivia e Ripristina salvano prima le modifiche scritte** nella pagina (nome, colore, icona) o nella finestra
+  (nome). Così una voce archiviata con un nome ormai occupato si rinomina e si ripristina in un passo solo, senza
+  uscire e rientrare. Elimina invece non salva nulla (la voce va via).
+- **"Categorie" nelle Impostazioni** conta le sottocategorie attive delle sole categorie attive.
+- **Sottocategorie di una categoria archiviata** non si vedono in Categorie (la categoria archiviata non si espande);
+  restano com'erano e tornano con lei.
+- **Icona dei metodi**: una sola (carta) per tutti, perché un metodo non ha un'icona propria nei dati; il mockup ne
+  disegna una diversa per Contanti.
+- **Messaggi dei rifiuti** (Ripristina con nome occupato, Elimina rifiutato perché nel frattempo è arrivata una spesa):
+  in rosso sopra l'elenco o nella finestra, letti dal lettore di schermo.
+- **Annulla con l'orologio spostato indietro** (cambio di fuso) mentre l'utente è su una pagina a tutto schermo: la
+  spesa resta "in attesa" fino a 10 secondi dopo l'ora dell'eliminazione sul nuovo orologio, quindi Elimina della sua
+  categoria può restare nascosto più a lungo. Lasciato così: è il lato sicuro (osservazione della revisione).
+- **Export riuscito ma data non salvata**: il messaggio è "Export riuscito"; l'avviso dei 30 giorni può restare finché
+  un export successivo salva la data.
+
+## Revisione indipendente M5
+
+Fatta da un sottoagente che aveva solo `docs/SPEC.md`, `docs/PIANO-TECNICO.md` e il diff. **Nessun difetto su calcoli
+e dati**: ricontrollati da lui nessun filtro `archived` nelle somme, transazioni e controlli dei nomi dentro, posizioni
+0…n-1, riordino con elenco sbagliato rifiutato, nomi coerenti con `validateBackup`, spesa in attesa di Annulla contata
+anche dalle pagine a tutto schermo, stesso codice di eliminazione per Modifica e tocco lungo, Modifica che non salva su
+una spesa sparita, export con data non salvata, testi tutti in `strings.xml`.
+
+| Segnalazione | Gravità | Correzione |
+| --- | --- | --- |
+| L'esito di un'operazione arrivava anche a una finestra aperta dopo (chiusa e riaperta durante la scrittura) | Minore | Ogni apertura ha un numero; un esito vecchio è ignorato (`ItemDialogLogic`) |
+| I test Compose "Elimina non c'è" potevano passare anche con la regola rotta (il calcolo arriva dopo) | Minore | Stato `deleteChecked`; test dei ViewModel che lo aspettano (`ListViewModelsTest`, 3 test) |
+| Errore del database all'apertura di Modifica categoria non gestito (chiusura dell'app) | Minore | Gestito: messaggio "Non sono riuscito a salvare la modifica" e niente Elimina |
+| Archivia e Ripristina perdevano le modifiche non salvate; la conferma mostrava il nome scritto | Minore | Salvano prima le modifiche (vedi Scelte); la conferma mostra il nome salvato |
+| Riordino rifiutato (elenco cambiato nel frattempo): la pagina mostrava l'ordine trascinato | Osservazione | La pagina torna all'ordine salvato (`revision`). Test `aRefusedReorderMovesTheRevision…` |
+| Orologio indietro: la spesa resta "in attesa" più a lungo | Osservazione | Lasciato (vedi Scelte) |
+| Nessun test che snackbar e regola usino la stessa durata con i tempi lunghi dell'accessibilità | Osservazione | Lasciato: la durata viene da un solo punto (`UndoDeleteEffect`, `SideEffect`) |
+| "Export riuscito" ma avviso dei 30 giorni ancora visibile se la data non si salva | Osservazione | Lasciato (vedi Scelte) |
+| Stringa inutilizzata, import inutilizzato | Minore | Tolti |
+
+Durante il lavoro sono emersi anche: tre avvisi di lint nuovi (corretti) e un test di M3
+(`BudgetHomeFlowTest.homeWithoutBudgetOpensTheBudgetPage`) fallito una volta: aspettava la scheda del budget ma leggeva
+il residuo un istante prima che arrivasse il budget salvato. Corretto il test (aspetta il residuo); l'app era giusta.
+
+## Confronto con i mockup (M5)
+
+Screenshot Roborazzi (app vera su database in memoria con i dati dei mockup, orologio fisso a domenica 15 novembre
+2026, 390×844 dp a 2x), in `app/build/outputs/roborazzi/` (artefatto `screenshots` in CI). Confrontati a vista:
+- `categorie` (chiaro e scuro) con `categorie.html`: maniglie, cerchi colorati con icona, "3 sottocategorie",
+  Alimentari aperta con Supermercato, Mercato, Panetteria e "Aggiungi sottocategoria", "Nessuna sottocategoria",
+  Archiviate con Palestra, cerchio tratteggiato e Ripristina. Uguali.
+- `categorie_fontscale150`: testi più grandi, la nota dell'archiviata va a capo, niente tagliato.
+- `impostazioni_complete` (chiaro e scuro) con `impostazioni.html`: "1.400,00 €", "5 categorie, 9 sottocategorie",
+  "Carta, Contanti, Bonifico" (riordinati come nel mockup), "Ultimo export 12 giorni fa", divisore, Informazioni senza
+  freccia. Uguali, salvo la versione (nei test "0.5.0-test", nell'app la vera).
+- `metodi_di_pagamento` (chiaro e scuro) con `metodi-di-pagamento.html`: "Ultimo usato" sotto Carta, testo di aiuto;
+  in più la sezione Archiviati (con Satispay), che il mockup non disegna.
+- Stati non disegnati: `modifica_categoria` (titolo "Modifica categoria", Archivia, "Salva modifiche"),
+  `sottocategoria_finestra` (nome, Archivia, Elimina, Annulla, Salva), `home_tocco_lungo` (menu Duplica/Elimina), in
+  chiaro e scuro.
+- Contrasto calcolato per le coppie nuove, chiaro / scuro: testo grigio di archiviate, note e maniglia 8,86 / 10,91;
+  Ripristina, Aggiungi sottocategoria, Archivia (primary) 6,15 / 10,88; cerchio tratteggiato e bordo di Archivia
+  (outline) 4,27 / 5,84 (soglia 3); icona del metodo 7,20 / 7,20; voci del menu 14,75 / 12,75 e loro icone 7,97 / 9,65;
+  Elimina nella finestra (error) 5,26 / 8,46; pulsanti della finestra (primary) 5,25 / 8,41; messaggi d'errore 6,16 /
+  10,94. Tutti sopra le soglie.
+
+Differenze volute: righe delle sottocategorie alte 48 dp (il mockup 44) per l'area di tocco della maniglia; un'icona
+sola per i metodi; nessun "Archivia" disegnato nel mockup di Nuova categoria (aggiunto per la modalità Modifica).
+
+## Consegna M5
+
+Dopo l'installazione sopra la 0.5.0 e i controlli (vedi "Dove siamo"), Maestro ha azzerato i dati, come previsto. Poi **i dati di prova sono stati reimportati** dall'export di sicurezza fatto sulla 0.5.0, ora in Download come `spicci-prima-della-0.6.0.json` (60 spese, "Import riuscito: 60 spese.", Home di novembre "Speso 2.662,60 €"). In Download restano anche `spicci-prova.json`, `spicci-prima-della-reinstallazione.json` e `spicci-rovinato.json`; i file `spicci-backup-*` sono stati tolti per il flusso `09`.
+
+## Consegna e verifiche di uscita M4
 
 Consegna di M4: l'APK release firmato è stato installato **sopra la 0.4.0 senza azzerare i dati** sul telefono
 virtuale `Medium_Phone_API_37.0`: le spese del collaudo M3 (dom 29 nov, Svago 55,00 € "ffffgg" e 7,00 €, budget
@@ -322,8 +460,9 @@ tranne Gradle, che sta nel wrapper.
 | SDK | minSdk 34, compileSdk 37.1 (da M2: `compileSdk { version = release(37) { minorApiLevel = 1 } }`), targetSdk 37, Build Tools 36.0.0 |
 | JDK | Java di Android Studio (JBR 25.0.4) in locale; Temurin 21 in CI (da M1: Robolectric con SDK 37 richiede Java 21); bytecode 17 |
 | Azioni GitHub | checkout v7, setup-java v6, gradle/actions/setup-gradle v6, upload-artifact v7 |
+| Reorderable (`sh.calvin.reorderable:reorderable`) | 3.1.0 (da M5, riconfermata su Maven Central il 30/11/2026; nessun permesso) |
 
-Rilevate ma non ancora usate (da aggiungere quando servono, versioni del 17/11/2026): Reorderable 3.1.0, Turbine 1.2.1.
+Rilevate ma non ancora usate (versione del 17/11/2026): Turbine 1.2.1.
 
 ## Ambiente del PC
 
@@ -579,7 +718,25 @@ e frecce del mese). Differenze volute:
 - **`android init`** ha installato la skill `android-cli` anche nelle cartelle di altri assistenti
   (`.gemini`, `.codex`, `.cursor`, …) dell'utente. Effetto collaterale innocuo, segnalato.
 
-## Cose da sapere per M5 e oltre
+## Cose da sapere per M6 e oltre
+
+- **M5, liste**: categorie, sottocategorie e metodi passano da `CategoryRepository` e `PaymentMethodRepository`, con le
+  regole comuni in `data/repo/ManagedList.kt` (nomi unici tra le attive, posizioni 0…n-1, voce ripristinata in fondo).
+  Ogni scrittura nuova su queste tabelle deve passare da lì, dentro una transazione.
+- **M5, eliminazione**: "si elimina solo senza spese" è `canDeleteItem` (dominio) con il conteggio di
+  `ExpenseRepository.countUsing` e la spesa in attesa di Annulla di `RecentlyDeleted.waiting(now)`. Ogni nuova via per
+  eliminare una spesa deve usare `deleteExpenseWithUndo`.
+- **M6, report**: le spese di categorie, sottocategorie e metodi archiviati contano in tutti i totali (regola 9; test
+  `ArchiveKeepsTotalsTest` da estendere ai report). I report devono leggere anche le archiviate (`observeAll`, non
+  `observeActive`).
+- **M6, colori**: la Modifica categoria permette di cambiare colore e icona: i grafici devono leggerli dal database a
+  ogni apertura, non memorizzarli.
+- **Test Compose**: chiudere il database dopo che la regola Compose ha chiuso le schermate (regola esterna con
+  `@get:Rule(order = 0)`, come in `ListPagesFlowTest`), altrimenti una pagina ancora aperta può leggere un database
+  chiuso. I test più vecchi chiudono in `@After`: per ora non ha dato problemi.
+- **Maestro, fine mese**: l'ultimo giorno del mese la Home dice "Resta 1 giorno" (singolare). Il flusso `05` ora accetta
+  entrambe le forme; scriverle così anche nei flussi nuovi.
+
 
 - **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
   migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
@@ -602,8 +759,8 @@ e frecce del mese). Differenze volute:
   far passare anche la Home da lì (criterio 8, totali coincidenti per costruzione).
 - Home e Budget mensile aggiornano "oggi" alla ripresa e con un timer fino alla mezzanotte successiva
   (`millisUntilNextDay`). Il mese scelto nella Home sta in `SavedStateHandle` con la chiave `month` (assente = mese corrente).
-- **M5**: prima di permettere l'eliminazione di categorie o metodi senza spese, controllare che non ci sia una spesa in
-  attesa di Annulla che li usa (`RecentlyDeleted`), altrimenti il ripristino fallisce.
+- **Fatto in M5**: l'eliminazione di categorie, sottocategorie e metodi conta la spesa in attesa di Annulla
+  (`RecentlyDeleted.waiting`), così il ripristino non può fallire per un riferimento sparito.
 - **Roborazzi**: `.\gradlew.bat recordRoborazziDebug` (o `testDebugUnitTest "-Proborazzi.test.record=true"`, **tra
   virgolette** in PowerShell, che altrimenti spezza il parametro al punto) scrive i PNG in `app/build/outputs/roborazzi/`.
   Senza quel parametro i test girano ma non salvano immagini. Gli screenshot usano l'app vera (`AppScaffold`) con
@@ -630,6 +787,9 @@ e frecce del mese). Differenze volute:
 
 ## Domande aperte all'utente
 
+- M5 (da confermare nel collaudo, vedi "Cosa è stato fatto in M5", Scelte): Archivia e Ripristina salvano prima le
+  modifiche scritte; "Categorie" nelle Impostazioni conta le sottocategorie delle sole categorie attive; un'icona sola
+  per tutti i metodi di pagamento.
 - Chiuse con il collaudo M4 del 30/11/2026 (accettate come sono, vedi "Cosa è stato fatto in M4"):
   un export con data futura conta come "Oggi"; all'import il selettore mostra anche file non etichettati come JSON;
   i messaggi di esito restano in un riquadro sulla pagina Backup; se l'import fallisce, l'Annulla dell'ultima
@@ -640,6 +800,55 @@ e frecce del mese). Differenze volute:
   dell'utente. Da rivedere solo se l'app verrà distribuita ad altri.
 - Chiusa il 29/11/2026: provata sul telefono vero, criterio 1 superato (sotto i 5 secondi). Gli aggiornamenti futuri
   sul telefono vero vanno installati sopra (stessa firma), senza disinstallare, per non perdere i dati.
+
+## Cosa deve provare l'utente (collaudo M5)
+
+**Prima parte, sul telefono virtuale** (già acceso, versione 0.6.0). Dentro ci sono di nuovo i dati di prova (60 spese
+da agosto a novembre, budget 1.400 € superato a novembre), reimportati dopo le prove automatiche.
+
+1. **Tocco lungo.** Nella Home tieni il dito su una spesa: compare un menu con **Duplica** ed **Elimina**.
+   - Tocca **Elimina**: la spesa sparisce subito e in basso compare "Spesa eliminata · Annulla". Tocca **Annulla**: torna
+     identica.
+   - Rifallo e tocca **Duplica**: si apre Nuova spesa con importo, categoria e nota della spesa e la data di oggi. Salva:
+     la copia compare in cima. Eliminala con il tocco lungo.
+   - Un tocco normale (breve) apre ancora Modifica spesa.
+2. **Impostazioni**: ora ci sono cinque righe: Budget mensile, **Categorie** ("4 categorie, 4 sottocategorie"),
+   **Metodi di pagamento** ("Contanti, Carta"), Backup e, sotto la riga, **Informazioni** ("Versione 0.6.0 · dati solo
+   su questo telefono"), che non si tocca.
+3. **Categorie.** Tocca la riga Categorie.
+   - **Trascina** una categoria tenendo il dito sulle due lineette a sinistra e portala più in basso. Torna nella Home e
+     tocca +: a parità di uso le categorie seguono il nuovo ordine (le più usate restano prime).
+   - Tocca la **freccia** a destra di Alimentari: si aprono le sottocategorie. Trascinale dalle lineette a destra.
+     Tocca "**Aggiungi sottocategoria**" e creane una. Tocca una sottocategoria: si apre una finestra per rinominarla,
+     archiviarla o (se non ha spese) eliminarla.
+   - Tocca una **categoria**: si apre "Modifica categoria". Cambia nome, colore o icona e tocca "Salva modifiche": la
+     Home mostra subito il nuovo colore, **i totali non cambiano**.
+   - In "Modifica categoria" di una categoria con spese c'è **Archivia** ma non Elimina. Tocca **Archivia**: la categoria
+     va in "Archiviate" in fondo. Nella Home le sue spese ci sono ancora e **speso e residuo sono gli stessi**; in Nuova
+     spesa la categoria non c'è più. Tocca **Ripristina**: torna in fondo all'elenco.
+   - Crea una categoria nuova con il **+** in alto, senza spese: in "Modifica categoria" c'è **Elimina**, che chiede
+     conferma.
+   - Prova un nome già usato (anche con maiuscole o spazi diversi): l'app lo rifiuta e dice cosa fare.
+4. **Metodi di pagamento.** Sotto il metodo che Nuova spesa ti proporrebbe c'è "Ultimo usato: proposto alla prossima
+   spesa". In "Archiviati" c'è **Bonifico**: tocca **Ripristina**. Con il **+** crea un metodo nuovo (per esempio
+   "Satispay"), trascinalo dove vuoi e controlla che Nuova spesa lo mostri in quell'ordine. Toccando un metodo lo
+   rinomini, lo archivi o (se mai usato) lo elimini.
+5. **Annulla e Elimina insieme.** Crea una categoria "Prova" con una sola spesa. Elimina la spesa dalla Home e, entro 10
+   secondi, vai in Impostazioni → Categorie → Prova: **Elimina non c'è** (la spesa può ancora tornare). Aspetta qualche
+   secondo, esci e rientra: ora Elimina c'è.
+6. Cambia il tema del telefono in **scuro** e ricontrolla Categorie, Modifica categoria, Metodi di pagamento e
+   Impostazioni.
+
+**Seconda parte, sul tuo telefono vero** (con la 0.5.0 e i tuoi dati veri):
+1. **Prima di aggiornare fai un export**: Impostazioni → Backup → Esporta dati, e tieni una copia del file anche fuori
+   dal telefono.
+2. Installa la 0.6.0 **sopra** la 0.5.0, dal file come le altre volte, **senza disinstallare**.
+3. Apri Spicci: spese, budget e totali devono essere quelli di prima. In Impostazioni guarda le righe nuove; prova con
+   calma riordino, tocco lungo e archiviazione sui tuoi dati (archiviare non cambia nessun totale e si annulla con
+   Ripristina).
+
+Se va tutto bene, rispondi "collaudo ok"; altrimenti scrivi cosa non va. Puoi anche rispondere alle domande aperte qui
+sopra.
 
 ## Cosa doveva provare l'utente (collaudo M4, superato il 30/11/2026)
 

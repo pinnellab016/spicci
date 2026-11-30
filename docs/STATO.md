@@ -1,13 +1,13 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 29 novembre 2026, fine lavori di M4. **In attesa del collaudo di M4.**
+Aggiornato il 30 novembre 2026, M4 collaudata. Prossima tappa: M5.
 
 ## Dove siamo
 
-**Tappa M4 (Backup): completata, da collaudare.** Versione 0.5.0 (`versionCode 6`). M5 non è iniziata.
-M3 è stata collaudata il 29/11/2026 ("collaudo ok"), M2 il 28/11/2026, M1 il 28/11/2026, M0 il 17/11/2026.
+**Tappa M4 (Backup): completata e collaudata dall'utente il 30/11/2026 ("collaudo ok").** Versione 0.5.0
+(`versionCode 6`). M5 non è ancora iniziata. M3 è stata collaudata il 29/11/2026 ("collaudo ok"), M2 il 28/11/2026, M1 il 28/11/2026, M0 il 17/11/2026.
 
-**Dopo il collaudo di M4 si possono inserire dati veri.** Da quel momento: gli aggiornamenti si installano sempre
+**Da qui l'app si può usare con dati veri** (collaudo M4 superato). Da adesso: gli aggiornamenti si installano sempre
 sopra la versione precedente (stessa firma), **mai disinstallare**; e conviene fare un export prima di ogni
 aggiornamento.
 
@@ -630,7 +630,7 @@ e frecce del mese). Differenze volute:
 
 ## Domande aperte all'utente
 
-- Da confermare nel collaudo M4 (scelte fatte dove i documenti non dicevano tutto, vedi "Cosa è stato fatto in M4"):
+- Chiuse con il collaudo M4 del 30/11/2026 (accettate come sono, vedi "Cosa è stato fatto in M4"):
   un export con data futura conta come "Oggi"; all'import il selettore mostra anche file non etichettati come JSON;
   i messaggi di esito restano in un riquadro sulla pagina Backup; se l'import fallisce, l'Annulla dell'ultima
   eliminazione si perde.
@@ -641,7 +641,7 @@ e frecce del mese). Differenze volute:
 - Chiusa il 29/11/2026: provata sul telefono vero, criterio 1 superato (sotto i 5 secondi). Gli aggiornamenti futuri
   sul telefono vero vanno installati sopra (stessa firma), senza disinstallare, per non perdere i dati.
 
-## Cosa deve provare l'utente (collaudo M4)
+## Cosa doveva provare l'utente (collaudo M4, superato il 30/11/2026)
 
 **Prima parte, sul telefono virtuale** (già acceso, versione 0.5.0). Dentro ci sono i dati di prova della prova di
 reinstallazione: 60 spese da agosto a novembre, budget 1.400 € superato a novembre.

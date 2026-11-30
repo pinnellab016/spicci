@@ -16,6 +16,7 @@ import it.pinnella.spicci.ui.expense.EditorMode
 import it.pinnella.spicci.ui.expense.ExpenseEditorUiState
 import it.pinnella.spicci.ui.expense.ExpenseEditorViewModel
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
+import it.pinnella.spicci.ui.expense.deleteExpenseWithUndo
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -469,8 +470,40 @@ class ExpenseEditorViewModelTest {
     }
 
     @Test
-    fun editOfAMissingExpenseCloses() {
-        assertTrue(editor(EditorMode.Edit(999)).waitFor { it.done }.done)
+    fun editOfAMissingExpenseSaysSoAndSavesNothing() {
+        val vm = editor(EditorMode.Edit(999))
+        val state = vm.waitFor { it.expenseGone }
+        assertFalse(state.loading)
+        assertFalse(state.done)
+        vm.type("5")
+        vm.save()
+        vm.delete()
+        assertTrue(month().isEmpty())
+        assertFalse(vm.uiState.value.saving)
+    }
+
+    @Test
+    fun editOfAnExpenseDeletedMeanwhileDoesNotSaveOrRecreateIt() {
+        // Edit open, then the same expense deleted elsewhere (the Home long press): Save writes nothing.
+        val id = stored(1830, note = "pane")
+        val vm = editor(EditorMode.Edit(id))
+        vm.waitFor { !it.loading }
+        runBlocking { deleteExpenseWithUndo(id, expenses, recentlyDeleted, clock) }
+        vm.type("20")
+        vm.save()
+        val state = vm.waitFor { it.expenseGone }
+        assertFalse(state.done)
+        assertTrue(month().isEmpty())
+        assertNull(runBlocking { expenses.get(id) })
+        // Annulla still puts back the original, untouched.
+        val entry = recentlyDeleted.entry.value!!
+        runBlocking { expenses.restore(recentlyDeleted.take(entry)!!.expense) }
+        assertEquals(1830L, runBlocking { expenses.get(id) }!!.amountCents)
+    }
+
+    @Test
+    fun duplicateOfAMissingExpenseSaysSo() {
+        assertFalse(editor(EditorMode.Duplicate(999)).waitFor { it.expenseGone }.done)
     }
 
     @Test

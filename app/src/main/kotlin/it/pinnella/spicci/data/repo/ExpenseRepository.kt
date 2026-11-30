@@ -9,6 +9,7 @@ import it.pinnella.spicci.domain.calc.dayRange
 import it.pinnella.spicci.domain.calc.mostUsedWindowStart
 import it.pinnella.spicci.domain.model.Expense
 import it.pinnella.spicci.domain.validation.ExpenseDraft
+import it.pinnella.spicci.domain.validation.ListItem
 import it.pinnella.spicci.domain.validation.normalizeNote
 import it.pinnella.spicci.domain.validation.validateExpenseDraft
 import java.time.LocalDate
@@ -28,6 +29,13 @@ class ExpenseRepository(private val db: AppDatabase) {
     }
 
     suspend fun get(id: Long): Expense? = dao.get(id)?.toDomain()
+
+    /** F8, F18: how many stored expenses use [item]. Zero (and no undo waiting) means it can be deleted. */
+    suspend fun countUsing(item: ListItem): Int = when (item) {
+        is ListItem.Category -> dao.countForCategory(item.id)
+        is ListItem.Subcategory -> dao.countForSubcategory(item.id)
+        is ListItem.PaymentMethod -> dao.countForPaymentMethod(item.id)
+    }
 
     /**
      * Saves a new expense and returns its id. The draft must pass [validateExpenseDraft]

@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.prefs.LastExportStore
 import it.pinnella.spicci.data.repo.BudgetRepository
+import it.pinnella.spicci.data.repo.CategoryRepository
+import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.domain.calc.BackupStatus
 import it.pinnella.spicci.domain.calc.backupStatus
@@ -25,30 +27,60 @@ data class SettingsUiState(
     val budgetCents: Long? = null,
     /** F17: last export and the 30-day warning. */
     val backup: BackupStatus = BackupStatus(lastExport = null, daysSinceExport = null, overdue = false),
+    /** Active categories, and active subcategories of active categories ("5 categorie, 9 sottocategorie"). */
+    val activeCategories: Int = 0,
+    val activeSubcategories: Int = 0,
+    /** Names of the active payment methods, in their order. */
+    val paymentMethodNames: List<String> = emptyList(),
+    /** versionName, for "Informazioni". */
+    val appVersion: String = "",
     val loaded: Boolean = false,
 )
 
-/** Settings of M4: "Budget mensile" and "Backup". Categories, methods and information arrive in M5. */
+/** Impostazioni (impostazioni.html): budget, categories, payment methods, backup, information. */
 class SettingsViewModel(
     budgets: BudgetRepository,
     expenses: ExpenseRepository,
     lastExport: LastExportStore,
+    categories: CategoryRepository,
+    paymentMethods: PaymentMethodRepository,
     private val clock: Clock,
+    private val appVersion: String,
 ) : ViewModel() {
     private val now = MutableStateFlow(clock.instant())
+
+    private val lists = combine(
+        categories.observeAll(),
+        categories.observeAllSubcategories(),
+        paymentMethods.observeAll(),
+    ) { allCategories, allSubcategories, allMethods ->
+        val activeIds = allCategories.filter { !it.archived }.map { it.id }.toSet()
+        Lists(
+            categories = activeIds.size,
+            subcategories = allSubcategories.count { !it.archived && it.categoryId in activeIds },
+            methodNames = allMethods.filter { !it.archived }.map { it.name },
+        )
+    }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         now,
         budgets.observeAll(),
         expenses.observeFirstCreatedAt(),
         lastExport.lastExportMillis,
-    ) { instant, all, firstCreatedAt, lastExportAt ->
+        lists,
+    ) { instant, all, firstCreatedAt, lastExportAt, counts ->
         SettingsUiState(
             budgetCents = budgetFor(YearMonth.from(instant.atZone(clock.zone)), all),
             backup = backupStatus(firstCreatedAt, lastExportAt, instant, clock.zone),
+            activeCategories = counts.categories,
+            activeSubcategories = counts.subcategories,
+            paymentMethodNames = counts.methodNames,
+            appVersion = appVersion,
             loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    private data class Lists(val categories: Int, val subcategories: Int, val methodNames: List<String>)
 
     /** Back to the foreground: a new day or month may have started. */
     fun refreshToday() {
@@ -62,7 +94,10 @@ class SettingsViewModel(
                     budgets = container.budgetRepository,
                     expenses = container.expenseRepository,
                     lastExport = container.lastExportStore,
+                    categories = container.categoryRepository,
+                    paymentMethods = container.paymentMethodRepository,
                     clock = container.clock,
+                    appVersion = container.appVersion,
                 )
             }
         }

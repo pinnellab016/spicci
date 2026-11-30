@@ -199,7 +199,7 @@ fun ExpenseEditorContent(state: ExpenseEditorUiState, actions: EditorActions) {
             actions = if (isEdit) {
                 {
                     EditActions(
-                        enabled = !state.saving && !state.loading,
+                        enabled = !state.saving && !state.loading && !state.expenseGone,
                         onDuplicate = actions.onDuplicate,
                         onDelete = actions.onDelete,
                     )
@@ -266,7 +266,7 @@ fun ExpenseEditorContent(state: ExpenseEditorUiState, actions: EditorActions) {
             }
             Button(
                 onClick = actions.onSave,
-                enabled = !state.saving && !state.loading,
+                enabled = !state.saving && !state.loading && !state.expenseGone,
                 shape = RoundedCornerShape(Radius.xl),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -693,6 +693,7 @@ private fun NoteField(
 private fun EditorMessage(state: ExpenseEditorUiState) {
     val errors = state.errors
     val text = when {
+        state.expenseGone -> stringResource(R.string.edit_expense_gone)
         state.saveFailed -> stringResource(R.string.new_expense_error_save_failed)
         state.deleteFailed -> stringResource(R.string.edit_expense_error_delete_failed)
         ExpenseError.AmountNotPositive in errors -> stringResource(R.string.new_expense_error_amount)

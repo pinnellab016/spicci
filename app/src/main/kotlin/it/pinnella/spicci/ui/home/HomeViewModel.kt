@@ -22,9 +22,12 @@ import it.pinnella.spicci.domain.calc.totalCents
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
+import it.pinnella.spicci.ui.expense.RecentlyDeleted
+import it.pinnella.spicci.ui.expense.deleteExpenseWithUndo
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class HomeUiState(
     /** The month shown: the current one unless the user went back with the month selector. */
@@ -49,6 +53,8 @@ data class HomeUiState(
     val paymentMethods: Map<Long, PaymentMethod> = emptyMap(),
     /** False until the first read from the database, so the empty state does not flash. */
     val loaded: Boolean = false,
+    /** Elimina from the long-press menu did not reach the database. */
+    val deleteFailed: Boolean = false,
 ) {
     /** The forward arrow stops at the current month (F5). */
     val canGoForward: Boolean get() = month < YearMonth.from(today)
@@ -69,8 +75,11 @@ class HomeViewModel(
     budgets: BudgetRepository,
     private val clock: Clock,
     private val savedState: SavedStateHandle,
+    private val recentlyDeleted: RecentlyDeleted,
 ) : ViewModel() {
 
+    private val expenseRepository = expenses
+    private val deleteFailed = MutableStateFlow(false)
     private val today = MutableStateFlow(LocalDate.now(clock))
     private val pickedMonth = savedState.getStateFlow<String?>(KEY_MONTH, null)
 
@@ -99,6 +108,7 @@ class HomeViewModel(
                 )
             }
         }
+        .combine(deleteFailed) { state, failed -> state.copy(deleteFailed = failed) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -124,6 +134,27 @@ class HomeViewModel(
         savedState[KEY_MONTH] = if (next >= current) null else next.toString()
     }
 
+    /**
+     * Elimina from the long-press menu (F3): the same code as Edit expense, so the expense is
+     * deleted at once and "Annulla" is offered for about 10 seconds.
+     */
+    fun delete(id: Long) {
+        deleteFailed.value = false
+        viewModelScope.launch {
+            try {
+                deleteExpenseWithUndo(id, expenseRepository, recentlyDeleted, clock)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deleteFailed.value = true
+            }
+        }
+    }
+
+    fun dismissDeleteFailed() {
+        deleteFailed.value = false
+    }
+
     /** Called when the screen comes back to the foreground and at midnight: the day (or month) may have changed. */
     fun refreshToday() {
         today.value = LocalDate.now(clock)
@@ -144,6 +175,7 @@ class HomeViewModel(
                     container.budgetRepository,
                     container.clock,
                     createSavedStateHandle(),
+                    container.recentlyDeleted,
                 )
             }
         }

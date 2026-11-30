@@ -27,9 +27,21 @@ data class EditExpenseKey(val expenseId: Long) : NavKey
 @Serializable
 data class DuplicateExpenseKey(val sourceId: Long) : NavKey
 
-/** Full-screen: New category, opened from the expense editor. Hides the bottom bar. */
+/** Full-screen: New category, opened from the expense editor or from Categorie. Hides the bottom bar. */
 @Serializable
 data object NewCategoryKey : NavKey
+
+/** Full-screen: Categorie (F7, F8), opened from Settings. Hides the bottom bar. */
+@Serializable
+data object CategoriesKey : NavKey
+
+/** Full-screen: Edit category, the New category screen opened from Categorie. Hides the bottom bar. */
+@Serializable
+data class EditCategoryKey(val categoryId: Long) : NavKey
+
+/** Full-screen: Metodi di pagamento (F18), opened from Settings. Hides the bottom bar. */
+@Serializable
+data object PaymentMethodsKey : NavKey
 
 /** Full-screen: Monthly budget, opened from Settings or from the Home without a budget. Hides the bottom bar. */
 @Serializable

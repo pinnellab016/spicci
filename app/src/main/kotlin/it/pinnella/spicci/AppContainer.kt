@@ -33,8 +33,8 @@ class AppContainer(
     preferences: DataStore<Preferences>,
     /** Opens the files picked for export and import. */
     val documents: BackupDocuments,
-    /** versionName, written into backup files (informative only). */
-    appVersion: String,
+    /** versionName: written into backup files (informative only) and shown in Settings, "Informazioni". */
+    val appVersion: String,
 ) {
     val categoryRepository = CategoryRepository(database)
     val expenseRepository = ExpenseRepository(database)

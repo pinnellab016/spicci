@@ -75,7 +75,7 @@ class ViewModelClockTest {
     ).tracked()
 
     private fun newHome(clock: Clock) = HomeViewModel(
-        expenses, categories, PaymentMethodRepository(db), BudgetRepository(db), clock, SavedStateHandle(),
+        expenses, categories, PaymentMethodRepository(db), BudgetRepository(db), clock, SavedStateHandle(), RecentlyDeleted(),
     ).tracked()
 
     private fun waitUntil(condition: () -> Boolean) {

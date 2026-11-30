@@ -1,7 +1,7 @@
 package it.pinnella.spicci.ui.home
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,25 +16,35 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -70,6 +80,8 @@ object HomeTags {
     const val NEXT_MONTH = "month_next"
     fun dayTotal(date: LocalDate) = "day_total_$date"
     fun expense(id: Long) = "expense_$id"
+    const val MENU_DUPLICATE = "expense_menu_duplicate"
+    const val MENU_DELETE = "expense_menu_delete"
 }
 
 @Composable
@@ -78,6 +90,8 @@ fun HomeScreen(
     onAddExpense: () -> Unit,
     onExpenseClick: (Long) -> Unit,
     onSetBudget: () -> Unit,
+    /** Duplica from the long-press menu: New expense filled with a copy dated today (F19). */
+    onDuplicateExpense: (Long) -> Unit = {},
     /** The undo snackbar is up: the + button moves above it, as in home-spesa-eliminata.html. */
     snackbarShown: Boolean = false,
 ) {
@@ -103,7 +117,18 @@ fun HomeScreen(
         onNextMonth = viewModel::nextMonth,
         onSetBudget = onSetBudget,
         snackbarShown = snackbarShown,
+        onDuplicateExpense = onDuplicateExpense,
+        onDeleteExpense = viewModel::delete,
     )
+    if (state.deleteFailed) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissDeleteFailed,
+            text = { Text(stringResource(R.string.home_delete_failed)) },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissDeleteFailed) { Text(stringResource(R.string.action_ok)) }
+            },
+        )
+    }
 }
 
 @Composable
@@ -115,6 +140,8 @@ fun HomeContent(
     onNextMonth: () -> Unit = {},
     onSetBudget: () -> Unit = {},
     snackbarShown: Boolean = false,
+    onDuplicateExpense: (Long) -> Unit = {},
+    onDeleteExpense: (Long) -> Unit = {},
 ) {
     // 48 dp snackbar plus 16 dp gap.
     val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
@@ -141,7 +168,14 @@ fun HomeContent(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                else -> ExpenseList(state, summary, onExpenseClick, onSetBudget)
+                else -> ExpenseList(
+                    state = state,
+                    summary = summary,
+                    onExpenseClick = onExpenseClick,
+                    onSetBudget = onSetBudget,
+                    onDuplicate = onDuplicateExpense,
+                    onDelete = onDeleteExpense,
+                )
             }
         }
         FloatingActionButton(
@@ -248,6 +282,8 @@ private fun ExpenseList(
     summary: MonthSummary,
     onExpenseClick: (Long) -> Unit,
     onSetBudget: () -> Unit,
+    onDuplicate: (Long) -> Unit,
+    onDelete: (Long) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -272,6 +308,8 @@ private fun ExpenseList(
                     subcategory = expense.subcategoryId?.let(state.subcategories::get),
                     paymentMethod = expense.paymentMethodId?.let(state.paymentMethods::get),
                     onClick = { onExpenseClick(expense.id) },
+                    onDuplicate = { onDuplicate(expense.id) },
+                    onDelete = { onDelete(expense.id) },
                 )
             }
         }
@@ -316,15 +354,71 @@ private fun ExpenseRow(
     subcategory: Subcategory?,
     paymentMethod: PaymentMethod?,
     onClick: () -> Unit,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val details = expenseDetailParts(subcategory?.name, paymentMethod?.name, expense.note)
         .joinToString(stringResource(R.string.home_row_details_separator))
+    // Long press (docs/SPEC.md, "Tocco lungo su una spesa"): Duplica and Elimina without going through Edit.
+    var menuOpen by remember { mutableStateOf(false) }
+    val duplicateAction = stringResource(R.string.home_row_duplicate_action)
+    val deleteAction = stringResource(R.string.home_row_delete_action)
+    Box {
+        ExpenseRowContent(
+            expense = expense,
+            category = category,
+            details = details,
+            modifier = Modifier
+                .combinedClickable(
+                    onClickLabel = stringResource(R.string.home_row_edit),
+                    role = Role.Button,
+                    onLongClickLabel = stringResource(R.string.home_row_more),
+                    onLongClick = { menuOpen = true },
+                    onClick = onClick,
+                )
+                // The same two actions for screen readers and switch access, straight from the row.
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction(duplicateAction) { onDuplicate(); true },
+                        CustomAccessibilityAction(deleteAction) { onDelete(); true },
+                    )
+                }
+                .testTag(HomeTags.expense(expense.id)),
+        )
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            // The menu is a window of its own: test tags must become resource ids here too, for Maestro.
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_row_duplicate)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_duplicate), contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    onDuplicate()
+                },
+                modifier = Modifier.testTag(HomeTags.MENU_DUPLICATE),
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_row_delete)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
+                modifier = Modifier.testTag(HomeTags.MENU_DELETE),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpenseRowContent(expense: Expense, category: Category?, details: String, modifier: Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clickable(onClickLabel = stringResource(R.string.home_row_edit), role = Role.Button, onClick = onClick)
-            .testTag(HomeTags.expense(expense.id)),
+            .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {

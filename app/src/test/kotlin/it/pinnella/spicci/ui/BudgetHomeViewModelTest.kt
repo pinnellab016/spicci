@@ -18,6 +18,7 @@ import it.pinnella.spicci.ui.budget.BudgetError
 import it.pinnella.spicci.ui.budget.BudgetUiState
 import it.pinnella.spicci.ui.budget.BudgetViewModel
 import it.pinnella.spicci.ui.home.HomeUiState
+import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.home.HomeViewModel
 import it.pinnella.spicci.ui.home.shownMonth
 import it.pinnella.spicci.ui.settings.SettingsViewModel
@@ -89,7 +90,7 @@ class BudgetHomeViewModelTest {
     private fun <T : ViewModel> T.tracked(): T = also { created += it }
 
     private fun home(clock: Clock, savedState: SavedStateHandle = SavedStateHandle()) =
-        HomeViewModel(expenses, categories, PaymentMethodRepository(db), budgets, clock, savedState).tracked()
+        HomeViewModel(expenses, categories, PaymentMethodRepository(db), budgets, clock, savedState, RecentlyDeleted()).tracked()
 
     private fun budgetPage(clock: Clock, savedState: SavedStateHandle = SavedStateHandle()) =
         BudgetViewModel(budgets, clock, savedState).tracked()
@@ -375,7 +376,9 @@ class BudgetHomeViewModelTest {
     @Test
     fun settingsShowTheBudgetInForceThisMonth() {
         val clock = TestClock(noon(LocalDate.of(2026, 11, 15)))
-        val viewModel = SettingsViewModel(budgets, expenses, LastExportStore(testPreferences()), clock).tracked()
+        val viewModel = SettingsViewModel(
+            budgets, expenses, LastExportStore(testPreferences()), categories, PaymentMethodRepository(db), clock, "0.6.0",
+        ).tracked()
         val empty = runBlocking { withTimeout(5_000) { viewModel.uiState.first { it.loaded } } }
         assertNull(empty.budgetCents)
 

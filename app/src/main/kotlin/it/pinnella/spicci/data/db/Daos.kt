@@ -19,14 +19,28 @@ interface CategoryDao {
     @Query("SELECT * FROM category WHERE archived = 0 ORDER BY position, id")
     fun observeActive(): Flow<List<CategoryEntity>>
 
-    @Query("SELECT name FROM category WHERE archived = 0")
-    suspend fun activeNames(): List<String>
-
-    @Query("SELECT MAX(position) FROM category")
-    suspend fun maxPosition(): Int?
-
     @Query("SELECT COUNT(*) FROM category")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM category WHERE id = :id")
+    suspend fun get(id: Long): CategoryEntity?
+
+    /** The active categories in their order: the list the user reorders. */
+    @Query("SELECT * FROM category WHERE archived = 0 ORDER BY position, id")
+    suspend fun activeInOrder(): List<CategoryEntity>
+
+    @Query("UPDATE category SET name = :name, colorIndex = :colorIndex, iconKey = :iconKey WHERE id = :id")
+    suspend fun update(id: Long, name: String, colorIndex: Int, iconKey: String): Int
+
+    @Query("UPDATE category SET archived = :archived, position = :position WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean, position: Int): Int
+
+    @Query("UPDATE category SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: Long, position: Int): Int
+
+    /** Its subcategories go with it (ON DELETE CASCADE). An expense still using it makes this fail (RESTRICT). */
+    @Query("DELETE FROM category WHERE id = :id")
+    suspend fun delete(id: Long): Int
 
     @Insert
     suspend fun insertSubcategory(subcategory: SubcategoryEntity): Long
@@ -38,11 +52,21 @@ interface CategoryDao {
     @Query("SELECT * FROM subcategory WHERE id = :id")
     suspend fun subcategory(id: Long): SubcategoryEntity?
 
-    @Query("SELECT name FROM subcategory WHERE categoryId = :categoryId AND archived = 0")
-    suspend fun activeSubcategoryNames(categoryId: Long): List<String>
+    /** The active subcategories of [categoryId] in their order: the list the user reorders. */
+    @Query("SELECT * FROM subcategory WHERE categoryId = :categoryId AND archived = 0 ORDER BY position, id")
+    suspend fun activeSubcategoriesInOrder(categoryId: Long): List<SubcategoryEntity>
 
-    @Query("SELECT MAX(position) FROM subcategory WHERE categoryId = :categoryId")
-    suspend fun maxSubcategoryPosition(categoryId: Long): Int?
+    @Query("UPDATE subcategory SET name = :name WHERE id = :id")
+    suspend fun setSubcategoryName(id: Long, name: String): Int
+
+    @Query("UPDATE subcategory SET archived = :archived, position = :position WHERE id = :id")
+    suspend fun setSubcategoryArchived(id: Long, archived: Boolean, position: Int): Int
+
+    @Query("UPDATE subcategory SET position = :position WHERE id = :id")
+    suspend fun setSubcategoryPosition(id: Long, position: Int): Int
+
+    @Query("DELETE FROM subcategory WHERE id = :id")
+    suspend fun deleteSubcategory(id: Long): Int
 }
 
 /** Use of one category or subcategory, see domain/calc/MostUsed.kt. */
@@ -62,6 +86,16 @@ interface ExpenseDao {
 
     @Query("SELECT * FROM expense WHERE id = :id")
     suspend fun get(id: Long): ExpenseEntity?
+
+    // F8, F18: "without expenses" is a count; the rule itself is domain/validation/Deletion.kt.
+    @Query("SELECT COUNT(*) FROM expense WHERE categoryId = :categoryId")
+    suspend fun countForCategory(categoryId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM expense WHERE subcategoryId = :subcategoryId")
+    suspend fun countForSubcategory(subcategoryId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM expense WHERE paymentMethodId = :paymentMethodId")
+    suspend fun countForPaymentMethod(paymentMethodId: Long): Int
 
     /** F17: creation moment of the first expense ever entered; null without expenses. */
     @Query("SELECT MIN(createdAt) FROM expense")
@@ -129,6 +163,25 @@ interface PaymentMethodDao {
     /** All methods, archived included: old expenses still show their method. */
     @Query("SELECT * FROM payment_method ORDER BY position, id")
     fun observeAll(): Flow<List<PaymentMethodEntity>>
+
+    @Query("SELECT * FROM payment_method WHERE id = :id")
+    suspend fun get(id: Long): PaymentMethodEntity?
+
+    /** The active methods in their order: the list the user reorders. */
+    @Query("SELECT * FROM payment_method WHERE archived = 0 ORDER BY position, id")
+    suspend fun activeInOrder(): List<PaymentMethodEntity>
+
+    @Query("UPDATE payment_method SET name = :name WHERE id = :id")
+    suspend fun setName(id: Long, name: String): Int
+
+    @Query("UPDATE payment_method SET archived = :archived, position = :position WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean, position: Int): Int
+
+    @Query("UPDATE payment_method SET position = :position WHERE id = :id")
+    suspend fun setPosition(id: Long, position: Int): Int
+
+    @Query("DELETE FROM payment_method WHERE id = :id")
+    suspend fun delete(id: Long): Int
 }
 
 @Dao

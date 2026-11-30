@@ -1,0 +1,129 @@
+# F7, F8, F18: Impostazioni complete, Categorie, Modifica categoria, archiviazione e ripristino,
+# eliminazione di una categoria senza spese, metodi di pagamento.
+# Archiviare non cambia i totali (criterio 7): la spesa resta nella Home con lo stesso importo.
+# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 07 Archivia categoria
+---
+- launchApp:
+    clearState: true
+# Preparazione: una spesa di 12 € in Alimentari, pagata con Carta.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Alimentari"
+- tapOn:
+    id: "create_category"
+- assertVisible: "Nuova spesa"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "method_chip"
+- tapOn: "Carta"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_list"
+- assertVisible: "12,00 €"
+# Impostazioni complete.
+- tapOn:
+    id: "tab_settings"
+- assertVisible: "1 categoria, 0 sottocategorie"
+- assertVisible: "Contanti, Carta, Bonifico"
+- assertVisible: "Versione .* · dati solo su questo telefono"
+# Categorie: una seconda categoria dal pulsante +.
+- tapOn:
+    id: "settings_categories"
+- assertVisible: "Categorie"
+- tapOn:
+    id: "categories_add"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- assertVisible:
+    id: "category_row_2"
+# Alimentari ha una spesa: in Modifica categoria c'è Archivia ma non Elimina.
+- tapOn:
+    id: "category_row_1"
+- assertVisible: "Modifica categoria"
+- assertVisible:
+    id: "edit_category_archive"
+- assertNotVisible:
+    id: "edit_category_delete"
+- takeScreenshot: 07_modifica_categoria
+- tapOn:
+    id: "edit_category_archive"
+- assertVisible: "Archiviate"
+- assertVisible: "Resta nello storico e nei report"
+- assertVisible:
+    id: "restore_category_1"
+- takeScreenshot: 07_categorie_archiviata
+# Nella Home la spesa c'è ancora, con lo stesso importo.
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "tab_home"
+- assertVisible: "Alimentari"
+- assertVisible: "12,00 €"
+# In Nuova spesa la categoria archiviata non c'è più.
+- tapOn:
+    id: "add_expense"
+- assertVisible:
+    id: "category_2"
+- assertNotVisible:
+    id: "category_1"
+- tapOn:
+    id: "close"
+# Ripristina: torna in fondo alle attive.
+- tapOn:
+    id: "tab_settings"
+- assertVisible: "1 categoria, 0 sottocategorie"
+- tapOn:
+    id: "settings_categories"
+- tapOn:
+    id: "restore_category_1"
+- assertNotVisible: "Archiviate"
+- assertVisible:
+    id: "category_row_1"
+# Casa non ha spese: si può eliminare, dopo conferma.
+- tapOn:
+    id: "category_row_2"
+- assertVisible:
+    id: "edit_category_delete"
+- tapOn:
+    id: "edit_category_delete"
+- assertVisible: "Eliminare Casa?"
+- tapOn:
+    id: "confirm_delete"
+- assertVisible:
+    id: "category_row_1"
+- assertNotVisible:
+    id: "category_row_2"
+- tapOn:
+    id: "back"
+- assertVisible: "1 categoria, 0 sottocategorie"
+# Metodi di pagamento: Carta è l'ultimo usato; Bonifico, mai usato, si archivia e si ripristina.
+- tapOn:
+    id: "settings_payment_methods"
+- assertVisible: "Metodi di pagamento"
+- assertVisible: "Ultimo usato: proposto alla prossima spesa"
+- takeScreenshot: 07_metodi
+- tapOn: "Bonifico"
+- assertVisible:
+    id: "item_dialog_delete"
+- tapOn:
+    id: "item_dialog_archive"
+- assertVisible: "Archiviati"
+- tapOn:
+    id: "restore_payment_method_3"
+- assertNotVisible: "Archiviati"
+- tapOn:
+    id: "back"
+- assertVisible: "Contanti, Carta, Bonifico"

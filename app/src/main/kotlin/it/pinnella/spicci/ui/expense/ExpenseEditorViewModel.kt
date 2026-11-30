@@ -92,7 +92,12 @@ data class ExpenseEditorUiState(
     /** The database refused the expense: the draft stays, the user can retry. */
     val saveFailed: Boolean = false,
     val deleteFailed: Boolean = false,
-    /** Saved, deleted, or the expense no longer exists: the screen closes. */
+    /**
+     * Edit and Duplicate: the expense is no longer there (deleted meanwhile, for example from the
+     * Home). Nothing can be saved onto it: the screen says so and only Close is left.
+     */
+    val expenseGone: Boolean = false,
+    /** Saved or deleted: the screen closes. */
     val done: Boolean = false,
 )
 
@@ -144,6 +149,7 @@ class ExpenseEditorViewModel(
         val saving: Boolean = false,
         val saveFailed: Boolean = false,
         val deleteFailed: Boolean = false,
+        val expenseGone: Boolean = false,
         val done: Boolean = false,
     )
 
@@ -277,7 +283,7 @@ class ExpenseEditorViewModel(
 
     fun save() {
         val f = form.value
-        if (f.saving || f.done || f.loading) return
+        if (f.saving || f.done || f.loading || f.expenseGone) return
         refreshToday()
         val day = today.value
         val known = catalog.value
@@ -300,15 +306,18 @@ class ExpenseEditorViewModel(
         viewModelScope.launch {
             try {
                 // Not cancellable: leaving the screen while saving must not drop a write half way.
-                withContext(NonCancellable) {
+                val saved = withContext(NonCancellable) {
                     when (mode) {
-                        EditorMode.New, is EditorMode.Duplicate ->
+                        EditorMode.New, is EditorMode.Duplicate -> {
                             expenses.add(draft, day, createdAtMillis = clock.millis())
-                        // false: the expense was deleted meanwhile; nothing left to edit.
+                            true
+                        }
+                        // false: the expense was deleted meanwhile. update() checks it in its own
+                        // transaction, so nothing is written and the expense is not created again.
                         is EditorMode.Edit -> expenses.update(mode.expenseId, draft, day)
                     }
                 }
-                form.update { it.copy(saving = false, done = true) }
+                form.update { if (saved) it.copy(saving = false, done = true) else it.copy(saving = false, expenseGone = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -317,19 +326,19 @@ class ExpenseEditorViewModel(
         }
     }
 
-    /** Edit only: deletes at once and leaves the expense to [recentlyDeleted] for "Annulla" (F3). */
+    /**
+     * Edit only: deletes at once and leaves the expense to [recentlyDeleted] for "Annulla" (F3), with
+     * the same code as the long press on the Home ([deleteExpenseWithUndo]).
+     */
     fun delete() {
         val edit = mode as? EditorMode.Edit ?: return
         val f = form.value
-        if (f.saving || f.done || f.loading) return
+        if (f.saving || f.done || f.loading || f.expenseGone) return
         form.update { it.copy(saving = true, deleteFailed = false) }
         viewModelScope.launch {
             try {
-                // Not cancellable: once deleted, the expense must reach the undo holder even if the screen goes.
-                withContext(NonCancellable) {
-                    expenses.delete(edit.expenseId)?.let { recentlyDeleted.remember(it, deletedAtMillis = clock.millis()) }
-                }
-                form.update { it.copy(saving = false, done = true) }
+                val deleted = deleteExpenseWithUndo(edit.expenseId, expenses, recentlyDeleted, clock)
+                form.update { if (deleted) it.copy(saving = false, done = true) else it.copy(saving = false, expenseGone = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -349,7 +358,7 @@ class ExpenseEditorViewModel(
             }
             val source = expenses.get(sourceId)
             if (source == null) {
-                form.update { it.copy(loading = false, done = true) }
+                form.update { it.copy(loading = false, expenseGone = true) }
                 return@launch
             }
             val known = catalog.filterNotNull().first()
@@ -408,6 +417,7 @@ class ExpenseEditorViewModel(
             saving = f.saving,
             saveFailed = f.saveFailed,
             deleteFailed = f.deleteFailed,
+            expenseGone = f.expenseGone,
             done = f.done,
         )
         if (known == null) return base

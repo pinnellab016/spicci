@@ -39,6 +39,8 @@ import it.pinnella.spicci.ui.backup.BackupScreen
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.budget.BudgetScreen
 import it.pinnella.spicci.ui.budget.BudgetViewModel
+import it.pinnella.spicci.ui.category.CategoriesScreen
+import it.pinnella.spicci.ui.category.CategoriesViewModel
 import it.pinnella.spicci.ui.category.NewCategoryScreen
 import it.pinnella.spicci.ui.category.NewCategoryViewModel
 import it.pinnella.spicci.ui.expense.EditorMode
@@ -48,6 +50,8 @@ import it.pinnella.spicci.ui.expense.UndoDeleteEffect
 import it.pinnella.spicci.ui.expense.UndoSnackbar
 import it.pinnella.spicci.ui.home.HomeScreen
 import it.pinnella.spicci.ui.home.HomeViewModel
+import it.pinnella.spicci.ui.payment.PaymentMethodsScreen
+import it.pinnella.spicci.ui.payment.PaymentMethodsViewModel
 import it.pinnella.spicci.ui.report.ReportScreen
 import it.pinnella.spicci.ui.settings.SettingsScreen
 import it.pinnella.spicci.ui.settings.SettingsViewModel
@@ -133,6 +137,7 @@ fun AppScaffold(container: AppContainer) {
                         snackbarShown = snackbarHostState.currentSnackbarData != null,
                         onAddExpense = { backStack.pushIfNotOnTop(NewExpenseKey) },
                         onExpenseClick = { id -> backStack.pushIfNotOnTop(EditExpenseKey(id)) },
+                        onDuplicateExpense = { id -> backStack.pushIfNotOnTop(DuplicateExpenseKey(id)) },
                         onSetBudget = { backStack.pushIfNotOnTop(BudgetKey) },
                     )
                 }
@@ -142,6 +147,29 @@ fun AppScaffold(container: AppContainer) {
                         viewModel = viewModel(factory = SettingsViewModel.factory(container)),
                         onBudget = { backStack.pushIfNotOnTop(BudgetKey) },
                         onBackup = { backStack.pushIfNotOnTop(BackupKey) },
+                        onCategories = { backStack.pushIfNotOnTop(CategoriesKey) },
+                        onPaymentMethods = { backStack.pushIfNotOnTop(PaymentMethodsKey) },
+                    )
+                }
+                entry<CategoriesKey> {
+                    CategoriesScreen(
+                        viewModel = viewModel(factory = CategoriesViewModel.factory(container)),
+                        onBack = { backStack.popIf(CategoriesKey) },
+                        onNewCategory = { backStack.pushIfNotOnTop(NewCategoryKey) },
+                        onEditCategory = { id -> backStack.pushIfNotOnTop(EditCategoryKey(id)) },
+                    )
+                }
+                entry<EditCategoryKey> { key ->
+                    NewCategoryScreen(
+                        viewModel = viewModel(factory = NewCategoryViewModel.factory(container, editId = key.categoryId)),
+                        onCreated = { },
+                        onClose = { backStack.popIf(key) },
+                    )
+                }
+                entry<PaymentMethodsKey> {
+                    PaymentMethodsScreen(
+                        viewModel = viewModel(factory = PaymentMethodsViewModel.factory(container)),
+                        onBack = { backStack.popIf(PaymentMethodsKey) },
                     )
                 }
                 entry<BackupKey> {
@@ -170,7 +198,8 @@ fun AppScaffold(container: AppContainer) {
                     NewCategoryScreen(
                         viewModel = viewModel(factory = NewCategoryViewModel.factory(container)),
                         onCreated = { id ->
-                            createdCategoryId = id
+                            // Handed back only to the expense editor below; from Categorie the list shows it.
+                            if (backStack.getOrNull(backStack.lastIndex - 1).isExpenseEditor()) createdCategoryId = id
                             backStack.popIf(NewCategoryKey)
                         },
                         onClose = { backStack.popIf(NewCategoryKey) },
@@ -180,6 +209,9 @@ fun AppScaffold(container: AppContainer) {
         )
     }
 }
+
+private fun NavKey?.isExpenseEditor(): Boolean =
+    this is NewExpenseKey || this is EditExpenseKey || this is DuplicateExpenseKey
 
 /** Ignores a double tap that would open the same page twice. */
 private fun NavBackStack<NavKey>.pushIfNotOnTop(key: NavKey) {

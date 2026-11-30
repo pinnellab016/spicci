@@ -1,5 +1,6 @@
 package it.pinnella.spicci.ui.category
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -39,7 +43,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +58,7 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.CategoryIcon
 import it.pinnella.spicci.ui.components.ChoiceChip
+import it.pinnella.spicci.ui.components.ConfirmDeleteDialog
 import it.pinnella.spicci.ui.components.IconChip
 import it.pinnella.spicci.ui.components.SubcategoryNameDialog
 import it.pinnella.spicci.ui.components.SpicciTopBar
@@ -65,6 +72,10 @@ object NewCategoryTags {
     const val NAME = "category_name"
     const val CREATE = "create_category"
     const val ADD_SUBCATEGORY = "add_subcategory"
+    const val ARCHIVE = "edit_category_archive"
+    const val RESTORE = "edit_category_restore"
+    const val DELETE = "edit_category_delete"
+    const val MESSAGE = "edit_category_message"
     fun subcategory(index: Int) = "new_subcategory_$index"
     fun color(index: Int) = "color_$index"
     fun icon(key: String) = "icon_$key"
@@ -78,6 +89,7 @@ fun NewCategoryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.createdId) { state.createdId?.let(onCreated) }
+    LaunchedEffect(state.closed) { if (state.closed) onClose() }
     NewCategoryContent(
         state = state,
         onNameChange = viewModel::onNameChange,
@@ -87,7 +99,18 @@ fun NewCategoryScreen(
         onRemoveSubcategory = viewModel::removeSubcategory,
         onCreate = viewModel::create,
         onClose = onClose,
+        onArchive = viewModel::archive,
+        onRestore = viewModel::restore,
+        onDelete = viewModel::askDelete,
     )
+    if (state.confirmingDelete) {
+        ConfirmDeleteDialog(
+            name = state.storedName,
+            text = stringResource(R.string.edit_category_delete_confirm),
+            onConfirm = viewModel::confirmDelete,
+            onDismiss = viewModel::cancelDelete,
+        )
+    }
     state.subcategoryDraft?.let { name ->
         SubcategoryNameDialog(
             name = name,
@@ -110,12 +133,19 @@ fun NewCategoryContent(
     onRemoveSubcategory: (Int) -> Unit,
     onCreate: () -> Unit,
     onClose: () -> Unit,
+    onArchive: () -> Unit = {},
+    onRestore: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    // A new category starts from its name; Edit opens without the keyboard.
+    LaunchedEffect(Unit) { if (!state.editing) focusRequester.requestFocus() }
 
     Column(Modifier.fillMaxSize()) {
-        SpicciTopBar(title = stringResource(R.string.new_category_title), onClose = onClose)
+        SpicciTopBar(
+            title = stringResource(if (state.editing) R.string.edit_category_title else R.string.new_category_title),
+            onClose = onClose,
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -160,8 +190,12 @@ fun NewCategoryContent(
             Section(title = stringResource(R.string.new_category_icon)) {
                 IconGrid(selected = state.iconKey, onSelect = onSelectIcon)
             }
-            Section(title = stringResource(R.string.new_category_subcategories), spacing = Spacing.s2) {
-                SubcategoryList(names = state.subcategories, onAdd = onAddSubcategory, onRemove = onRemoveSubcategory)
+            if (state.editing) {
+                EditCategoryActions(state = state, onArchive = onArchive, onRestore = onRestore, onDelete = onDelete)
+            } else {
+                Section(title = stringResource(R.string.new_category_subcategories), spacing = Spacing.s2) {
+                    SubcategoryList(names = state.subcategories, onAdd = onAddSubcategory, onRemove = onRemoveSubcategory)
+                }
             }
         }
         Button(
@@ -174,7 +208,73 @@ fun NewCategoryContent(
                 .heightIn(min = 56.dp)
                 .testTag(NewCategoryTags.CREATE),
         ) {
-            Text(stringResource(R.string.new_category_create), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (state.editing) R.string.edit_category_save else R.string.new_category_create),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+    }
+}
+
+/** Edit category: the archived note, Archivia or Ripristina, Elimina (only without expenses), and what went wrong. */
+@Composable
+private fun EditCategoryActions(
+    state: NewCategoryUiState,
+    onArchive: () -> Unit,
+    onRestore: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        if (state.archived) {
+            Text(
+                text = stringResource(R.string.edit_category_archived),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        state.problem?.let { problem ->
+            Text(
+                text = stringResource(
+                    when (problem) {
+                        EditCategoryProblem.RestoreNameTaken -> R.string.categories_restore_taken
+                        EditCategoryProblem.HasExpenses -> R.string.edit_category_has_expenses
+                        EditCategoryProblem.Failed -> R.string.list_failed
+                        EditCategoryProblem.Gone -> R.string.edit_category_gone
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .testTag(NewCategoryTags.MESSAGE)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (state.loaded && state.problem != EditCategoryProblem.Gone) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+                if (state.archived) {
+                    OutlinedButton(
+                        onClick = onRestore,
+                        enabled = !state.saving,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.testTag(NewCategoryTags.RESTORE),
+                    ) { Text(stringResource(R.string.list_restore)) }
+                } else {
+                    OutlinedButton(
+                        onClick = onArchive,
+                        enabled = !state.saving,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.testTag(NewCategoryTags.ARCHIVE),
+                    ) { Text(stringResource(R.string.list_archive)) }
+                }
+                if (state.canDelete) {
+                    TextButton(
+                        onClick = onDelete,
+                        enabled = !state.saving,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.testTag(NewCategoryTags.DELETE),
+                    ) { Text(stringResource(R.string.list_delete)) }
+                }
+            }
         }
     }
 }

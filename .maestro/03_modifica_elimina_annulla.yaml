@@ -1,5 +1,5 @@
-# F2 e F3: spesa con sottocategoria e metodo, modifica dalla riga della Home,
-# eliminazione immediata e "Annulla" che rimette la spesa identica.
+# F2, F3 e F19: spesa con sottocategoria e metodo, modifica dalla riga della Home,
+# eliminazione immediata e "Annulla" che rimette la spesa identica; tocco lungo con Duplica ed Elimina.
 # Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
 appId: it.pinnella.spicci
 name: 03 Modifica, elimina, annulla
@@ -81,3 +81,29 @@ name: 03 Modifica, elimina, annulla
 - assertVisible: "Supermercato · Carta"
 - assertVisible: "20,00.€"
 - assertNotVisible: "Spesa eliminata"
+# Tocco lungo su una spesa (deciso dopo M3): menu con Duplica ed Elimina, senza passare da Modifica.
+- longPressOn:
+    id: "expense_1"
+- assertVisible:
+    id: "expense_menu_delete"
+- takeScreenshot: 03_tocco_lungo
+- tapOn:
+    id: "expense_menu_duplicate"
+- assertVisible: "Nuova spesa"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "expense_2"
+- longPressOn:
+    id: "expense_2"
+- tapOn:
+    id: "expense_menu_delete"
+- assertVisible: "Spesa eliminata"
+- assertNotVisible:
+    id: "expense_2"
+- tapOn:
+    id: "undo_delete"
+- assertVisible:
+    id: "expense_2"
+- assertVisible:
+    id: "expense_1"

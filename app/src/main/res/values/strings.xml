@@ -30,6 +30,14 @@
     <!-- Between subcategory and payment method on the second line of a row: "Supermercato · Carta" -->
     <string name="home_row_details_separator">" · "</string>
     <string name="home_row_edit">Modifica spesa</string>
+    <!-- Long press on an expense row (F3, F19): menu and accessibility actions -->
+    <string name="home_row_more">Altre azioni</string>
+    <string name="home_row_duplicate">Duplica</string>
+    <string name="home_row_delete">Elimina</string>
+    <string name="home_row_duplicate_action">Duplica spesa</string>
+    <string name="home_row_delete_action">Elimina spesa</string>
+    <string name="home_delete_failed">Non sono riuscito a eliminare la spesa. Riprova.</string>
+    <string name="action_ok">OK</string>
     <!-- Month selector -->
     <string name="home_previous_month">Mese precedente</string>
     <string name="home_next_month">Mese successivo</string>
@@ -91,6 +99,90 @@
         <item quantity="other">Ultimo export %1$d giorni fa</item>
     </plurals>
     <string name="settings_backup_overdue">Più di 30 giorni senza backup</string>
+    <string name="settings_categories">Categorie</string>
+    <string name="settings_categories_none">Nessuna categoria</string>
+    <!-- "5 categorie, 9 sottocategorie": the two halves, joined by settings_categories_count -->
+    <plurals name="settings_categories_count_categories">
+        <item quantity="one">%1$d categoria</item>
+        <item quantity="many">%1$d categorie</item>
+        <item quantity="other">%1$d categorie</item>
+    </plurals>
+    <plurals name="settings_categories_count_subcategories">
+        <item quantity="one">%1$d sottocategoria</item>
+        <item quantity="many">%1$d sottocategorie</item>
+        <item quantity="other">%1$d sottocategorie</item>
+    </plurals>
+    <!-- %1$s: categories half, %2$s: subcategories half -->
+    <string name="settings_categories_count">%1$s, %2$s</string>
+    <string name="settings_payment_methods">Metodi di pagamento</string>
+    <string name="settings_payment_methods_none">Nessun metodo</string>
+    <!-- Between the names of the active payment methods: "Contanti, Carta, Bonifico" -->
+    <string name="settings_payment_methods_separator">", "</string>
+    <string name="settings_about">Informazioni</string>
+    <!-- %1$s: versionName such as "0.6.0" -->
+    <string name="settings_about_text">Versione %1$s · dati solo su questo telefono</string>
+
+    <!-- Lists the user manages: categories, subcategories, payment methods (F7, F8, F18) -->
+    <string name="list_move_up">Sposta su</string>
+    <string name="list_move_down">Sposta giù</string>
+    <string name="list_restore">Ripristina</string>
+    <string name="list_archive">Archivia</string>
+    <string name="list_delete">Elimina</string>
+    <string name="list_save">Salva</string>
+    <string name="list_cancel">Annulla</string>
+    <string name="list_name">Nome</string>
+    <string name="list_failed">Non sono riuscito a salvare la modifica. Riprova.</string>
+    <!-- %1$s: name of the item to delete -->
+    <string name="list_delete_confirm_title">Eliminare %1$s?</string>
+
+    <!-- Categories -->
+    <string name="categories_title">Categorie</string>
+    <string name="categories_new">Nuova categoria</string>
+    <string name="categories_archived">Archiviate</string>
+    <string name="categories_archived_note">Resta nello storico e nei report</string>
+    <string name="categories_no_subcategories">Nessuna sottocategoria</string>
+    <plurals name="categories_subcategory_count">
+        <item quantity="one">%1$d sottocategoria</item>
+        <item quantity="many">%1$d sottocategorie</item>
+        <item quantity="other">%1$d sottocategorie</item>
+    </plurals>
+    <string name="categories_add_subcategory">Aggiungi sottocategoria</string>
+    <!-- %1$s: category name -->
+    <string name="categories_expand">Mostra le sottocategorie di %1$s</string>
+    <string name="categories_collapse">Nascondi le sottocategorie di %1$s</string>
+    <string name="categories_edit">Modifica categoria</string>
+    <string name="categories_edit_subcategory">Modifica sottocategoria</string>
+    <string name="categories_empty">Nessuna categoria. Toccando + ne crei una; puoi crearle anche mentre inserisci una spesa.</string>
+    <string name="categories_restore_taken">Esiste già una categoria attiva con questo nome: rinominala prima.</string>
+    <string name="subcategory_restore_taken">Esiste già una sottocategoria attiva con questo nome: rinominala prima.</string>
+    <string name="subcategory_has_expenses">Questa sottocategoria ha delle spese: puoi solo archiviarla.</string>
+    <string name="subcategory_delete_confirm">La sottocategoria non ha spese. Eliminarla non si può annullare.</string>
+    <string name="subcategory_dialog_edit_title">Sottocategoria</string>
+    <string name="subcategory_archived_note">Archiviata</string>
+
+    <!-- Edit category (the New category screen in edit mode) -->
+    <string name="edit_category_title">Modifica categoria</string>
+    <string name="edit_category_save">Salva modifiche</string>
+    <string name="edit_category_archived">Categoria archiviata: non compare quando inserisci una spesa, ma resta nello storico e nei report.</string>
+    <string name="edit_category_has_expenses">Questa categoria ha delle spese: puoi solo archiviarla.</string>
+    <string name="edit_category_delete_confirm">La categoria e le sue sottocategorie non hanno spese. Eliminarle non si può annullare.</string>
+    <string name="edit_category_gone">Questa categoria non c\'è più.</string>
+
+    <!-- Payment methods -->
+    <string name="payment_methods_title">Metodi di pagamento</string>
+    <string name="payment_methods_new">Nuovo metodo</string>
+    <string name="payment_methods_last_used">Ultimo usato: proposto alla prossima spesa</string>
+    <string name="payment_methods_help">Il metodo di pagamento è facoltativo. Trascina per riordinare; tocca un metodo per rinominarlo o archiviarlo.</string>
+    <string name="payment_methods_archived">Archiviati</string>
+    <string name="payment_methods_archived_note">Resta nello storico</string>
+    <string name="payment_methods_edit">Modifica metodo</string>
+    <string name="payment_method_dialog_title">Metodo di pagamento</string>
+    <string name="payment_method_dialog_new_title">Nuovo metodo di pagamento</string>
+    <string name="payment_method_add">Aggiungi</string>
+    <string name="payment_method_name_taken">Hai già un metodo con questo nome. Scegline un altro.</string>
+    <string name="payment_method_restore_taken">Esiste già un metodo attivo con questo nome: rinominalo prima.</string>
+    <string name="payment_method_has_expenses">Questo metodo è usato da alcune spese: puoi solo archiviarlo.</string>
+    <string name="payment_method_delete_confirm">Il metodo non è mai stato usato. Eliminarlo non si può annullare.</string>
 
     <!-- Backup -->
     <string name="backup_title">Backup</string>
@@ -185,6 +277,7 @@
     <string name="edit_expense_duplicate">Duplica spesa</string>
     <string name="edit_expense_delete">Elimina spesa</string>
     <string name="edit_expense_error_delete_failed">Non sono riuscito a eliminare la spesa. Riprova.</string>
+    <string name="edit_expense_gone">Questa spesa non c\'è più: è stata eliminata. Tocca la X per uscire.</string>
     <string name="expense_deleted">Spesa eliminata</string>
     <string name="expense_deleted_undo">Annulla</string>
     <string name="expense_restore_failed">Non sono riuscito a rimettere la spesa.</string>

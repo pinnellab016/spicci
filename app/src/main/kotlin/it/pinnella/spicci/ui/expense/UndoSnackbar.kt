@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -68,15 +69,18 @@ fun UndoDeleteEffect(
     val undoLabel = stringResource(R.string.expense_deleted_undo)
     val restoreFailed = stringResource(R.string.expense_restore_failed)
 
+    val window = accessibility?.calculateRecommendedTimeoutMillis(
+        originalTimeoutMillis = UNDO_WINDOW_MILLIS,
+        containsIcons = false,
+        containsText = true,
+        containsControls = true,
+    ) ?: UNDO_WINDOW_MILLIS
+    // The same window decides when a deleted expense stops counting for category and method deletion.
+    SideEffect { recentlyDeleted.windowMillis = window }
+
     LaunchedEffect(entry, visible) {
         val current = entry ?: return@LaunchedEffect
         if (!visible) return@LaunchedEffect
-        val window = accessibility?.calculateRecommendedTimeoutMillis(
-            originalTimeoutMillis = UNDO_WINDOW_MILLIS,
-            containsIcons = false,
-            containsText = true,
-            containsControls = true,
-        ) ?: UNDO_WINDOW_MILLIS
         val left = undoTimeLeft(current.deletedAtMillis, nowMillis = clock.millis(), windowMillis = window)
         if (left <= 0) {
             recentlyDeleted.forget(current)

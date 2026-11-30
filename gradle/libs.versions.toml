@@ -1,6 +1,7 @@
 # Single source of truth for versions. Reconfirmed on Google Maven / Maven Central on 2026-11-17;
 # patch updates (AGP, Compose BOM, Lifecycle, Navigation 3, Robolectric) reconfirmed on 2026-11-28;
-# Roborazzi reconfirmed on Maven Central on 2026-11-29; kotlinx-serialization-json and DataStore on 2026-11-29.
+# Roborazzi reconfirmed on Maven Central on 2026-11-29; kotlinx-serialization-json and DataStore on 2026-11-29;
+# Reorderable reconfirmed on Maven Central on 2026-11-30 (no permission in its manifest).
 # Add a library here only when the code starts using it.
 
 [versions]
@@ -21,6 +22,7 @@ androidxTestCore = "1.7.0"
 coroutines = "1.11.0"
 roborazzi = "1.79.0"
 datastore = "1.3.0"
+reorderable = "3.1.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
@@ -42,6 +44,8 @@ kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 # Date of the last export (docs/PIANO-TECNICO.md, section 1).
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+# Drag to reorder categories, subcategories and payment methods (docs/PIANO-TECNICO.md, sections 1 and 9).
+reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 androidx-room3-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
 androidx-room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }

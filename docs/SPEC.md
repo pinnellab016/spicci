@@ -129,6 +129,9 @@ Ogni regola diventa almeno un test.
   categoria elimina le sue sottocategorie. Le voci archiviate stanno in una sezione "Archiviate" (o "Archiviati") con
   Ripristina; ripristinate vanno in fondo alle attive. Archiviare una categoria non tocca le sue sottocategorie. Nuovi
   metodi si creano dalla pagina Metodi di pagamento (deciso dopo M4).
+- **Icone dei metodi di pagamento.** Ogni metodo ha un'icona che ne richiama il tipo, scelta dal nome: banconota per i
+  contanti, carta per le carte, simbolo dell'euro per i bonifici, telefono per le app di pagamento, portafoglio per gli
+  altri. Il database non cambia (deciso dall'utente nel collaudo M5).
 - **Impostazioni.** "Categorie" conta solo categorie e sottocategorie attive; "Informazioni" mostra la versione e "dati
   solo su questo telefono", senza pagina propria (deciso dopo M4).
 - **Icona dell'app.** Personalizzata, al posto di quella standard di Android: icona adattiva con il livello monocromatico

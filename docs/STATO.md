@@ -1,11 +1,13 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 30 novembre 2026, M5 consegnata e in attesa del collaudo. Prossima tappa: M6.
+Aggiornato il 30 novembre 2026, M5 collaudata (con la correzione 0.6.1). Prossima tappa: M6.
 
 ## Dove siamo
 
-**Tappa M5 (Categorie, metodi di pagamento e Impostazioni): consegnata il 30/11/2026, in attesa del collaudo.**
-Versione 0.6.0 (`versionCode 7`). M6 non è iniziata. M4 è stata collaudata il 30/11/2026 ("collaudo ok"), M3 il
+**Tappa M5 (Categorie, metodi di pagamento e Impostazioni): completata e collaudata dall'utente il 30/11/2026
+("il collaudo è ok").** Nel collaudo l'utente ha accettato le scelte 1 e 2 (Archivia e Ripristina salvano prima le
+modifiche; "Categorie" conta le sottocategorie delle sole categorie attive) e ha chiesto **icone diverse per i metodi di
+pagamento**: fatto nella **0.6.1** (`versionCode 8`), vedi "Correzione dopo il collaudo M5". M6 non è iniziata. M4 è stata collaudata il 30/11/2026 ("collaudo ok"), M3 il
 29/11/2026, M2 il 28/11/2026, M1 il 28/11/2026, M0 il 17/11/2026.
 
 **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre sopra la versione precedente (stessa
@@ -39,6 +41,22 @@ Verifiche di uscita M5 (`docs/sessioni/M5.md`):
 | CI | Verde: GitHub Actions run 46386180124 (commit del codice di M5) |
 | `versionCode 7`, `versionName 0.6.0` | Sì (verificati nell'APK) |
 | Tutti i test JVM | 427 test verdi (345 a fine M4) |
+
+## Correzione dopo il collaudo M5 (0.6.1)
+
+Richiesta dell'utente: "sui metodi di pagamento usa icone diverse, per contanti una banconota o una moneta, bonifico il
+simbolo dell'euro". Un metodo non ha un'icona nel database e lo schema non deve cambiare, quindi **l'icona si sceglie
+dal nome** (`domain/calc/PaymentMethodKind.kt`, funzione pura, maiuscole e spazi ignorati):
+banconota per i contanti ("contanti", "monete", "cash"…), carta ("carta", "bancomat", "visa", "postepay"…), euro per i
+bonifici ("bonifico", "IBAN", "SEPA"), telefono per le app di pagamento ("Satispay", "PayPal", "… Pay"), portafoglio per
+tutto il resto. Rinominare un metodo può cambiarne l'icona, mai i dati. Le icone compaiono in Metodi di pagamento e
+nel chip del metodo di Nuova spesa. Icone nuove `ic_method_cash` (payments) e `ic_method_transfer` (euro), Material
+Symbols Outlined dal repository Google. Test `PaymentMethodKindTest` (4).
+
+Verifiche: lint, tutti i test JVM, permessi verdi in locale; screenshot `metodi_di_pagamento` ricontrollato (carta,
+banconota, euro); APK release 0.6.1 installato **sopra la 0.6.0 senza azzerare i dati** sul telefono virtuale (Home
+uguale: speso 2.662,60 €; Metodi di pagamento con banconota per Contanti e carta per Carta), firma verificata;
+Maestro sull'APK 0.6.1: 7 flussi su 8 verdi nello stesso giro; il `01` si era fermato perché la pagina Nuova categoria si è chiusa da sola subito dopo la scrittura del nome (codice non toccato dalla 0.6.1, verde nei due giri precedenti); rilanciato da solo, verde. Poi i dati di prova sono stati reimportati (60 spese). CI: verde, GitHub Actions run 46397720961.
 
 ## Cosa è stato fatto in M5
 
@@ -84,8 +102,7 @@ Scelte fatte dove i documenti non dicevano tutto (da confermare nel collaudo):
 - **"Categorie" nelle Impostazioni** conta le sottocategorie attive delle sole categorie attive.
 - **Sottocategorie di una categoria archiviata** non si vedono in Categorie (la categoria archiviata non si espande);
   restano com'erano e tornano con lei.
-- **Icona dei metodi**: una sola (carta) per tutti, perché un metodo non ha un'icona propria nei dati; il mockup ne
-  disegna una diversa per Contanti.
+- **Icona dei metodi**: una sola (carta) per tutti. **Non accettata nel collaudo**: icone diverse dalla 0.6.1.
 - **Messaggi dei rifiuti** (Ripristina con nome occupato, Elimina rifiutato perché nel frattempo è arrivata una spesa):
   in rosso sopra l'elenco o nella finestra, letti dal lettore di schermo.
 - **Annulla con l'orologio spostato indietro** (cambio di fuso) mentre l'utente è su una pagina a tutto schermo: la
@@ -646,6 +663,9 @@ e frecce del mese). Differenze volute:
 
 | Problema | Soluzione |
 | --- | --- |
+| M5: Maestro `05` rosso l'ultimo giorno del mese ("Resta 1 giorno" non accettato dall'espressione del flusso) | Espressione corretta: accetta singolare e plurale |
+| M5: Maestro `01` rosso una volta sulla 0.6.1: la pagina Nuova categoria si è chiusa da sola dopo la scrittura del nome | Rilanciato da solo: verde. Probabile intoppo della tastiera del telefono virtuale; da tenere d'occhio se si ripete |
+| M5: un test Compose nuovo chiudeva il database mentre la pagina lo leggeva ancora ("Database is closed") | Regola esterna che chiude il database dopo la regola Compose (`ListPagesFlowTest`, `ListScreenshotTest`) |
 | M4: CI rossa su `ExpenseEditFlowTest.duplicateOpensACopyDatedToday` (copia senza nota) | Difetto vero dell'app, vedi "Difetto trovato in M4 nel codice di M2" |
 | M4: CI rossa una volta su `ViewModelClockTest` ("Dispatchers.Main is used concurrently with setting it"), test di M2 non toccato; in locale verde | Corsa già latente: un ViewModel del test non veniva fermato e gli altri erano cancellati senza aspettarli, così una lettura dal database ancora in corso tornava su Main mentre il test lo ripristinava. Ora `stopViewModels` cancella e aspetta la fine di tutti i ViewModel prima di chiudere il database |
 | M4: il lettore JSON di kotlinx accetta in silenzio una chiave ripetuta (vale l'ultima) | Controllo apposito `hasRepeatedKey` prima di leggere i campi; test `repeatedKeyIsRefused` |
@@ -787,9 +807,10 @@ e frecce del mese). Differenze volute:
 
 ## Domande aperte all'utente
 
-- M5 (da confermare nel collaudo, vedi "Cosa è stato fatto in M5", Scelte): Archivia e Ripristina salvano prima le
-  modifiche scritte; "Categorie" nelle Impostazioni conta le sottocategorie delle sole categorie attive; un'icona sola
-  per tutti i metodi di pagamento.
+- Chiuse con il collaudo M5 del 30/11/2026: Archivia e Ripristina salvano prima le modifiche scritte (accettata);
+  "Categorie" nelle Impostazioni conta le sottocategorie delle sole categorie attive (accettata); icona dei metodi:
+  diversa per ciascuno, scelta dal nome (richiesta dall'utente, fatta nella 0.6.1). Le altre scelte di M5 (messaggi
+  dei rifiuti, orologio indietro, export con data non salvata) restano come sono.
 - Chiuse con il collaudo M4 del 30/11/2026 (accettate come sono, vedi "Cosa è stato fatto in M4"):
   un export con data futura conta come "Oggi"; all'import il selettore mostra anche file non etichettati come JSON;
   i messaggi di esito restano in un riquadro sulla pagina Backup; se l'import fallisce, l'Annulla dell'ultima
@@ -801,7 +822,7 @@ e frecce del mese). Differenze volute:
 - Chiusa il 29/11/2026: provata sul telefono vero, criterio 1 superato (sotto i 5 secondi). Gli aggiornamenti futuri
   sul telefono vero vanno installati sopra (stessa firma), senza disinstallare, per non perdere i dati.
 
-## Cosa deve provare l'utente (collaudo M5)
+## Cosa doveva provare l'utente (collaudo M5, superato il 30/11/2026)
 
 **Prima parte, sul telefono virtuale** (già acceso, versione 0.6.0). Dentro ci sono di nuovo i dati di prova (60 spese
 da agosto a novembre, budget 1.400 € superato a novembre), reimportati dopo le prove automatiche.
@@ -847,8 +868,8 @@ da agosto a novembre, budget 1.400 € superato a novembre), reimportati dopo le
    calma riordino, tocco lungo e archiviazione sui tuoi dati (archiviare non cambia nessun totale e si annulla con
    Ripristina).
 
-Se va tutto bene, rispondi "collaudo ok"; altrimenti scrivi cosa non va. Puoi anche rispondere alle domande aperte qui
-sopra.
+Dopo il collaudo, sul telefono vero: installa la **0.6.1** sopra la 0.6.0 (export prima, come sempre) e guarda le
+icone in Metodi di pagamento e nel chip del metodo di Nuova spesa.
 
 ## Cosa doveva provare l'utente (collaudo M4, superato il 30/11/2026)
 

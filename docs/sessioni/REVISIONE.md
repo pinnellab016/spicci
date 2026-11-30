@@ -91,7 +91,9 @@ File `docs/sessioni/M<n+1>.md`, con la stessa struttura dei precedenti:
 - **M6 Report**: Home e tre report devono dare gli stessi totali per lo stesso mese (stessa query di base);
   percentuali senza correzioni e "<1%"; mese in corso segnato come parziale; geometria dei grafici in funzioni pure.
 - **M7 Rilascio**: tutti i 13 criteri della specifica sull'APK release; R8 acceso e app riprovata **dopo** R8;
-  5.000 spese; icona dell'app (ancora quella standard di Android); copia del keystore verificata; tag `v1.0.0`.
+  5.000 spese; icona dell'app personalizzata (`docs/SPEC.md`, "Chiarimenti": adattiva, con livello monocromatico,
+  disegno scelto dall'utente tra proposte **prima** di scrivere le istruzioni M7; se non è ancora scelto, farlo scegliere
+  nella revisione di M6); copia del keystore verificata; tag `v1.0.0`.
 
 ## Cose ancora aperte da ricordare all'utente
 

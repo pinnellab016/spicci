@@ -131,6 +131,9 @@ Ogni regola diventa almeno un test.
   metodi si creano dalla pagina Metodi di pagamento (deciso dopo M4).
 - **Impostazioni.** "Categorie" conta solo categorie e sottocategorie attive; "Informazioni" mostra la versione e "dati
   solo su questo telefono", senza pagina propria (deciso dopo M4).
+- **Icona dell'app.** Personalizzata, al posto di quella standard di Android: icona adattiva con il livello monocromatico
+  per le icone a tema, nei colori della palette. Il disegno lo sceglie l'utente tra alcune proposte prima di M7; si
+  realizza in M7 (deciso dall'utente dopo M4).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
 
 ## Requisiti tecnici

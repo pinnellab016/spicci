@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -135,6 +136,10 @@ class BudgetHomeFlowTest {
         compose.onNodeWithTag(BudgetTags.SAVE).performClick()
 
         waitForCard()
+        // The card can show for a moment without a budget, before the saved one arrives from the database.
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).assertTextEquals(euro("10,00 €"))
     }
 

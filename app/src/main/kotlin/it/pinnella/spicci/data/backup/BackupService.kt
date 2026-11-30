@@ -110,8 +110,9 @@ class BackupService(
      * first: it must read back identical and pass the import checks, or nothing is written.
      */
     suspend fun export(open: () -> OutputStream): ExportResult = withContext(Dispatchers.IO) {
+        val file: BackupFile
         try {
-            val file = snapshot()
+            file = snapshot()
             val bytes = encodeBackup(file)
             if (decodeBackup(bytes) != DecodeResult.Decoded(file) || validateBackup(file).isNotEmpty()) {
                 return@withContext ExportResult.NotExportable
@@ -122,13 +123,21 @@ class BackupService(
                 // On the disk before the date says "exported" (content providers give a file stream).
                 (stream as? FileOutputStream)?.fd?.sync()
             }
-            lastExport.set(file.exportedAt.toEpochMilli())
-            ExportResult.Done(file)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            ExportResult.Failed
+            return@withContext ExportResult.Failed
         }
+        // The whole file is written: from here on the export counts as done, and the file must stay.
+        // If only the date cannot be saved, it keeps its previous value (as after an import).
+        try {
+            lastExport.set(file.exportedAt.toEpochMilli())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Not a failure of the export.
+        }
+        ExportResult.Done(file)
     }
 
     /** F16, steps 1–4: reads at most [MAX_BACKUP_BYTES], decodes, checks the version and validates. */

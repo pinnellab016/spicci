@@ -4,6 +4,7 @@ import android.net.Uri
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.FileDocuments
 import it.pinnella.spicci.data.backup.BackupDocuments
+import it.pinnella.spicci.data.backup.DateNotSaved
 import it.pinnella.spicci.data.backup.encodeBackup
 import it.pinnella.spicci.data.backup.sampleBackup
 import it.pinnella.spicci.data.repo.CreateCategoryResult
@@ -245,5 +246,37 @@ class BackupViewModelTest {
         runBlocking { container.lastExportStore.set(Instant.parse("2026-10-20T08:00:00Z").toEpochMilli()) }
         val fine = await { !it.status.overdue }
         assertEquals(26L, fine.status.daysSinceExport)
+    }
+
+    @Test
+    fun exportWhoseDateCannotBeSavedKeepsTheFile() {
+        // Same data, but a preferences store that cannot be written: the file is fine and must stay.
+        val preferences = it.pinnella.spicci.data.testPreferences()
+        val broken = AppContainer(
+            database = container.database,
+            clock = clock,
+            preferences = DateNotSaved(preferences),
+            documents = FileDocuments,
+            appVersion = "0.6.0-test",
+        )
+        val other = BackupViewModel(
+            service = broken.backupService,
+            expenses = broken.expenseRepository,
+            lastExport = broken.lastExportStore,
+            recentlyDeleted = broken.recentlyDeleted,
+            documents = broken.documents,
+            clock = clock,
+        )
+        try {
+            addExpense(1_250)
+            val target = tempFile()
+            other.export(Uri.fromFile(target))
+            val state = runBlocking { withTimeout(10_000) { other.uiState.first { it.loaded && it.message != null } } }
+            assertEquals(BackupMessage.ExportDone, state.message)
+            assertTrue(target.exists())
+            assertTrue(target.readText().contains("\"amountCents\": 1250"))
+        } finally {
+            stopViewModels(listOf(other))
+        }
     }
 }

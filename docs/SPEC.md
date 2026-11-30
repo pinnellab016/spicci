@@ -123,6 +123,14 @@ Ogni regola diventa almeno un test.
   Duplica, senza passare da Modifica. Elimina funziona come da Modifica (subito, con Annulla per circa 10 secondi);
   Duplica apre Nuova spesa precompilata con la data di oggi. Il tocco normale apre sempre Modifica. Le due voci sono
   disponibili anche come azioni di accessibilità della riga. Da realizzare in M5 (deciso dall'utente dopo M3).
+- **Gestione di categorie e metodi (F7, F8, F18).** Toccando una categoria si apre "Modifica categoria" (nome, colore,
+  icona, Archivia o Ripristina, Elimina); toccando una sottocategoria o un metodo, una finestra con nome, Archivia ed
+  Elimina. Elimina c'è solo per voci senza spese; una spesa in attesa di Annulla conta come spesa. Eliminare una
+  categoria elimina le sue sottocategorie. Le voci archiviate stanno in una sezione "Archiviate" (o "Archiviati") con
+  Ripristina; ripristinate vanno in fondo alle attive. Archiviare una categoria non tocca le sue sottocategorie. Nuovi
+  metodi si creano dalla pagina Metodi di pagamento (deciso dopo M4).
+- **Impostazioni.** "Categorie" conta solo categorie e sottocategorie attive; "Informazioni" mostra la versione e "dati
+  solo su questo telefono", senza pagina propria (deciso dopo M4).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
 
 ## Requisiti tecnici

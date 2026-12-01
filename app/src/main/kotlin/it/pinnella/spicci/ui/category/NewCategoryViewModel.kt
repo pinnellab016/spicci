@@ -70,11 +70,12 @@ data class NewCategoryUiState(
  */
 class NewCategoryViewModel(
     private val categories: CategoryRepository,
+    private val expenses: ExpenseRepository,
+    /** Required: an expense waiting for "Annulla" counts as an expense when deciding whether Elimina is offered. */
+    private val recentlyDeleted: RecentlyDeleted,
+    private val clock: Clock,
     private val savedState: SavedStateHandle,
     private val editId: Long? = null,
-    private val expenses: ExpenseRepository? = null,
-    private val recentlyDeleted: RecentlyDeleted? = null,
-    private val clock: Clock? = null,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -171,8 +172,7 @@ class NewCategoryViewModel(
                     )
                 }
                 val item = ListItem.Category(id)
-                val count = expenses?.countUsing(item)
-                val deletable = count != null && canDeleteItem(item, count, waitingForUndo())
+                val deletable = canDeleteItem(item, expenses.countUsing(item), waitingForUndo())
                 _uiState.update { it.copy(canDelete = deletable, deleteChecked = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -182,7 +182,7 @@ class NewCategoryViewModel(
         }
     }
 
-    private fun waitingForUndo() = clock?.let { recentlyDeleted?.waiting(it.millis()) }
+    private fun waitingForUndo() = recentlyDeleted.waiting(clock.millis())
 
     /**
      * Edit: Archivia (F8). The category leaves New expense; its expenses stay in every total. Name,
@@ -301,11 +301,11 @@ class NewCategoryViewModel(
             initializer {
                 NewCategoryViewModel(
                     categories = container.categoryRepository,
-                    savedState = createSavedStateHandle(),
-                    editId = editId,
                     expenses = container.expenseRepository,
                     recentlyDeleted = container.recentlyDeleted,
                     clock = container.clock,
+                    savedState = createSavedStateHandle(),
+                    editId = editId,
                 )
             }
         }

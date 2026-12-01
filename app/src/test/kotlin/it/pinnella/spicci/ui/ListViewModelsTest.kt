@@ -81,7 +81,7 @@ class ListViewModelsTest {
     }
 
     private fun editor(id: Long) =
-        NewCategoryViewModel(categories, SavedStateHandle(), id, expenses, undo, clock).also { created += it }
+        NewCategoryViewModel(categories, expenses, undo, clock, SavedStateHandle(), id).also { created += it }
 
     private fun NewCategoryViewModel.await(condition: (NewCategoryUiState) -> Boolean) =
         runBlocking { withTimeout(5_000) { uiState.first(condition) } }

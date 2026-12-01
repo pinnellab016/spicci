@@ -7,6 +7,7 @@ import it.pinnella.spicci.data.db.UsageRow
 import it.pinnella.spicci.domain.calc.Usage
 import it.pinnella.spicci.domain.calc.dayRange
 import it.pinnella.spicci.domain.calc.mostUsedWindowStart
+import it.pinnella.spicci.domain.model.DayCategoryTotal
 import it.pinnella.spicci.domain.model.Expense
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.domain.validation.ListItem
@@ -25,6 +26,23 @@ class ExpenseRepository(private val db: AppDatabase) {
     fun observeMonth(month: YearMonth): Flow<List<Expense>> {
         val range = month.dayRange()
         return dao.observeBetween(range.start.toEpochDay(), range.endInclusive.toEpochDay())
+            .map { list -> list.map { it.toDomain() } }
+    }
+
+    /**
+     * Totals per (day, category) from the first day of [from] to the last day of [to]: the source of
+     * every sum of Home and reports (criterion 8). Archived categories included (rule 9).
+     */
+    fun observeDayCategoryTotals(from: YearMonth, to: YearMonth): Flow<List<DayCategoryTotal>> {
+        require(from <= to) { "Empty month range: $from..$to" }
+        return dao.observeDayCategoryTotals(from.atDay(1).toEpochDay(), to.atEndOfMonth().toEpochDay())
+            .map { rows -> rows.map { DayCategoryTotal(LocalDate.ofEpochDay(it.dateEpochDay), it.categoryId, it.totalCents) } }
+    }
+
+    /** Spese di categoria (F12): the expenses of [categoryId] dated in [month], newest day first. */
+    fun observeCategoryMonth(categoryId: Long, month: YearMonth): Flow<List<Expense>> {
+        val range = month.dayRange()
+        return dao.observeCategoryBetween(categoryId, range.start.toEpochDay(), range.endInclusive.toEpochDay())
             .map { list -> list.map { it.toDomain() } }
     }
 

@@ -69,6 +69,9 @@ interface CategoryDao {
     suspend fun deleteSubcategory(id: Long): Int
 }
 
+/** Sum of the expenses of one day in one category. */
+data class DayCategoryTotalRow(val dateEpochDay: Long, val categoryId: Long, val totalCents: Long)
+
 /** Use of one category or subcategory, see domain/calc/MostUsed.kt. */
 data class UsageRow(val id: Long, val recentCount: Int, val lastCreatedAt: Long?)
 
@@ -110,6 +113,30 @@ interface ExpenseDao {
         """,
     )
     fun observeBetween(fromEpochDay: Long, toEpochDay: Long): Flow<List<ExpenseEntity>>
+
+    /**
+     * Totals per (day, category) of a day range, both ends included: the only sums of Home and reports
+     * (docs/PIANO-TECNICO.md, section 4). No filter on archived: their expenses count everywhere (rule 9).
+     */
+    @Query(
+        """
+        SELECT dateEpochDay, categoryId, SUM(amountCents) AS totalCents
+        FROM expense
+        WHERE dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay
+        GROUP BY dateEpochDay, categoryId
+        """,
+    )
+    fun observeDayCategoryTotals(fromEpochDay: Long, toEpochDay: Long): Flow<List<DayCategoryTotalRow>>
+
+    /** Expenses of one category in a day range (Spese di categoria), newest day first, archived subcategories included. */
+    @Query(
+        """
+        SELECT * FROM expense
+        WHERE categoryId = :categoryId AND dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay
+        ORDER BY dateEpochDay DESC, createdAt DESC, id DESC
+        """,
+    )
+    fun observeCategoryBetween(categoryId: Long, fromEpochDay: Long, toEpochDay: Long): Flow<List<ExpenseEntity>>
 
     /** Per category: expenses dated from [fromEpochDay] on, and the latest creation moment. */
     @Query(

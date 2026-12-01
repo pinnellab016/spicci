@@ -18,7 +18,7 @@ import it.pinnella.spicci.domain.calc.budgetFor
 import it.pinnella.spicci.domain.calc.groupByDay
 import it.pinnella.spicci.domain.calc.millisUntilNextDay
 import it.pinnella.spicci.domain.calc.monthSummary
-import it.pinnella.spicci.domain.calc.totalCents
+import it.pinnella.spicci.domain.calc.spentCents
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
@@ -89,18 +89,23 @@ class HomeViewModel(
     }
         .distinctUntilChanged()
         .flatMapLatest { (day, month) ->
-            combine(
+            // Spent comes from the same totals per (day, category) as the reports (criterion 8).
+            val monthExpenses = combine(
                 expenses.observeMonth(month),
+                expenses.observeDayCategoryTotals(month, month),
+            ) { list, totals -> list to spentCents(totals) }
+            combine(
+                monthExpenses,
                 budgets.observeAll(),
                 categories.observeAll(),
                 categories.observeAllSubcategories(),
                 paymentMethods.observeAll(),
-            ) { monthExpenses, allBudgets, allCategories, allSubcategories, allMethods ->
+            ) { (list, spent), allBudgets, allCategories, allSubcategories, allMethods ->
                 HomeUiState(
                     month = month,
                     today = day,
-                    days = groupByDay(monthExpenses),
-                    summary = monthSummary(month, day, totalCents(monthExpenses), budgetFor(month, allBudgets)),
+                    days = groupByDay(list),
+                    summary = monthSummary(month, day, spent, budgetFor(month, allBudgets)),
                     categories = allCategories.associateBy { it.id },
                     subcategories = allSubcategories.associateBy { it.id },
                     paymentMethods = allMethods.associateBy { it.id },

@@ -10,7 +10,21 @@ import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.ItemChange
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.domain.calc.CategoryDelta
+import it.pinnella.spicci.domain.calc.CategoryShare
+import it.pinnella.spicci.domain.calc.DayPoint
+import it.pinnella.spicci.domain.calc.MonthBar
+import it.pinnella.spicci.domain.calc.SubcategoryTotal
+import it.pinnella.spicci.domain.calc.categoryBreakdown
+import it.pinnella.spicci.domain.calc.categoryDeltas
+import it.pinnella.spicci.domain.calc.cumulativeByDay
+import it.pinnella.spicci.domain.calc.monthlyComparison
+import it.pinnella.spicci.domain.calc.subcategoryTotals
 import it.pinnella.spicci.domain.calc.totalCents
+import it.pinnella.spicci.domain.calc.totalsByCategory
+import it.pinnella.spicci.domain.calc.totalsByDay
+import it.pinnella.spicci.domain.calc.totalsByMonth
+import it.pinnella.spicci.domain.calc.totalsIn
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.home.HomeViewModel
@@ -36,7 +50,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * Criterion 7 and rule 9: archiving a category, a subcategory or a payment method changes no total.
  * Compared before and after: the Home of the current month and of two past months, the month
- * lists, and a raw sum of every expense in the database.
+ * lists, the three reports and Spese di categoria, and a raw sum of every expense in the database.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -90,7 +104,42 @@ class ArchiveKeepsTotalsTest {
         Dispatchers.resetMain()
     }
 
-    private data class Totals(val homeSpent: Map<YearMonth, Long>, val lists: Map<YearMonth, Long>, val raw: Long)
+    /** What the reports show for one month: Categorie, end of Andamento, Mesi, variation, Spese di categoria. */
+    private data class Reports(
+        val breakdown: List<CategoryShare>,
+        val curveEnd: DayPoint,
+        val bars: List<MonthBar>,
+        val deltas: List<CategoryDelta>,
+        val details: Map<Long, List<SubcategoryTotal>>,
+    )
+
+    private data class Totals(
+        val homeSpent: Map<YearMonth, Long>,
+        val lists: Map<YearMonth, Long>,
+        val raw: Long,
+        val reports: Map<YearMonth, Reports>,
+    )
+
+    private suspend fun reports(month: YearMonth): Reports {
+        val positions = categories.observeAll().first().associate { it.id to it.position }
+        val subPositions = categories.observeAllSubcategories().first().associate { it.id to it.position }
+        val yearTotals = expenses.observeDayCategoryTotals(YearMonth.from(today).minusMonths(12), YearMonth.from(today)).first()
+        val monthTotals = totalsIn(month, yearTotals)
+        val breakdown = categoryBreakdown(totalsByCategory(monthTotals), positions)
+        return Reports(
+            breakdown = breakdown,
+            curveEnd = cumulativeByDay(month, totalsByDay(monthTotals), today).last(),
+            bars = monthlyComparison(YearMonth.from(today), totalsByMonth(yearTotals), budgets.observeAll().first()),
+            deltas = categoryDeltas(
+                totalsByCategory(monthTotals),
+                totalsByCategory(totalsIn(month.minusMonths(1), yearTotals)),
+                positions,
+            ),
+            details = breakdown.associate { share ->
+                share.categoryId to subcategoryTotals(expenses.observeCategoryMonth(share.categoryId, month).first(), subPositions)
+            },
+        )
+    }
 
     private fun totals(): Totals = runBlocking {
         val homeSpent = months.associateWith { month ->
@@ -101,13 +150,19 @@ class ArchiveKeepsTotalsTest {
         }
         val lists = months.associateWith { totalCents(expenses.observeMonth(it).first()) }
         val raw = db.backupDao().expenses().sumOf { it.amountCents }
-        Totals(homeSpent, lists, raw)
+        Totals(homeSpent, lists, raw, months.associateWith { reports(it) })
     }
 
     private fun assertUnchanged(before: Totals) {
         val after = totals()
         assertEquals(before, after)
-        months.forEach { assertEquals(before.lists[it], after.homeSpent[it]) }
+        months.forEach { month ->
+            assertEquals(before.lists[month], after.homeSpent[month])
+            val reports = after.reports.getValue(month)
+            assertEquals(before.lists[month], reports.breakdown.sumOf { it.amountCents })
+            assertEquals(before.lists[month], reports.curveEnd.cumulativeCents)
+            assertEquals(before.lists[month], reports.bars.single { it.month == month }.totalCents)
+        }
         assertEquals(before.raw, after.lists.values.sum())
     }
 

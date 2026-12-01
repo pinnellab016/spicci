@@ -3,6 +3,7 @@ package it.pinnella.spicci.data.repo
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
 import it.pinnella.spicci.domain.calc.groupByDay
+import it.pinnella.spicci.domain.model.DayCategoryTotal
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import java.time.Clock
@@ -157,6 +158,49 @@ class ExpenseRepositoryTest {
         } finally {
             TimeZone.setDefault(original)
         }
+    }
+
+    @Test
+    fun totalsPerDayAndCategoryCoverTheMonthRangeAndIncludeArchived() = runTest {
+        val categories = CategoryRepository(db)
+        val other = (categories.create("Casa", 8, "home") as CreateCategoryResult.Created).id
+        add(1, LocalDate.of(2026, 9, 30))
+        add(10, LocalDate.of(2026, 10, 1))
+        add(20, LocalDate.of(2026, 10, 1))
+        expenses.add(ExpenseDraft(300, LocalDate.of(2026, 10, 1), other), today, 0)
+        add(4_000, LocalDate.of(2026, 11, 30))
+        add(50_000, LocalDate.of(2026, 12, 1), today = LocalDate.of(2026, 12, 1))
+        categories.archive(categoryId)
+
+        val totals = expenses.observeDayCategoryTotals(YearMonth.of(2026, 10), november).first()
+        assertEquals(
+            setOf(
+                DayCategoryTotal(LocalDate.of(2026, 10, 1), categoryId, 30),
+                DayCategoryTotal(LocalDate.of(2026, 10, 1), other, 300),
+                DayCategoryTotal(LocalDate.of(2026, 11, 30), categoryId, 4_000),
+            ),
+            totals.toSet(),
+        )
+        assertEquals(3, totals.size)
+        assertEquals(listOf(DayCategoryTotal(LocalDate.of(2026, 12, 1), categoryId, 50_000)),
+            expenses.observeDayCategoryTotals(YearMonth.of(2026, 12), YearMonth.of(2026, 12)).first())
+    }
+
+    @Test
+    fun expensesOfACategoryInAMonthNewestFirst() = runTest {
+        val categories = CategoryRepository(db)
+        val other = (categories.create("Casa", 8, "home") as CreateCategoryResult.Created).id
+        val sub = (categories.createSubcategory(categoryId, "Mercato") as CreateSubcategoryResult.Created).id
+        add(1, LocalDate.of(2026, 10, 31))
+        val early = add(2, LocalDate.of(2026, 11, 1), createdAt = 5)
+        val late = expenses.add(ExpenseDraft(3, LocalDate.of(2026, 11, 20), categoryId, sub), today, 1)
+        val sameDayNewer = add(4, LocalDate.of(2026, 11, 20), createdAt = 2)
+        expenses.add(ExpenseDraft(5, LocalDate.of(2026, 11, 20), other), today, 3)
+        categories.archiveSubcategory(sub)
+
+        val list = expenses.observeCategoryMonth(categoryId, november).first()
+        assertEquals(listOf(sameDayNewer, late, early), list.map { it.id })
+        assertEquals(sub, list[1].subcategoryId)
     }
 
     private suspend fun add(

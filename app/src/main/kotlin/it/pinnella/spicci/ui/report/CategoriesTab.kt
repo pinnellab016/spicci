@@ -122,7 +122,7 @@ private fun CategoryRowItem(row: CategoryRow, monthTotalCents: Long, onClick: ()
                     modifier = Modifier.testTag(ReportTags.categoryAmount(share.categoryId)),
                 )
                 Text(
-                    text = "· $percent",
+                    text = stringResource(R.string.report_percent_after_amount, percent),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

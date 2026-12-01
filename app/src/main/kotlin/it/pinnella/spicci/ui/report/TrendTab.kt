@@ -111,7 +111,7 @@ private fun trendDescription(state: TrendReportState): String {
         }
         parts += stringResource(id, formatEuro(budget))
     }
-    return parts.joinToString(", ")
+    return parts.joinToString(stringResource(R.string.report_description_separator))
 }
 
 @Composable

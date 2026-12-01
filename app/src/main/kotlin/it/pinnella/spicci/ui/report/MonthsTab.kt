@@ -101,7 +101,7 @@ private fun monthsDescription(state: MonthsReportState, bar: MonthBar): String {
     )
     bar.budgetCents?.let { parts += stringResource(R.string.report_months_chart_budget, formatEuro(it)) }
     parts += stringResource(R.string.report_months_chart_partial, formatMonthName(state.current))
-    return parts.joinToString("; ")
+    return parts.joinToString(stringResource(R.string.report_description_separator_strong))
 }
 
 @Composable

@@ -37,3 +37,11 @@ Trucchi e trappole scoperti da M1 a M5. Si leggono **solo** quando si scrivono t
   bene lo stesso, ma per coerenza usare l'escape).
 - Con il telefono virtuale acceso, compilare può lasciare poca memoria. In M3 una volta è comparso "System UI isn't
   responding" subito dopo un'installazione: toccare "Wait" e riaprire l'app è bastato.
+- **Maestro, stringhe YAML** (M6): in una stringa tra virgolette doppie `\(` non si legge ("Parsing Failed"): per le parentesi
+  usare `[(]` nelle espressioni regolari. Un id con espressione (`report_month_bar_.*`) più `index: 11` tocca l'ultima barra.
+- **Telefono virtuale e RAM** (M6): con Gradle e Maestro insieme il telefono può chiudersi da solo o dire "System UI isn't
+  responding" (scegliere "Wait"). Non lanciare Gradle mentre Maestro gira. `adb push` in Download può dare "Permission
+  denied" nei primi minuti dopo l'avvio.
+- **Test dei report**: i blocchi letti come uno solo (`clearAndSetSemantics`, `mergeDescendants`) vanno marcati con
+  `testTag` PRIMA di `clearAndSetSemantics`, altrimenti il tag sparisce; per verificarne il testo usare
+  `assertContentDescriptionContains`.

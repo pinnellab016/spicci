@@ -1,0 +1,130 @@
+# F12, F13, F14 (M6): con un budget e due spese di categorie diverse (12,50 € e 7,50 €) le tre schede del Report e
+# Spese di categoria mostrano gli stessi 20,00 €. 12,50 / 20,00 = 62,5% e 7,50 / 20,00 = 37,5%: arrotondati 63% e 38%,
+# che sommati fanno 101: le percentuali non si "correggono" (regola 6).
+# Gli importi hanno uno spazio non separabile prima di €: " " nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 08 Report
+---
+- launchApp:
+    clearState: true
+# Budget di 100 €.
+- tapOn:
+    id: "set_budget"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "save_budget"
+# Prima spesa: Casa, 12,50 €.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "save_expense"
+# Seconda spesa: Svago, 7,50 €.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Svago"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_7"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "budget_residual"
+    text: "80,00 €"
+# Categorie: totale, due categorie, percentuali arrotondate senza correggere la somma.
+- tapOn:
+    id: "tab_report"
+- assertVisible:
+    id: "report_total"
+    text: "20,00 €"
+- assertVisible:
+    id: "report_subtitle"
+    text: "Speso a .* in 2 categorie"
+- assertVisible: "Casa: 12,50 €, 63% del totale.*"
+- assertVisible: "Svago: 7,50 €, 38% del totale.*"
+# Spese di categoria: lo stesso importo della riga, poi la spesa si apre in Modifica.
+- tapOn: "Casa: 12,50.*"
+- assertVisible:
+    id: "report_total"
+    text: "12,50 €"
+- assertVisible:
+    id: "report_subtitle"
+    text: ".* · 63% del totale"
+- tapOn:
+    id: "category_expenses_expense_.*"
+- assertVisible:
+    id: "save_expense"
+- tapOn:
+    id: "close"
+- tapOn:
+    id: "back"
+- assertVisible:
+    id: "report_total"
+    text: "20,00 €"
+# Andamento: la curva, il ritmo uniforme e il budget; la spesa è la stessa della Home.
+- tapOn:
+    id: "report_tab_trend"
+- assertVisible:
+    id: "report_trend_chart"
+- assertVisible:
+    id: "report_total"
+    text: "20,00 €"
+- assertVisible: "Ritmo uniforme.*"
+- assertVisible: "Budget: 100,00 €"
+- assertVisible:
+    id: "report_trend_quota"
+# Mesi: all'apertura l'ultimo mese concluso (senza spese); si sceglie il mese in corso, segnato come parziale.
+- tapOn:
+    id: "report_tab_months"
+- assertVisible:
+    id: "report_months_chart"
+- tapOn:
+    id: "report_month_bar_.*"
+    index: 11
+- assertVisible:
+    id: "report_months_versus"
+    text: ".*[(]parziale[)] rispetto a .*"
+- assertVisible:
+    id: "report_total"
+    text: "20,00 €"
+- assertVisible:
+    id: "report_months_partial"
+# Un mese senza spese lo dice, e il mese in corso si ritrova con la freccia avanti.
+- tapOn:
+    id: "report_tab_categories"
+- tapOn:
+    id: "report_month_previous"
+- assertVisible: "Nessuna spesa a .*"
+- tapOn:
+    id: "report_month_next"
+- assertVisible:
+    id: "report_total"
+    text: "20,00 €"

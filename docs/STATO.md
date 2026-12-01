@@ -5,33 +5,35 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **M6 (Report) in corso: Sessione A (dominio e dati) fatta il 1/12/2026, Sessione B (interfaccia) fatta il 1/12/2026.**
-  Prossima: **Sessione C (verifica e consegna)**, istruzioni in `docs/sessioni/M6.md`. Commit di inizio tappa: `a3735d0`.
-- Sessione B: scheda Report con le tre schede (Categorie, Andamento, Mesi), Spese di categoria (`CategoryExpensesKey`,
-  con la barra in basso e Report selezionato), grafici su Canvas senza librerie, `ReportViewModel` e
-  `CategoryExpensesViewModel` (ogni totale da `observeDayCategoryTotals`). Test: `ReportFlowTest` (8 flussi),
-  `ReportTotalsTest` esteso ai ViewModel veri, `ReportScreenshotTest` (PNG di tutte le schermate, chiaro e scuro,
-  Categorie anche a `fontScale` 1,5, confrontati a occhio: restano da rifare nella Sessione C). Suite completa, lint,
-  Maestro `08_report` e CI non ancora rifatti.
-- **Deciso dall'utente (1/12/2026):** in Mesi, con speso uguale al budget, si scrive solo il mese, senza
-  "X € sopra/sotto il budget".
-- M5 completata e collaudata il 30/11/2026, versione **0.6.1** (`versionCode 8`).
+- **M6 (Report) consegnata il 1/12/2026, in attesa del collaudo dell'utente.** Versione **0.7.0** (`versionCode 9`),
+  APK release firmato in `app\build\outputs\apk\release\app-release.apk`. Dettagli, verifiche, confronto con i
+  mockup, contrasto e revisione in `docs/storia/M6.md`. Dopo il collaudo, prossima tappa: **M7** (icona dell'app,
+  R8, prove con 5.000 spese, conformità e accessibilità), istruzioni da scrivere in `docs/sessioni/M7.md`.
+- Verifiche di M6: suite completa, lint, permessi e `controlli.sh` verdi (495 test JVM), Maestro `01`–`09` 9/9 verdi
+  sull'APK release, firma verificata, aggiornamento sopra la 0.6.1 con dati intatti. CI da guardare dopo il push.
+- **Da provare dall'utente (collaudo M6)**, dopo un export: installare l'APK **sopra** la 0.6.1 (mai disinstallare),
+  poi nel Report: (1) Categorie: totale e percentuali del mese uguali alla Home, mese precedente con le frecce,
+  tocco su una categoria → sottocategorie e spese, tocco su una spesa → Modifica; (2) Andamento: curva, ritmo
+  uniforme, budget e "Per restare nel budget" (o lo sforamento); (3) Mesi: 12 barre, tocco su una barra, variazione
+  per categoria con segno e icona, mese in corso segnato come parziale; (4) tema scuro e carattere grande.
+  Da guardare: le barre di Mesi sono strette (circa 25 dp); le tre scelte non scritte nel mockup elencate in
+  `docs/storia/M6.md` ("Confronto con i mockup").
 - **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre **sopra** la versione precedente
   (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
-- Sul telefono virtuale `Medium_Phone_API_37.0` ci sono dati di prova reimportati (60 spese). Sul telefono vero
-  dell'utente l'app è già in uso (criterio 1 dei 5 secondi superato il 29/11/2026).
-- Flussi Maestro: `01`–`07`, `09` (`08_report` da scrivere in Sessione C). Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
+- Sul telefono virtuale `Medium_Phone_API_37.0` i dati di prova sono stati azzerati da Maestro; il file
+  `spicci-prima-della-0.7.0.json` in Download li contiene (60 spese). Sul telefono vero dell'utente l'app è già in uso.
+- Flussi Maestro: `01`–`09`. Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto
 
 | Cosa | File | Quando leggerlo |
 | --- | --- | --- |
-| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M5.md` | Solo se serve un dettaglio di una tappa passata |
+| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M6.md` | Solo se serve un dettaglio di una tappa passata |
 | Problemi già risolti e scostamenti dal piano | `docs/storia/problemi-e-scostamenti.md` | Quando un problema sembra già visto |
 | Trucchi per test, Maestro, Roborazzi | `docs/NOTE-TECNICHE.md` | Solo quando si scrivono test, flussi o screenshot |
 | Controlli automatici di fine tappa | `scripts/controlli.sh` | In revisione e prima della consegna |
 
-## Cose da sapere per M6 e oltre
+## Cose da sapere per M7 e oltre
 
 - **M5, liste**: categorie, sottocategorie e metodi passano da `CategoryRepository` e `PaymentMethodRepository`, con le
   regole comuni in `data/repo/ManagedList.kt` (nomi unici tra le attive, posizioni 0…n-1, voce ripristinata in fondo).
@@ -39,23 +41,13 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - **M5, eliminazione**: "si elimina solo senza spese" è `canDeleteItem` (dominio) con il conteggio di
   `ExpenseRepository.countUsing` e la spesa in attesa di Annulla di `RecentlyDeleted.waiting(now)`. Ogni nuova via per
   eliminare una spesa deve usare `deleteExpenseWithUndo`.
-- **M6, cosa c'è per l'interfaccia** (Sessione A): `ExpenseRepository.observeDayCategoryTotals(from, to)` (mesi
-  interi) e `observeCategoryMonth(categoryId, month)`. In `domain/calc/Reports.kt`: `spentCents`, `totalsIn`,
-  `totalsByCategory/Day/Month`, `percentRounded`, `categoryBreakdown` (con `belowOnePercent` per "<1%"),
-  `cumulativeByDay`, `uniformPaceCents`, `monthlyComparison` (`MonthBar` con `partial`, `overBudget`,
-  `differenceFromBudgetCents`), `categoryDeltas`, `subcategoryTotals` ("Senza sottocategoria" = id null, in fondo).
-  In `ChartGeometry.kt`: frazioni 0..1 (`monthsChartGeometry`, `trendChartGeometry`, `shareBarFraction`, `dayEndX`):
-  il Canvas moltiplica soltanto. **Ogni totale dei report deve venire da `observeDayCategoryTotals`** (criterio 8);
-  Mesi legge 13 mesi (le 12 barre e il mese prima della prima, per la variazione). Le posizioni per gli spareggi
-  vengono da `observeAll()` (archiviate incluse). Colori e icone: letti dal database a ogni apertura, mai memorizzati.
-- **M6, interfaccia** (Sessione B): `ui/report/`. Il mese di Categorie e Andamento sta in `SavedStateHandle` con la chiave
-  `report_month` (stessa regola della Home, `shownMonth`), il mese scelto in Mesi con `report_bar`, la scheda con
-  `report_tab`. Solo la scheda a vista legge il database. "Oggi": `TodayRefreshEffect` (ripresa e mezzanotte), usato
-  anche dalla Home. Le barre di Mesi sono un bersaglio di tocco ciascuna (larghe circa 26 dp: 12 barre non ne
-  permettono di più). Scelte non scritte nella specifica: mese in corso scelto in Mesi = barra con riempimento
-  chiaro e bordo tratteggiato; Andamento di un mese passato col budget tiene la diagonale del ritmo (legenda senza
-  importo) e mostra lo sforamento se c'è; Spese di categoria nasconde "Sottocategorie" se la categoria non ne usa.
-- Mesi, "X € sopra/sotto il budget": a differenza zero si mostra solo il mese (deciso dall'utente il 1/12/2026).
+- **M6, report**: **ogni totale (Home e report) viene da `ExpenseRepository.observeDayCategoryTotals`** (criterio 8);
+  le regole stanno in `domain/calc/Reports.kt` e `ChartGeometry.kt` (frazioni 0..1: il Canvas moltiplica soltanto;
+  l'unico `Float` ammesso in `domain`, escluso da `controlli.sh`). Interfaccia in `ui/report/`: mese di Categorie e
+  Andamento in `SavedStateHandle` (`report_month`, regola `shownMonth`), mese di Mesi `report_bar`, scheda `report_tab`;
+  "oggi" con `TodayRefreshEffect` (anche Home). Colori e icone si leggono dal database a ogni apertura, mai memorizzati.
+  Mesi, speso uguale al budget: solo il mese (deciso dall'utente). Barre di Mesi larghe circa 25 dp e barre non scelte
+  con contrasto basso: da riguardare in M7 (`docs/storia/M6.md`).
 - **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
   migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese

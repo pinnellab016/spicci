@@ -26,6 +26,11 @@
     <!-- %1$d: whole percent -->
     <string name="report_percent">%1$d%%</string>
     <!-- %1$d: always 1: a share that is not zero but rounds to zero -->
+    <!-- Between the amount and its share in a Categorie row. %1$s: the share ("66%" or "<1%") -->
+    <string name="report_percent_after_amount">· %1$s</string>
+    <!-- Between the parts of the spoken description of a chart -->
+    <string name="report_description_separator">", "</string>
+    <string name="report_description_separator_strong">"; "</string>
     <string name="report_percent_below_one">&lt;%1$d%%</string>
     <!-- Read by the screen reader for one category row. %1$s: name, %2$s: amount, %3$s: share ("16%" or "<1%") -->
     <string name="report_category_row_description">%1$s: %2$s, %3$s del totale. Tocca per vedere le spese</string>

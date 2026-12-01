@@ -138,6 +138,17 @@ Ogni regola diventa almeno un test.
   per le icone a tema, nei colori della palette. Il disegno lo sceglie l'utente tra alcune proposte prima di M7; si
   realizza in M7 (deciso dall'utente dopo M4).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
+- **Report Mesi (F14).** All'apertura è scelto l'ultimo mese concluso; toccando una barra se ne sceglie un altro, anche
+  quello in corso (allora la variazione è segnata come parziale). Ogni barra si confronta con il budget del suo mese; nei
+  mesi senza budget non c'è il segno del budget. La variazione elenca le categorie con spese nel mese scelto o in quello
+  prima, per importo del mese scelto; differenza zero = "invariato"; il segno + o − è sempre scritto (deciso dopo M5).
+- **Report Categorie e Spese di categoria (F12).** Solo categorie con spese nel mese, per importo decrescente (a parità,
+  la posizione). In Spese di categoria le sottocategorie con spese (archiviate incluse), più "Senza sottocategoria" se
+  serve; toccando una spesa si apre Modifica spesa (deciso dopo M5).
+- **Report Andamento (F13).** Mese passato: curva su tutto il mese, senza la quota giornaliera. Senza budget: solo curva
+  e speso. Budget superato: testo e icona dello sforamento al posto della quota. Nel mese in corso la curva si ferma a
+  oggi e le spese con data successiva si sommano al punto di oggi, così la curva finisce sullo speso della Home
+  (deciso dopo M5).
 
 ## Requisiti tecnici
 

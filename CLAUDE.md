@@ -3,11 +3,16 @@
 App Android personale per registrare le uscite e mostrare il residuo del budget mensile.
 Un utente, un telefono, nessun server. L'utente non è uno sviluppatore: decide e collauda l'APK.
 
-Leggere prima di lavorare:
+Leggere all'inizio di ogni sessione, e solo questi:
+- `docs/STATO.md` — a che punto siamo (corto: una pagina).
+- Le istruzioni della sessione in `docs/sessioni/M<n>.md`, che dicono quali parti degli altri documenti servono.
+
+Leggere solo le parti che servono, cercandole con `grep` invece di aprire i file interi:
 - `docs/SPEC.md` — requisiti (fonte di verità).
 - `docs/PIANO-TECNICO.md` — stack, struttura, database, test, milestone.
 - `docs/design/` — colori e misure (`tokens.json`, `README.md`) e i mockup approvati (`screens/`).
-- `docs/STATO.md` — a che punto siamo (aggiornarlo a fine sessione).
+- `docs/NOTE-TECNICHE.md` — solo quando si scrivono test, flussi Maestro o screenshot.
+- `docs/storia/` — solo se serve un dettaglio di una tappa passata.
 
 ## Principi non negoziabili
 1. Inserire una spesa è l'azione più veloce dell'app.
@@ -18,8 +23,23 @@ Leggere prima di lavorare:
 - Una tappa alla volta (M0…M7). A fine tappa: fermarsi, consegnare l'APK, aspettare il collaudo.
 - Se la specifica è ambigua o contraddittoria: fermarsi e chiedere, non interpretare.
 - Chiedere conferma prima di installare qualunque cosa sul PC.
-- Ogni sessione parte senza memoria: tutto ciò che serve alla prossima va scritto in `docs/STATO.md`.
+- Ogni sessione parte senza memoria: tutto ciò che serve alla prossima va scritto in `docs/STATO.md`,
+  che resta di una pagina. I dettagli della tappa (verifiche, revisione, confronto con i mockup, collaudo)
+  vanno in `docs/storia/M<n>.md`.
+- Una tappa si svolge in 2–3 sessioni corte (vedi le istruzioni della tappa), non in una sola.
 - Parlare all'utente in italiano, senza gergo: cosa è stato fatto, cosa deve provare, cosa non va.
+
+## Consumo di token
+Ogni passo rielabora tutta la conversazione: più la sessione è lunga e rumorosa, più costa.
+- Comandi lunghi (Gradle, test, Maestro, adb logcat) con l'output su file; nella conversazione solo esito ed errori.
+  Esempio: `./gradlew testDebugUnitTest --console=plain -q > build/log-test.txt 2>&1; echo "exit $?"`,
+  poi in caso di errore `grep -n -E "FAILED|error:|Exception" build/log-test.txt | head -30`.
+- Durante il lavoro eseguire solo i test toccati (`--tests "it.pinnella.spicci.domain.*"`); la suite completa,
+  Maestro e Roborazzi una volta sola, nella sessione di verifica finale.
+- Aprire uno screenshot solo per le schermate cambiate e solo quando serve confrontarle con il mockup.
+- Leggere i file per parti (`grep`, intervalli di righe), non interi, quando basta una sezione.
+- Resoconti brevi: niente tabelle lunghe in `docs/STATO.md`, i dettagli vanno in `docs/storia/`.
+- Se la sessione si allunga molto, fermarsi a un punto stabile, aggiornare `docs/STATO.md` e proseguire in una sessione nuova.
 
 ## Architettura
 - `domain/`: Kotlin puro, nessun import Android o Room. Qui stanno tutte le regole di calcolo.
@@ -37,7 +57,8 @@ Leggere prima di lavorare:
 - Ogni schermata toccata è confrontata con il mockup (chiaro e scuro).
 - Tutti i testi sono in `strings.xml`.
 - Se lo schema cambia: nuova versione, migrazione, test di migrazione, schema esportato.
-- A fine tappa: flussi Maestro verdi sull'APK release, `versionCode` incrementato, `docs/STATO.md` aggiornato.
+- A fine tappa: flussi Maestro verdi sull'APK release, `versionCode` incrementato, `bash scripts/controlli.sh <commit di inizio tappa>`
+  senza problemi bloccanti, `docs/STATO.md` riscritto corto, `docs/storia/M<n>.md` con i dettagli.
 
 ## Cosa non fare
 - Non aggiungere dipendenze senza motivarlo; mai librerie che richiedono INTERNET.

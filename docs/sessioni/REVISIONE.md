@@ -1,13 +1,16 @@
-# Revisione tra una tappa e l'altra
+# Revisione tra una tappa e l'altra (versione leggera)
 
-Procedura per la sessione di **revisione**: da usare a fine di ogni tappa, prima di dare il via alla successiva.
-Fino a M2 questo ruolo lo svolgeva una chat separata da quella di sviluppo; da M3 può svolgerlo una sessione Code.
+Da usare a fine di ogni tappa, dopo il collaudo dell'utente e prima di dare il via alla successiva.
+Sostituisce la versione lunga del 29/11/2026 (nella cronologia di git).
 
-**Regola principale: la revisione si fa in una sessione nuova, che non ha scritto il codice della tappa.**
-Non riprendere la sessione di sviluppo per rivederla. Il valore della revisione sta nello sguardo esterno:
-il bug della mezzanotte in M1 e l'Annulla che poteva perdersi in M2 li ha trovati chi non aveva scritto il codice.
+**Regole**
+- **Sessione nuova**, mai quella di sviluppo. Modello consigliato: Opus.
+- **Breve:** l'obiettivo è una revisione in circa mezz'ora di lavoro dell'agente, non una seconda tappa.
+- **Non compila e non avvia nulla:** niente Gradle, emulatore, Maestro o screenshot. Build e test li verifica la CI,
+  il comportamento lo ha già verificato la revisione indipendente della sessione di sviluppo e il collaudo dell'utente.
+- **Non modifica il codice dell'app:** scrive solo in `docs/`.
 
-Testo da incollare in una sessione nuova, nella cartella `spicci`:
+Testo da incollare:
 
 ```
 Leggi docs/sessioni/REVISIONE.md ed esegui la revisione della tappa appena conclusa.
@@ -15,106 +18,72 @@ Leggi docs/sessioni/REVISIONE.md ed esegui la revisione della tappa appena concl
 
 ## Ruolo
 
-Mentore rigoroso e onesto dell'utente, che non è uno sviluppatore. Non approvare per default: cerca debolezze,
-assunzioni sbagliate e punti ciechi, spiega perché e proponi un'alternativa migliore. Diretto, non duro.
-Parla in italiano semplice. **La revisione non modifica il codice dell'app**: scrive solo nei documenti
-(`docs/SPEC.md` per le decisioni chiuse, `docs/sessioni/M<n+1>.md` per la tappa successiva).
+Mentore rigoroso e onesto dell'utente, che non è uno sviluppatore. Non approvare per default: cerca debolezze e
+assunzioni sbagliate, spiega perché e proponi un'alternativa. Italiano semplice.
 
-## 1. Leggi
+## Passi
 
-- `CLAUDE.md`, `docs/SPEC.md`, `docs/PIANO-TECNICO.md`, `docs/sessioni/M<n>.md` (le istruzioni della tappa).
-- `docs/STATO.md` per intero: verifiche, scostamenti, problemi, revisione indipendente, domande aperte, collaudo.
-- `git log --oneline` dall'ultimo commit di collaudo della tappa precedente ("Record M<n-1> acceptance…").
-  Il lavoro è tutto su `main` e già inviato a GitHub? Ci sono modifiche non salvate (`git status`)?
+1. **Leggi** `docs/STATO.md` e `docs/sessioni/M<n>.md`. Di `docs/storia/M<n>.md` leggi solo le sezioni
+   "Revisione indipendente" e "Cosa doveva provare l'utente" (cercale con `grep -n "^## "`).
+2. **Trova il commit di inizio tappa:** è scritto in `docs/sessioni/M<n>.md` (da M6). Altrimenti:
+   `git log --oneline | grep -m1 "acceptance"` dà l'ultimo collaudo;
+   quello prima è l'inizio della tappa. In caso di dubbio chiedi.
+3. **Esegui i controlli fissi:** `bash scripts/controlli.sh <commit di inizio tappa>`. Leggi solo l'output.
+   Ogni riga `NO` è un problema da riportare; ogni `VEDI` va capito. Se `gh` non c'è, chiedi all'utente l'esito
+   dell'ultima CI su GitHub.
+4. **Leggi un solo punto delicato:** la funzione più importante della tappa (dalla tabella "più modificati" dello
+   script e dalle istruzioni) e un suo test. Con `git diff <inizio>..HEAD -- <file>`, non tutto il diff.
+5. **Rispondi all'utente**, breve, in quest'ordine: esito; cosa hai verificato (3–5 fatti); eventuali tuoi errori
+   nelle istruzioni precedenti; domande aperte con la tua raccomandazione; cosa non va, per gravità.
+6. **Scrivi le istruzioni della tappa successiva** (modello sotto) e riporta le decisioni chiuse in `docs/SPEC.md`,
+   sezione "Chiarimenti".
 
-## 2. Non fidarti del resoconto: ricontrolla a campione
+## Modello delle istruzioni di tappa (`docs/sessioni/M<n+1>.md`)
 
-Il resoconto lo scrive chi ha fatto il lavoro. Verifica almeno questi punti sul codice:
+Al massimo una pagina, circa 5 KB. Rimanda alla specifica invece di ricopiarla.
 
-| Controllo | Come |
-| --- | --- |
-| Soldi solo in centesimi interi | Nessun `Double`, `Float`, `toDouble`, `toFloat` in `app/src/main/kotlin` |
-| "Oggi" solo dal Clock | L'unico `now()` ammesso è in `AppContainer` |
-| Schema del database | `git diff <inizio tappa>..HEAD -- app/schemas` vuoto, oppure nuova versione **con** migrazione e test di migrazione. Mai migrazioni distruttive |
-| Nessun segreto nel repository | Nessun `.jks`, password o file `SPICCI_*` tracciato; le password lette solo da `providers.gradleProperty` |
-| Nessun permesso di rete | Manifest unito della release: solo `it.pinnella.spicci.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` |
-| Colori uguali ai token | Ogni colore di `ui/theme/Color.kt` presente in `docs/design/tokens.json`, e viceversa |
-| Contrasto | Calcolalo davvero (almeno 4,5:1 per il testo, 3:1 per icone e testo grande) per ogni coppia nuova, **in entrambi i temi**. Errore già commesso: un turchese su sfondo chiaro a 1,09:1 indicato nelle istruzioni M2 |
-| Testi | Nessun testo dell'interfaccia scritto nel codice: tutto in `strings.xml` |
-| Test | Numero di test in crescita; i test dei criteri di accettazione citati in `STATO.md` esistono davvero e verificano ciò che dicono |
-| Firma | L'impronta SHA-256 dichiarata è quella della sezione Firma di `STATO.md` |
-| CI | Verde sull'ultimo commit di codice (`gh run list --limit 3`) |
+```markdown
+# Tappa M<n+1> — <nome>
 
-Leggi anche il codice della funzione più delicata della tappa (calcoli, date, backup) e almeno un test che la verifica.
+Requisiti: F.. (vedi docs/SPEC.md). Mockup: docs/design/screens/<file>.html. Non iniziare M<n+2>.
+Commit di inizio tappa: <hash> (serve a scripts/controlli.sh).
 
-## 3. Valuta
+## Decisioni chiuse dopo M<n>
+- ...
 
-- Ogni verifica di uscita di `docs/sessioni/M<n>.md` è superata? Quale no, e perché?
-- Gli scostamenti dal piano sono motivati? Qualcuno andava chiesto all'utente prima?
-- I difetti trovati dalla revisione indipendente sono corretti e coperti da test?
-- Le scelte fatte "dove i documenti non dicevano tutto" sono ragionevoli? Proponi tu una risposta per ciascuna.
-- Che cosa rischia di rompersi nelle tappe successive (vedi "Cose da sapere per…")?
+## Sessione A — dominio e dati   (modello consigliato: Sonnet; Opus se la logica è nuova o delicata)
+Leggi: docs/STATO.md, questo file, docs/SPEC.md sezioni <...>, docs/PIANO-TECNICO.md sezione <...>.
+Fai: funzioni pure, repository, query, test mirati. Commit. Aggiorna "Dove siamo" in docs/STATO.md e fermati.
 
-## 4. Rispondi all'utente
+## Sessione B — interfaccia   (modello consigliato: Sonnet)
+Leggi: docs/STATO.md, questo file, i mockup indicati.
+Fai: schermate e ViewModel, test Compose mirati. Commit. Aggiorna docs/STATO.md e fermati.
 
-Struttura breve, nell'ordine:
-1. Esito: tappa promossa o no.
-2. Cosa hai verificato (3–5 punti, con i fatti).
-3. Eventuali tuoi errori nelle istruzioni precedenti, detti chiaramente.
-4. Domande aperte, ciascuna con la tua raccomandazione: chiudile tu se l'utente non ha risposto, dicendolo.
-5. Cosa non va, in ordine di gravità.
-6. Come avviare la tappa successiva: il file di istruzioni e il testo da incollare.
+## Sessione C — verifica e consegna   (modello consigliato: Opus)
+Fai, una volta sola: suite completa, lint, permessi, Maestro, screenshot delle schermate cambiate,
+revisione indipendente con un sottoagente (solo SPEC, PIANO e diff della tappa),
+bash scripts/controlli.sh <commit di inizio tappa>, versionCode/versionName,
+export di sicurezza e installazione sopra la versione precedente, firma verificata.
+Scrivi docs/storia/M<n+1>.md, riscrivi docs/STATO.md corto, prove per l'utente. Fermati.
 
-## 5. Scrivi le istruzioni della tappa successiva
+## Verifiche di uscita
+- ... (test e criteri di accettazione della tappa, con il nome dei test)
+```
 
-File `docs/sessioni/M<n+1>.md`, con la stessa struttura dei precedenti:
-- Titolo, data, cosa leggere prima, obiettivo e requisiti F della tappa (dal piano, sezione 7), cosa **non** fare.
-- Decisioni chiuse dopo la tappa precedente (da riportare anche in `docs/SPEC.md`, "Chiarimenti").
-- Correzioni emerse dalla revisione, da fare per prime.
-- Cosa costruire, con il mockup di riferimento in `docs/design/screens/` per ogni schermata.
-- Verifiche di uscita: test, criteri di accettazione coperti, flussi Maestro, lint, permessi, CI,
-  `versionCode`/`versionName` (schema `0.<tappa+1>.0`).
-- Revisione indipendente di fine tappa, con i punti delicati da cercare.
-- Consegna: APK release installato **sopra** la versione precedente senza azzerare i dati, impronta verificata,
-  `docs/STATO.md` aggiornato, prove per l'utente, poi fermarsi.
+Se una tappa è piccola, A e B possono stare in una sessione sola; C resta separata.
 
 ## Punti di attenzione per le tappe rimaste
 
-- **M4 Backup**: da qui l'utente può inserire dati veri. Giro export–disinstalla–reinstalla–import con dati identici,
-  id compresi; file troncato, incoerente o di versione futura rifiutato senza toccare i dati; importi oltre
-  999.999,99 € (vedi `AmountInput.fromCents` in `STATO.md`); data dell'ultimo export aggiornata solo a scrittura riuscita.
-  Prova manuale reale, non solo test. Annulla svuotato dopo un import; `createdAt` con i millisecondi.
-- **M5 Categorie e metodi**: archiviare non cambia nessun totale; eliminare solo voci senza spese, **e** senza una spesa
-  in attesa di Annulla (`RecentlyDeleted`); nomi unici tra le attive anche riattivando; riordino accessibile.
-  Tocco lungo sulle spese (in `docs/sessioni/M5.md`): stesso codice di eliminazione e Annulla di Modifica. Ogni dato
-  scritto dalle nuove funzioni deve passare `validateBackup` (export che riesce dopo ogni operazione).
-- **M6 Report**: Home e tre report devono dare gli stessi totali per lo stesso mese (stessa query di base);
+- **M6 Report:** Home e tre report devono dare gli stessi totali per lo stesso mese, dalla stessa query di base
+  (anche la Home, vedi `docs/STATO.md`); le spese di voci archiviate contano; colori e icone letti dal database;
   percentuali senza correzioni e "<1%"; mese in corso segnato come parziale; geometria dei grafici in funzioni pure.
-- **M7 Rilascio**: tutti i 13 criteri della specifica sull'APK release; R8 acceso e app riprovata **dopo** R8;
-  5.000 spese; icona dell'app personalizzata (`docs/SPEC.md`, "Chiarimenti": adattiva, con livello monocromatico,
-  disegno scelto dall'utente tra proposte **prima** di scrivere le istruzioni M7; se non è ancora scelto, farlo scegliere
-  nella revisione di M6); copia del keystore verificata; tag `v1.0.0`.
-
-## Cose ancora aperte da ricordare all'utente
-
-- File `spiccipswd` accanto al keystore: l'utente ha scelto di tenerlo (29/11/2026). Da rivedere solo se l'app verrà
-  distribuita ad altri.
-- Telefono vero: provato il 29/11/2026, criterio 1 superato. Da M4 (collaudata il 30/11/2026) ci sono dati veri:
-  aggiornare sempre installando sopra, mai disinstallare, ed esportare prima di ogni aggiornamento.
-- Il telefono virtuale va in crisi di memoria (15,2 GB di RAM): preferire il telefono via USB per Maestro.
-- L'icona dell'app va disegnata prima di M7.
-- Barra del budget (M7, accessibilità): il binario vuoto (`secondary-container`) sulla scheda (`surface-container-high`)
-  ha contrasto 1,05:1 in chiaro e 1,54:1 in scuro, come nel mockup: la fine della barra quasi non si vede. Non blocca
-  (Speso e Budget sono scritti), ma in M7 valutare un binario più visibile o un bordo, da far scegliere all'utente.
+- **M7 Rilascio:** tutti i 13 criteri della specifica sull'APK release; R8 acceso e app riprovata **dopo** R8;
+  5.000 spese; icona dell'app; copia del keystore verificata; tag `v1.0.0`.
 
 ## Materiali fuori dal repository
 
-Pagine su claude.ai create durante la progettazione (private all'utente; possono essere più vecchie dei file nel repository,
-che restano la fonte di verità):
-
-- Specifica v1 (documento): https://claude.ai/artifact/LeepooXkSZxPfrHnZdE5ua
-- Architettura e piano di sviluppo (documento): https://claude.ai/artifact/6tHTshY3QjtBZRh8XoBdXq
-- Schermate v1 (tela di design con i 17 mockup): https://claude.ai/artifact/5d6qie3ienM52ncEM71ihx
-- Design system: https://claude.ai/artifact/1TVcirjTyuainSjF4K2Ajo
-  (non contiene ancora i ruoli `inverse*` e `inverseAccent` aggiunti in M2 a `docs/design/tokens.json`)
-- Proposte di palette (storico della scelta dei colori): https://claude.ai/artifact/AM1pYYhZ8tqmwSjVHTzP8t
+Pagine su claude.ai create durante la progettazione (private; i file del repository restano la fonte di verità):
+- Specifica v1: https://claude.ai/artifact/LeepooXkSZxPfrHnZdE5ua
+- Architettura e piano: https://claude.ai/artifact/6tHTshY3QjtBZRh8XoBdXq
+- Schermate v1 (17 mockup): https://claude.ai/artifact/5d6qie3ienM52ncEM71ihx
+- Design system: https://claude.ai/artifact/1TVcirjTyuainSjF4K2Ajo (senza i ruoli `inverse*` aggiunti in M2)

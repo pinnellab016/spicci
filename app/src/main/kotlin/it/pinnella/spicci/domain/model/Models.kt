@@ -49,3 +49,14 @@ data class Budget(
     /** Euro cents, always > 0. */
     val amountCents: Long,
 )
+
+/**
+ * What was spent on one day in one category (docs/PIANO-TECNICO.md, section 4). The Home and the three
+ * reports take every sum from this one shape, so their totals agree by construction (criterion 8).
+ */
+data class DayCategoryTotal(
+    val date: LocalDate,
+    val categoryId: Long,
+    /** Euro cents, > 0: only days and categories with expenses exist. */
+    val amountCents: Long,
+)

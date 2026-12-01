@@ -5,19 +5,22 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **M6 (Report) in corso: Sessione A (dominio e dati) fatta il 1/12/2026.** Prossima: **Sessione B (interfaccia)**,
-  istruzioni in `docs/sessioni/M6.md`. Commit di inizio tappa: `a3735d0`.
-- Sessione A: `NewCategoryViewModel` vuole sempre `expenses`, `recentlyDeleted` e `clock`; query dei totali per
-  `(giorno, categoria)` e delle spese di una categoria in un mese (nessun filtro `archived`); **la Home prende lo speso
-  da quella query**; funzioni pure dei report e della geometria dei grafici con test; criterio 8 provato su dati
-  casuali (`ReportTotalsTest`), `ArchiveKeepsTotalsTest` esteso ai report. Suite completa, lint e CI non ancora
-  rifatti: si fanno nella Sessione C.
+- **M6 (Report) in corso: Sessione A (dominio e dati) fatta il 1/12/2026, Sessione B (interfaccia) fatta il 1/12/2026.**
+  Prossima: **Sessione C (verifica e consegna)**, istruzioni in `docs/sessioni/M6.md`. Commit di inizio tappa: `a3735d0`.
+- Sessione B: scheda Report con le tre schede (Categorie, Andamento, Mesi), Spese di categoria (`CategoryExpensesKey`,
+  con la barra in basso e Report selezionato), grafici su Canvas senza librerie, `ReportViewModel` e
+  `CategoryExpensesViewModel` (ogni totale da `observeDayCategoryTotals`). Test: `ReportFlowTest` (8 flussi),
+  `ReportTotalsTest` esteso ai ViewModel veri, `ReportScreenshotTest` (PNG di tutte le schermate, chiaro e scuro,
+  Categorie anche a `fontScale` 1,5, confrontati a occhio: restano da rifare nella Sessione C). Suite completa, lint,
+  Maestro `08_report` e CI non ancora rifatti.
+- **Da chiedere all'utente (non deciso dalla specifica):** in Mesi, a differenza zero dal budget (speso uguale al
+  budget) ho scritto solo il mese, senza "X € sopra/sotto il budget".
 - M5 completata e collaudata il 30/11/2026, versione **0.6.1** (`versionCode 8`).
 - **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre **sopra** la versione precedente
   (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
 - Sul telefono virtuale `Medium_Phone_API_37.0` ci sono dati di prova reimportati (60 spese). Sul telefono vero
   dell'utente l'app è già in uso (criterio 1 dei 5 secondi superato il 29/11/2026).
-- Test JVM: 431 di M5 più 42 nuovi (Sessione A). Flussi Maestro: `01`–`07`, `09`. Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
+- Flussi Maestro: `01`–`07`, `09` (`08_report` da scrivere in Sessione C). Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto
 
@@ -45,8 +48,14 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   il Canvas moltiplica soltanto. **Ogni totale dei report deve venire da `observeDayCategoryTotals`** (criterio 8);
   Mesi legge 13 mesi (le 12 barre e il mese prima della prima, per la variazione). Le posizioni per gli spareggi
   vengono da `observeAll()` (archiviate incluse). Colori e icone: letti dal database a ogni apertura, mai memorizzati.
-- Il selettore del mese dei report deve usare la stessa regola della Home (`shownMonth`): mai un mese dopo oggi.
-- Mesi, "X € sopra/sotto il budget": a differenza zero la specifica non dice nulla; se serve un testo, chiedere.
+- **M6, interfaccia** (Sessione B): `ui/report/`. Il mese di Categorie e Andamento sta in `SavedStateHandle` con la chiave
+  `report_month` (stessa regola della Home, `shownMonth`), il mese scelto in Mesi con `report_bar`, la scheda con
+  `report_tab`. Solo la scheda a vista legge il database. "Oggi": `TodayRefreshEffect` (ripresa e mezzanotte), usato
+  anche dalla Home. Le barre di Mesi sono un bersaglio di tocco ciascuna (larghe circa 26 dp: 12 barre non ne
+  permettono di più). Scelte non scritte nella specifica: mese in corso scelto in Mesi = barra con riempimento
+  chiaro e bordo tratteggiato; Andamento di un mese passato col budget tiene la diagonale del ritmo (legenda senza
+  importo) e mostra lo sforamento se c'è; Spese di categoria nasconde "Sottocategorie" se la categoria non ne usa.
+- Mesi, "X € sopra/sotto il budget": a differenza zero la specifica non dice nulla; ora mostra solo il mese. Da chiedere.
 - **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
   migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese

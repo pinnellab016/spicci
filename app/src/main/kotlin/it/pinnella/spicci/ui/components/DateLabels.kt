@@ -33,3 +33,18 @@ fun pickerMillisToDate(utcMillis: Long): LocalDate = LocalDate.ofEpochDay(Math.f
 
 /** Month inside a sentence, lower case: "novembre 2026". */
 fun formatMonthInSentence(month: YearMonth): String = MonthTitle.format(month)
+
+private val DayMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Italian)
+private val MonthShort: DateTimeFormatter = DateTimeFormatter.ofPattern("LLL", Italian)
+
+/** Day and month, lower case: "15 nov" (Spese di categoria). */
+fun formatDayMonth(date: LocalDate): String = DayMonth.format(date)
+
+/** Three letters, lower case: "ott" (the axis of the Mesi chart). */
+fun formatMonthShort(month: YearMonth): String = MonthShort.format(month)
+
+/** Month name alone, lower case: "ottobre". */
+fun formatMonthName(month: YearMonth): String = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, Italian)
+
+/** Month name with a capital: "Ottobre" (titles of the reports). */
+fun formatMonthNameCapitalized(month: YearMonth): String = formatMonthName(month).replaceFirstChar { it.titlecase(Italian) }

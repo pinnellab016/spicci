@@ -30,5 +30,10 @@ class NavKeysTest {
         assertEquals(false, showsBottomBar(listOf(HomeKey, NewExpenseKey, NewCategoryKey)))
         assertEquals(false, showsBottomBar(listOf(HomeKey, EditExpenseKey(1))))
         assertEquals(false, showsBottomBar(listOf(HomeKey, DuplicateExpenseKey(1), NewCategoryKey)))
+        // Spese di categoria keeps the bar, with Report selected; the expense editor above it hides the bar.
+        val categoryPage = CategoryExpensesKey(1, "2026-11")
+        assertEquals(true, showsBottomBar(listOf(HomeKey, ReportKey, categoryPage)))
+        assertEquals(TopLevelTab.Report, selectedTab(listOf(HomeKey, ReportKey, categoryPage)))
+        assertEquals(false, showsBottomBar(listOf(HomeKey, ReportKey, categoryPage, EditExpenseKey(1))))
     }
 }

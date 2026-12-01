@@ -35,3 +35,16 @@ internal fun groupThousands(digits: String): String {
     }
     return builder.toString()
 }
+
+/**
+ * Whole euros for chart axes, half up: 140000 -> "1.400", 99 -> "1" (no symbol, no cents).
+ * Integer arithmetic only. Never negative: axes start at zero.
+ */
+fun formatWholeEuros(cents: Long): String {
+    require(cents >= 0) { "Negative axis value: $cents" }
+    val euros = cents / 100 + if (cents % 100 >= 50) 1 else 0
+    return groupThousands(euros.toString())
+}
+
+/** A change in euro with its sign always written: 3820 -> "+38,20 €", -2150 -> "−21,50 €". Zero has no sign: "0,00 €". */
+fun formatSignedEuro(cents: Long): String = if (cents > 0) "+${formatEuro(cents)}" else formatEuro(cents)

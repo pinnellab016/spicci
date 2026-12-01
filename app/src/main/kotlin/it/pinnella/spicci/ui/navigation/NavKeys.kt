@@ -51,6 +51,13 @@ data object BudgetKey : NavKey
 @Serializable
 data object BackupKey : NavKey
 
+/**
+ * Spese di categoria (F12), opened from the Categorie report. Keeps the bottom bar, with Report selected, as in
+ * spese-di-categoria.html. [month] is a [java.time.YearMonth] as text ("2026-11"), so the key is serializable.
+ */
+@Serializable
+data class CategoryExpensesKey(val categoryId: Long, val month: String) : NavKey
+
 /** The three tabs of the bottom bar, in display order. */
 enum class TopLevelTab(
     val key: NavKey,
@@ -74,6 +81,6 @@ fun selectedTab(backStack: List<NavKey>): TopLevelTab =
     backStack.asReversed().firstNotNullOfOrNull { key -> TopLevelTab.entries.find { it.key == key } }
         ?: TopLevelTab.Home
 
-/** The bottom bar shows only when a tab is on top; full-screen destinations hide it. */
+/** The bottom bar shows when a tab is on top, and on Spese di categoria; other full-screen destinations hide it. */
 fun showsBottomBar(backStack: List<NavKey>): Boolean =
-    backStack.lastOrNull().let { top -> TopLevelTab.entries.any { it.key == top } }
+    backStack.lastOrNull().let { top -> top is CategoryExpensesKey || TopLevelTab.entries.any { it.key == top } }

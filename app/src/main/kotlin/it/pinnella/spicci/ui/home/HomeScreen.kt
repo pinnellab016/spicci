@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +48,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.DayGroup
@@ -60,6 +58,7 @@ import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
+import it.pinnella.spicci.ui.components.TodayRefreshEffect
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.components.formatShortDate
 import it.pinnella.spicci.ui.theme.AmountStyles
@@ -67,8 +66,6 @@ import it.pinnella.spicci.ui.theme.Radius
 import it.pinnella.spicci.ui.theme.Spacing
 import it.pinnella.spicci.ui.theme.spicciColors
 import java.time.LocalDate
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Test tags, also resource ids for Maestro. */
 object HomeTags {
@@ -96,19 +93,9 @@ fun HomeScreen(
     snackbarShown: Boolean = false,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.refreshToday()
-        // While the Home stays open, "today" moves on at midnight too: at the end of a month the
-        // current month follows (a past month picked by the user stays).
-        val midnight = scope.launch {
-            while (true) {
-                delay(viewModel.millisUntilTomorrow())
-                viewModel.refreshToday()
-            }
-        }
-        onPauseOrDispose { midnight.cancel() }
-    }
+    // While the Home stays open, "today" moves on at midnight too: at the end of a month the
+    // current month follows (a past month picked by the user stays).
+    TodayRefreshEffect(viewModel, viewModel::refreshToday, viewModel::millisUntilTomorrow)
     HomeContent(
         state = state,
         onAddExpense = onAddExpense,

@@ -7,8 +7,82 @@
     <string name="nav_report">Report</string>
     <string name="nav_settings">Impostazioni</string>
 
-    <!-- Tabs still empty (filled in later milestones) -->
-    <string name="report_empty">Qui vedrai la ripartizione per categoria, l\'andamento e il confronto tra mesi.</string>
+    <!-- Report -->
+    <string name="report_title">Report</string>
+    <string name="report_tab_categories">Categorie</string>
+    <string name="report_tab_trend">Andamento</string>
+    <string name="report_tab_months">Mesi</string>
+    <string name="report_previous_month">Mese precedente</string>
+    <string name="report_next_month">Mese successivo</string>
+    <!-- %1$s: month with its preposition ("a novembre") -->
+    <string name="report_empty_month">Nessuna spesa %1$s</string>
+    <string name="report_empty_months">Ancora nessuna spesa negli ultimi 12 mesi.</string>
+    <!-- Categorie. %1$s: month with its preposition ("a novembre") -->
+    <plurals name="report_categories_summary">
+        <item quantity="one">Speso %1$s in %2$d categoria</item>
+        <item quantity="many">Speso %1$s in %2$d categorie</item>
+        <item quantity="other">Speso %1$s in %2$d categorie</item>
+    </plurals>
+    <!-- %1$d: whole percent -->
+    <string name="report_percent">%1$d%%</string>
+    <!-- %1$d: always 1: a share that is not zero but rounds to zero -->
+    <string name="report_percent_below_one">&lt;%1$d%%</string>
+    <!-- Read by the screen reader for one category row. %1$s: name, %2$s: amount, %3$s: share ("16%" or "<1%") -->
+    <string name="report_category_row_description">%1$s: %2$s, %3$s del totale. Tocca per vedere le spese</string>
+    <!-- Andamento. %1$d: day shown, %2$d: days in the month -->
+    <string name="report_trend_day_of">Speso al giorno %1$d di %2$d</string>
+    <!-- %1$s: month with its preposition ("a ottobre"): a month that is over -->
+    <string name="report_trend_past">Speso %1$s</string>
+    <string name="report_legend_spent">Spesa cumulata</string>
+    <!-- %1$s: amount the even pace gives today -->
+    <string name="report_legend_pace_today">Ritmo uniforme: %1$s a oggi</string>
+    <string name="report_legend_pace">Ritmo uniforme</string>
+    <!-- %1$s: amount such as "1.400,00 €" -->
+    <string name="report_legend_budget">Budget: %1$s</string>
+    <string name="report_chart_budget_label">Budget</string>
+    <!-- %1$s: amount per day, %2$d: days left, today included -->
+    <plurals name="report_trend_to_stay">
+        <item quantity="one">Per restare nel budget: %1$s al giorno per %2$d giorno, oggi incluso.</item>
+        <item quantity="many">Per restare nel budget: %1$s al giorno per %2$d giorni, oggi incluso.</item>
+        <item quantity="other">Per restare nel budget: %1$s al giorno per %2$d giorni, oggi incluso.</item>
+    </plurals>
+    <!-- Description of the Andamento chart. %1$s: month in lower case with year, %2$s: spent, %3$d: day -->
+    <string name="report_trend_chart_description">Spesa cumulata di %1$s: %2$s al giorno %3$d</string>
+    <!-- Parts added to the description of the chart. %1$s: the amount -->
+    <string name="report_trend_chart_budget_under">sotto il budget di %1$s</string>
+    <string name="report_trend_chart_budget_over">sopra il budget di %1$s</string>
+    <string name="report_trend_chart_budget_equal">pari al budget di %1$s</string>
+    <string name="report_trend_chart_pace_above">sopra il ritmo uniforme di %1$s</string>
+    <string name="report_trend_chart_pace_below">sotto il ritmo uniforme di %1$s</string>
+    <string name="report_trend_chart_pace_equal">pari al ritmo uniforme di %1$s</string>
+    <!-- Mesi. %1$s: month in capitals with year ("Ottobre 2026"), %2$s: amount over or under the budget -->
+    <string name="report_months_over">%1$s · %2$s sopra il budget</string>
+    <string name="report_months_under">%1$s · %2$s sotto il budget</string>
+    <!-- %1$s: month name ("Novembre"), %2$d: days of the month passed, %3$d: days in the month -->
+    <string name="report_months_partial_note">%1$s è parziale: %2$d giorni su %3$d</string>
+    <!-- %1$s: month name ("Ottobre"), %2$s: month name before ("settembre") -->
+    <string name="report_months_versus">%1$s rispetto a %2$s</string>
+    <string name="report_months_versus_partial">%1$s (parziale) rispetto a %2$s</string>
+    <string name="report_delta_unchanged">invariato</string>
+    <string name="report_months_no_changes">Nessuna spesa in questi due mesi.</string>
+    <!-- Description of one bar. %1$s: month with year ("ottobre 2026"), %2$s: total -->
+    <string name="report_month_bar">%1$s: %2$s</string>
+    <string name="report_month_bar_selected">%1$s: %2$s, selezionato</string>
+    <string name="report_month_bar_partial">, mese in corso, parziale</string>
+    <!-- Description of the Mesi chart. %1$s: selected month with year, %2$s: its total -->
+    <string name="report_months_chart_description">Totale speso negli ultimi 12 mesi; %1$s selezionato con %2$s</string>
+    <string name="report_months_chart_budget">budget del mese %1$s</string>
+    <string name="report_months_chart_partial">%1$s parziale</string>
+    <!-- Spese di categoria -->
+    <!-- %1$s: month with year ("Novembre 2026"), %2$s: share ("16%" or "<1%") -->
+    <string name="category_expenses_subtitle">%1$s · %2$s del totale</string>
+    <string name="category_expenses_subtitle_month_only">%1$s</string>
+    <string name="category_expenses_subcategories">Sottocategorie</string>
+    <string name="category_expenses_list">Spese</string>
+    <string name="category_expenses_no_subcategory">Senza sottocategoria</string>
+    <string name="category_expenses_no_details">Nessun dettaglio</string>
+    <string name="category_expenses_empty">Nessuna spesa in questo mese.</string>
+    <string name="category_expenses_open">Modifica</string>
 
     <!-- Default payment methods, written into the database only when it is created -->
     <string name="payment_method_cash">Contanti</string>

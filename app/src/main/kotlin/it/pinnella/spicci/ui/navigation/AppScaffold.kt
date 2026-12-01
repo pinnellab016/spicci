@@ -52,10 +52,14 @@ import it.pinnella.spicci.ui.home.HomeScreen
 import it.pinnella.spicci.ui.home.HomeViewModel
 import it.pinnella.spicci.ui.payment.PaymentMethodsScreen
 import it.pinnella.spicci.ui.payment.PaymentMethodsViewModel
+import it.pinnella.spicci.ui.report.CategoryExpensesScreen
+import it.pinnella.spicci.ui.report.CategoryExpensesViewModel
 import it.pinnella.spicci.ui.report.ReportScreen
+import it.pinnella.spicci.ui.report.ReportViewModel
 import it.pinnella.spicci.ui.settings.SettingsScreen
 import it.pinnella.spicci.ui.settings.SettingsViewModel
 import it.pinnella.spicci.ui.theme.Spacing
+import java.time.YearMonth
 
 /**
  * Root of the app: one back stack (Navigation 3), the bottom bar with the three tabs, full-screen
@@ -141,7 +145,21 @@ fun AppScaffold(container: AppContainer) {
                         onSetBudget = { backStack.pushIfNotOnTop(BudgetKey) },
                     )
                 }
-                entry<ReportKey> { ReportScreen() }
+                entry<ReportKey> {
+                    ReportScreen(
+                        viewModel = viewModel(factory = ReportViewModel.factory(container)),
+                        onCategoryClick = { id, month -> backStack.pushIfNotOnTop(CategoryExpensesKey(id, month.toString())) },
+                    )
+                }
+                entry<CategoryExpensesKey> { key ->
+                    CategoryExpensesScreen(
+                        viewModel = viewModel(
+                            factory = CategoryExpensesViewModel.factory(container, key.categoryId, YearMonth.parse(key.month)),
+                        ),
+                        onBack = { backStack.popIf(key) },
+                        onExpenseClick = { id -> backStack.pushIfNotOnTop(EditExpenseKey(id)) },
+                    )
+                }
                 entry<SettingsKey> {
                     SettingsScreen(
                         viewModel = viewModel(factory = SettingsViewModel.factory(container)),

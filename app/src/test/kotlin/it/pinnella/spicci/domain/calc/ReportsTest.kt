@@ -273,4 +273,24 @@ class ReportsTest {
         assertEquals(listOf(SubcategoryTotal(10, 5)), subcategoryTotals(listOf(expense(1, 5, 10)), emptyMap()))
         assertEquals(emptyList<SubcategoryTotal>(), subcategoryTotals(emptyList(), emptyMap()))
     }
+
+    // --- Mesi: which month is chosen ---
+
+    @Test
+    fun comparisonOpensOnTheLastFinishedMonth() {
+        assertEquals(YearMonth.of(2026, 10), comparisonSelection(null, nov))
+        assertEquals(YearMonth.of(2025, 12), comparisonSelection(null, YearMonth.of(2026, 1)))
+    }
+
+    @Test
+    fun comparisonKeepsAnyOfTheTwelveBarsIncludingTheCurrentMonth() {
+        assertEquals(nov, comparisonSelection(nov, nov))
+        assertEquals(YearMonth.of(2025, 12), comparisonSelection(YearMonth.of(2025, 12), nov))
+    }
+
+    @Test
+    fun comparisonIgnoresAMonthOutsideTheTwelveBars() {
+        assertEquals(YearMonth.of(2026, 10), comparisonSelection(YearMonth.of(2025, 11), nov))
+        assertEquals(YearMonth.of(2026, 10), comparisonSelection(YearMonth.of(2026, 12), nov))
+    }
 }

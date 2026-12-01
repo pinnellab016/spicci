@@ -136,6 +136,13 @@ fun monthlyComparison(current: YearMonth, totalsByMonth: Map<YearMonth, Long>, b
         )
     }
 
+/**
+ * The month chosen in the Mesi report (docs/SPEC.md, "Chiarimenti"): the one tapped if it is one of the 12
+ * bars, otherwise the last month that is over (October in November, whatever the tapped month was).
+ */
+fun comparisonSelection(picked: YearMonth?, current: YearMonth): YearMonth =
+    if (picked != null && picked <= current && picked >= current.minusMonths(11)) picked else current.minusMonths(1)
+
 /** Rule 7: change of one category from the month before, in euro. */
 data class CategoryDelta(
     val categoryId: Long,

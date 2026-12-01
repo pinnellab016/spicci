@@ -22,6 +22,8 @@ import it.pinnella.spicci.domain.calc.totalsIn
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.home.HomeViewModel
+import it.pinnella.spicci.ui.report.CategoryExpensesViewModel
+import it.pinnella.spicci.ui.report.ReportViewModel
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
@@ -115,6 +117,39 @@ class ReportTotalsTest {
         withTimeout(5_000) { viewModel.uiState.first { it.loaded && it.month == month } }.summary!!.spentCents
     }
 
+    /** What the three report tabs and Spese di categoria show for [month], read from the real ViewModels. */
+    private fun screensTotals(month: YearMonth): List<Pair<String, Long>> = runBlocking {
+        val state = buildMap<String, Any?> {
+            if (month != current) put(ReportViewModel.KEY_MONTH, month.toString())
+            put(ReportViewModel.KEY_BAR, month.toString())
+        }
+        val report = ReportViewModel(expenses, categories, budgets, clock, SavedStateHandle(state))
+        created += report
+        val shown = withTimeout(5_000) { report.categoriesState.first { it.loaded && it.month == month } }
+        val trend = withTimeout(5_000) { report.trendState.first { it.loaded && it.month == month } }
+        val result = mutableListOf(
+            "Categorie (totale)" to shown.totalCents,
+            "Categorie (righe)" to shown.rows.sumOf { it.share.amountCents },
+            "Andamento" to trend.spentCents,
+        )
+        // Mesi: only the 12 bars can be chosen; the oldest month of the test has none.
+        if (month >= current.minusMonths(11)) {
+            val months = withTimeout(5_000) { report.monthsState.first { it.loaded && it.selected == month } }
+            result += "Mesi (barra)" to months.selectedBar!!.totalCents
+            result += "Mesi (variazione)" to months.deltas.sumOf { it.currentCents }
+        }
+        shown.rows.forEach { row ->
+            val details = CategoryExpensesViewModel(row.share.categoryId, month, expenses, categories, methods)
+            created += details
+            val page = withTimeout(5_000) { details.uiState.first { it.loaded } }
+            assertEquals("Spese di categoria, $month", row.share.amountCents, page.totalCents)
+            assertEquals("Elenco, $month", row.share.amountCents, totalCents(page.expenses))
+            assertEquals("Sottocategorie, $month", row.share.amountCents, page.subcategories.sumOf { it.amountCents })
+            assertEquals("Quota, $month", row.share, page.share)
+        }
+        result
+    }
+
     private fun assertEveryTotalAgrees(month: YearMonth) = runBlocking {
         val raw = db.backupDao().expenses()
             .filter { YearMonth.from(LocalDate.ofEpochDay(it.dateEpochDay)) == month }
@@ -144,7 +179,8 @@ class ReportTotalsTest {
             "Mesi" to mesi,
             "Spese di categoria" to speseDiCategoria,
             "Mesi per categoria" to totalsByCategory(totalsIn(month, yearTotals)).values.sum(),
-        ).forEach { (name, total) -> assertEquals("$name, $month", expected.getValue("raw"), total) }
+        ).plus(screensTotals(month))
+            .forEach { (name, total) -> assertEquals("$name, $month", expected.getValue("raw"), total) }
     }
 
     @Test

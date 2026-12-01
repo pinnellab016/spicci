@@ -57,4 +57,22 @@ class EuroTest {
         assertEquals("123.456", groupThousands("123456"))
         assertEquals("1.234.567", groupThousands("1234567"))
     }
+
+    @Test
+    fun wholeEurosRoundHalfUpAndGroupThousands() {
+        assertEquals("0", formatWholeEuros(0))
+        assertEquals("0", formatWholeEuros(49))
+        assertEquals("1", formatWholeEuros(50))
+        assertEquals("700", formatWholeEuros(70_000))
+        assertEquals("1.400", formatWholeEuros(140_000))
+        assertEquals("1.463", formatWholeEuros(146_250))
+        assertEquals("999.999", formatWholeEuros(99_999_949))
+    }
+
+    @Test
+    fun signedEuroAlwaysWritesPlusOrMinus() {
+        assertEquals("+38,20${NO_BREAK_SPACE}€", formatSignedEuro(3_820))
+        assertEquals("${MINUS_SIGN}21,50${NO_BREAK_SPACE}€", formatSignedEuro(-2_150))
+        assertEquals("0,00${NO_BREAK_SPACE}€", formatSignedEuro(0))
+    }
 }

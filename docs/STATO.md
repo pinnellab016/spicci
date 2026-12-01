@@ -1,20 +1,23 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 30 novembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
+Aggiornato il 1 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
 riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa vanno in `docs/storia/M<n>.md`.
 
 ## Dove siamo
 
-- **M5 (Categorie, metodi di pagamento e Impostazioni) completata e collaudata il 30/11/2026**, versione **0.6.1**
-  (`versionCode 8`). Prossima tappa: **M6 (Report)**, non iniziata. Si parte solo con il via dell'utente.
+- **M6 (Report) in corso: Sessione A (dominio e dati) fatta il 1/12/2026.** Prossima: **Sessione B (interfaccia)**,
+  istruzioni in `docs/sessioni/M6.md`. Commit di inizio tappa: `a3735d0`.
+- Sessione A: `NewCategoryViewModel` vuole sempre `expenses`, `recentlyDeleted` e `clock`; query dei totali per
+  `(giorno, categoria)` e delle spese di una categoria in un mese (nessun filtro `archived`); **la Home prende lo speso
+  da quella query**; funzioni pure dei report e della geometria dei grafici con test; criterio 8 provato su dati
+  casuali (`ReportTotalsTest`), `ArchiveKeepsTotalsTest` esteso ai report. Suite completa, lint e CI non ancora
+  rifatti: si fanno nella Sessione C.
+- M5 completata e collaudata il 30/11/2026, versione **0.6.1** (`versionCode 8`).
 - **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre **sopra** la versione precedente
   (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
 - Sul telefono virtuale `Medium_Phone_API_37.0` ci sono dati di prova reimportati (60 spese). Sul telefono vero
   dell'utente l'app è già in uso (criterio 1 dei 5 secondi superato il 29/11/2026).
-- Test JVM: 431. Flussi Maestro: `01`–`07`, `09`. CI verde sull'ultimo commit di codice di M5.
-- **Revisione di M5 fatta il 1/12/2026**: nessun difetto su calcoli e dati. Istruzioni di M6 in `docs/sessioni/M6.md`
-  (decisioni sui report chiuse dalla revisione, in `docs/SPEC.md`, "Chiarimenti": l'utente può cambiarle).
-- Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
+- Test JVM: 431 di M5 più 42 nuovi (Sessione A). Flussi Maestro: `01`–`07`, `09`. Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto
 
@@ -33,11 +36,17 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - **M5, eliminazione**: "si elimina solo senza spese" è `canDeleteItem` (dominio) con il conteggio di
   `ExpenseRepository.countUsing` e la spesa in attesa di Annulla di `RecentlyDeleted.waiting(now)`. Ogni nuova via per
   eliminare una spesa deve usare `deleteExpenseWithUndo`.
-- **M6, report**: le spese di categorie, sottocategorie e metodi archiviati contano in tutti i totali (regola 9; test
-  `ArchiveKeepsTotalsTest` da estendere ai report). I report devono leggere anche le archiviate (`observeAll`, non
-  `observeActive`).
-- **M6, colori**: la Modifica categoria permette di cambiare colore e icona: i grafici devono leggerli dal database a
-  ogni apertura, non memorizzarli.
+- **M6, cosa c'è per l'interfaccia** (Sessione A): `ExpenseRepository.observeDayCategoryTotals(from, to)` (mesi
+  interi) e `observeCategoryMonth(categoryId, month)`. In `domain/calc/Reports.kt`: `spentCents`, `totalsIn`,
+  `totalsByCategory/Day/Month`, `percentRounded`, `categoryBreakdown` (con `belowOnePercent` per "<1%"),
+  `cumulativeByDay`, `uniformPaceCents`, `monthlyComparison` (`MonthBar` con `partial`, `overBudget`,
+  `differenceFromBudgetCents`), `categoryDeltas`, `subcategoryTotals` ("Senza sottocategoria" = id null, in fondo).
+  In `ChartGeometry.kt`: frazioni 0..1 (`monthsChartGeometry`, `trendChartGeometry`, `shareBarFraction`, `dayEndX`):
+  il Canvas moltiplica soltanto. **Ogni totale dei report deve venire da `observeDayCategoryTotals`** (criterio 8);
+  Mesi legge 13 mesi (le 12 barre e il mese prima della prima, per la variazione). Le posizioni per gli spareggi
+  vengono da `observeAll()` (archiviate incluse). Colori e icone: letti dal database a ogni apertura, mai memorizzati.
+- Il selettore del mese dei report deve usare la stessa regola della Home (`shownMonth`): mai un mese dopo oggi.
+- Mesi, "X € sopra/sotto il budget": a differenza zero la specifica non dice nulla; se serve un testo, chiedere.
 - **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
   migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese
@@ -47,9 +56,6 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   compatibile con `validateBackup`, altrimenti l'export rifiuta i dati ("dati non esportabili"). In particolare: nomi
   sempre con `trim()` e unici tra gli attivi con `normalizeName`, `colorIndex` 0–9, id da 1. **Cambiare il formato del
   file vuol dire `schemaVersion` 2** e una funzione pura di aggiornamento v1 → v2 (piano, sezione 5).
-- **M6, report**: il piano (§4) vuole Home e tre report dalla stessa query dei totali per `(giorno, categoria)`. Oggi la
-  Home somma in Kotlin (`totalCents`) le spese del mese che già legge per l'elenco: in M6, quando arriva quella query,
-  far passare anche la Home da lì (criterio 8, totali coincidenti per costruzione).
 - Home e Budget mensile aggiornano "oggi" alla ripresa e con un timer fino alla mezzanotte successiva
   (`millisUntilNextDay`). Il mese scelto nella Home sta in `SavedStateHandle` con la chiave `month` (assente = mese corrente).
 - Per provare un aggiornamento senza perdere i dati e far girare anche Maestro (che li azzera): prima l'aggiornamento e

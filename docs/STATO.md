@@ -13,8 +13,8 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   `ReportTotalsTest` esteso ai ViewModel veri, `ReportScreenshotTest` (PNG di tutte le schermate, chiaro e scuro,
   Categorie anche a `fontScale` 1,5, confrontati a occhio: restano da rifare nella Sessione C). Suite completa, lint,
   Maestro `08_report` e CI non ancora rifatti.
-- **Da chiedere all'utente (non deciso dalla specifica):** in Mesi, a differenza zero dal budget (speso uguale al
-  budget) ho scritto solo il mese, senza "X € sopra/sotto il budget".
+- **Deciso dall'utente (1/12/2026):** in Mesi, con speso uguale al budget, si scrive solo il mese, senza
+  "X € sopra/sotto il budget".
 - M5 completata e collaudata il 30/11/2026, versione **0.6.1** (`versionCode 8`).
 - **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre **sopra** la versione precedente
   (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
@@ -55,7 +55,7 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   permettono di più). Scelte non scritte nella specifica: mese in corso scelto in Mesi = barra con riempimento
   chiaro e bordo tratteggiato; Andamento di un mese passato col budget tiene la diagonale del ritmo (legenda senza
   importo) e mostra lo sforamento se c'è; Spese di categoria nasconde "Sottocategorie" se la categoria non ne usa.
-- Mesi, "X € sopra/sotto il budget": a differenza zero la specifica non dice nulla; ora mostra solo il mese. Da chiedere.
+- Mesi, "X € sopra/sotto il budget": a differenza zero si mostra solo il mese (deciso dall'utente il 1/12/2026).
 - **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
   migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese

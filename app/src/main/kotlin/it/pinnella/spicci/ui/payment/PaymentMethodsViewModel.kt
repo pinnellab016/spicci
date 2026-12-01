@@ -10,6 +10,7 @@ import it.pinnella.spicci.data.repo.CreatePaymentMethodResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.ItemChange
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.validation.ListItem
 import it.pinnella.spicci.ui.components.ItemDialogLogic
@@ -32,8 +33,8 @@ data class PaymentMethodsUiState(
     val active: List<PaymentMethod> = emptyList(),
     /** Section "Archiviati". */
     val archived: List<PaymentMethod> = emptyList(),
-    /** F18: the method New expense would propose ("Ultimo usato"), same query as New expense. */
-    val lastUsedId: Long? = null,
+    /** F18: the method New expense proposes ("Predefinito"), the same rule as New expense: [defaultPaymentMethodId]. */
+    val defaultId: Long? = null,
     val dialog: ItemDialogState? = null,
     val message: PaymentMethodsMessage? = null,
     /** Bumped when a reorder was refused (the list changed meanwhile): the page drops the order it showed. */
@@ -71,15 +72,14 @@ class PaymentMethodsViewModel(
 
     val uiState: StateFlow<PaymentMethodsUiState> = combine(
         methods.observeAll(),
-        expenses.observeLastUsedPaymentMethodId(),
         dialogLogic.state,
         message,
         revision,
-    ) { all, lastUsedId, dialog, shownMessage, shownRevision ->
+    ) { all, dialog, shownMessage, shownRevision ->
         PaymentMethodsUiState(
             active = all.filter { !it.archived },
             archived = all.filter { it.archived },
-            lastUsedId = lastUsedId,
+            defaultId = defaultPaymentMethodId(all),
             dialog = dialog,
             message = shownMessage,
             revision = shownRevision,

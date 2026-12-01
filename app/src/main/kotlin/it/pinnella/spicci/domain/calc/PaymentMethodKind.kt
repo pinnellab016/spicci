@@ -1,5 +1,7 @@
 package it.pinnella.spicci.domain.calc
 
+import it.pinnella.spicci.domain.model.PaymentMethod
+
 import it.pinnella.spicci.domain.validation.normalizeName
 
 /** What a payment method is, to pick its icon (decided after M5: different icons, no icon stored). */
@@ -25,3 +27,13 @@ fun paymentMethodKind(name: String): PaymentMethodKind {
         else -> PaymentMethodKind.Other
     }
 }
+
+/**
+ * The method New expense proposes (docs/SPEC.md, F18, changed after M6): always cash, the first active method (by
+ * position) whose name says cash ([paymentMethodKind]). Null when there is none: then no method is proposed.
+ */
+fun defaultPaymentMethodId(methods: List<PaymentMethod>): Long? =
+    methods.filter { !it.archived }
+        .sortedBy { it.position }
+        .firstOrNull { paymentMethodKind(it.name) == PaymentMethodKind.Cash }
+        ?.id

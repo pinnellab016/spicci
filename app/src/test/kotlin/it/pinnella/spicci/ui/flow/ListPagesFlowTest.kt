@@ -337,13 +337,14 @@ class ListPagesFlowTest {
     // --- Payment methods ---
 
     @Test
-    fun lastUsedMethodIsMarkedAndANewMethodGoesAtTheEnd() {
+    fun defaultMethodIsMarkedAndANewMethodGoesAtTheEnd() {
+        // Cash is the default, whatever the last expense used (F18, changed after M6).
         val card = methods().first { it.name == "Carta" }.id
         stored(1_000, methodId = card)
         launchApp()
         openSettingsPage(SettingsTags.PAYMENT_METHODS)
-        compose.waitUntilAtLeastOneExists(hasText("Ultimo usato", substring = true), 5_000)
-        compose.onNodeWithText("Ultimo usato: proposto alla prossima spesa", useUnmergedTree = true).assertIsDisplayed()
+        compose.waitUntilAtLeastOneExists(hasText("Predefinito", substring = true), 5_000)
+        compose.onNodeWithText("Predefinito: proposto a ogni nuova spesa", useUnmergedTree = true).assertIsDisplayed()
 
         compose.onNodeWithTag(PaymentMethodsTags.ADD).performClick()
         waitForTag(ManagedListTags.DIALOG_NAME)

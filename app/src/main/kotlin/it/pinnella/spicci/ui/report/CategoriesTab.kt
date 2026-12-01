@@ -32,6 +32,7 @@ import it.pinnella.spicci.domain.calc.shareBarFraction
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.categoryColor
+import it.pinnella.spicci.ui.components.monthSwipe
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.theme.Spacing
 import java.time.YearMonth
@@ -45,7 +46,7 @@ fun CategoriesTab(
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth),
         contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, bottom = Spacing.s4),
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {

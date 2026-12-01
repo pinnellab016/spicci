@@ -313,40 +313,4 @@ class ExpenseEditingTest {
         expenses.restore(removed)
         assertEquals(Usage(1, 7), expenses.observeCategoryUsage(today).first()[fun_])
     }
-
-    // --- Last used payment method (F18) ---
-
-    @Test
-    fun noExpenseWithAMethodMeansNoProposal() = runTest {
-        add(100)
-        assertNull(expenses.observeLastUsedPaymentMethodId().first())
-    }
-
-    @Test
-    fun lastMethodIsTheOneOfTheMostRecentlyCreatedExpense() = runTest {
-        add(100, methodId = cash, createdAt = 10)
-        // Entered later but dated earlier: creation moment decides, not the date.
-        add(100, methodId = transfer, date = today.minusDays(20), createdAt = 30)
-        add(100, methodId = card, createdAt = 20)
-        // The newest expense has no method: it is skipped.
-        add(100, createdAt = 40)
-        assertEquals(transfer, expenses.observeLastUsedPaymentMethodId().first())
-    }
-
-    @Test
-    fun archivedMethodIsSkipped() = runTest {
-        add(100, methodId = cash, createdAt = 10)
-        add(100, methodId = card, createdAt = 20)
-        db.sql("UPDATE payment_method SET archived = 1 WHERE id = $card")
-        assertEquals(cash, expenses.observeLastUsedPaymentMethodId().first())
-        db.sql("UPDATE payment_method SET archived = 1 WHERE id = $cash")
-        assertNull(expenses.observeLastUsedPaymentMethodId().first())
-    }
-
-    @Test
-    fun sameCreationMomentFallsBackToTheHigherId() = runTest {
-        add(100, methodId = cash, createdAt = 10)
-        add(100, methodId = card, createdAt = 10)
-        assertEquals(card, expenses.observeLastUsedPaymentMethodId().first())
-    }
 }

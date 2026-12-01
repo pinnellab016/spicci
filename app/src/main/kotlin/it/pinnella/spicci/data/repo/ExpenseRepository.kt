@@ -109,9 +109,6 @@ class ExpenseRepository(private val db: AppDatabase) {
     /** F17: creation moment (milliseconds UTC) of the first expense entered; null without expenses. */
     fun observeFirstCreatedAt(): Flow<Long?> = dao.observeFirstCreatedAt()
 
-    /** F18: the method to propose in New expense, or null. */
-    fun observeLastUsedPaymentMethodId(): Flow<Long?> = dao.observeLastActivePaymentMethodId()
-
     private suspend fun checkDraft(draft: ExpenseDraft, today: LocalDate) {
         val owner = draft.subcategoryId?.let { categoryDao.subcategory(it)?.categoryId }
         val errors = validateExpenseDraft(draft, today, subcategoryOwnerId = owner)

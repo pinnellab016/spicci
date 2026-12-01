@@ -209,12 +209,25 @@ class ExpenseEditorViewModelTest {
     }
 
     @Test
-    fun lastUsedMethodIsProposed() {
+    fun cashIsProposedWhateverWasUsedLast() {
         stored(100, methodId = cash, createdAt = 1)
         stored(100, methodId = card, createdAt = 2)
         val vm = editor(EditorMode.New)
-        assertEquals(card, vm.waitFor { it.selectedPaymentMethod != null }.selectedPaymentMethod?.id)
+        assertEquals(cash, vm.waitFor { it.selectedPaymentMethod != null }.selectedPaymentMethod?.id)
 
+        vm.type("5")
+        vm.selectCategory(food)
+        vm.save()
+        vm.waitFor { it.done }
+        assertEquals(cash, month().maxBy { it.id }.paymentMethodId)
+    }
+
+    @Test
+    fun choosingAnotherMethodWinsOverCash() {
+        val vm = editor(EditorMode.New)
+        vm.waitFor { it.selectedPaymentMethod != null }
+        vm.selectPaymentMethod(card)
+        assertEquals(card, vm.uiState.value.selectedPaymentMethod?.id)
         vm.type("5")
         vm.selectCategory(food)
         vm.save()
@@ -223,8 +236,7 @@ class ExpenseEditorViewModelTest {
     }
 
     @Test
-    fun choosingNoneWinsOverTheLastUsedMethod() {
-        stored(100, methodId = card)
+    fun choosingNoneWinsOverCash() {
         val vm = editor(EditorMode.New)
         vm.waitFor { it.selectedPaymentMethod != null }
         vm.selectPaymentMethod(null)
@@ -237,10 +249,17 @@ class ExpenseEditorViewModelTest {
     }
 
     @Test
-    fun withoutHistoryNoMethodIsProposed() {
+    fun withoutAnActiveCashMethodNoneIsProposed() {
+        runBlocking { db.sql("UPDATE payment_method SET archived = 1 WHERE id = $cash") }
         val vm = editor(EditorMode.New)
-        val state = vm.waitFor { it.paymentMethods.isNotEmpty() }
-        assertNull(state.selectedPaymentMethod)
+        assertNull(vm.waitFor { it.paymentMethods.isNotEmpty() }.selectedPaymentMethod)
+    }
+
+    @Test
+    fun withoutHistoryCashIsProposed() {
+        val vm = editor(EditorMode.New)
+        val state = vm.waitFor { it.selectedPaymentMethod != null }
+        assertEquals(cash, state.selectedPaymentMethod?.id)
         assertEquals(listOf("Contanti", "Carta", "Bonifico"), state.paymentMethods.map { it.name })
     }
 
@@ -615,7 +634,7 @@ class ExpenseEditorViewModelTest {
     }
 
     @Test
-    fun duplicateWithAnArchivedMethodProposesTheLastUsedOne() {
+    fun duplicateWithAnArchivedMethodProposesCash() {
         val original = stored(900, methodId = card, createdAt = 1)
         stored(100, methodId = cash, createdAt = 2)
         runBlocking { db.sql("UPDATE payment_method SET archived = 1 WHERE id = $card") }

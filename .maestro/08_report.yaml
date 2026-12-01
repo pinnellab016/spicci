@@ -38,9 +38,10 @@ name: 08 Report
     id: "key_5"
 - tapOn:
     id: "save_expense"
-# Seconda spesa: Svago, 7,50 €.
+# Seconda spesa: Svago, 7,50 €. Nuova spesa parte sempre con Contanti (F18, deciso dopo M6).
 - tapOn:
     id: "add_expense"
+- assertVisible: "Contanti"
 - tapOn:
     id: "new_category"
 - tapOn:
@@ -56,6 +57,17 @@ name: 08 Report
     id: "key_5"
 - tapOn:
     id: "save_expense"
+- assertVisible:
+    id: "budget_residual"
+    text: "80,00 €"
+# Swipe sulla Home: il dito a destra va al mese precedente (senza spese), a sinistra torna al mese corrente.
+- swipe:
+    start: 15%, 60%
+    end: 85%, 60%
+- assertVisible: "Nessuna spesa a .*"
+- swipe:
+    start: 85%, 60%
+    end: 15%, 60%
 - assertVisible:
     id: "budget_residual"
     text: "80,00 €"
@@ -125,6 +137,17 @@ name: 08 Report
 - assertVisible: "Nessuna spesa a .*"
 - tapOn:
     id: "report_month_next"
+- assertVisible:
+    id: "report_total"
+    text: "20,00 €"
+# Swipe nel Report: a destra il mese precedente, a sinistra di nuovo il corrente.
+- swipe:
+    start: 15%, 60%
+    end: 85%, 60%
+- assertVisible: "Nessuna spesa a .*"
+- swipe:
+    start: 85%, 60%
+    end: 15%, 60%
 - assertVisible:
     id: "report_total"
     text: "20,00 €"

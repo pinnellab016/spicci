@@ -37,7 +37,7 @@ Fonti: [AGP](https://developer.android.com/build/releases/gradle-plugin), [Kotli
 - **Navigation 3 con un solo back stack.** Le tre schede sostituiscono la radice, con Home sempre in fondo. Le schermate a tutto schermo si impilano sopra e nascondono la barra.
 - **Grafici su Canvas.** La geometria la calcolano funzioni pure testabili; il Canvas disegna soltanto.
 - **Stato.** Ogni schermata ha un `UiState` immutabile esposto come `StateFlow` e raccolto con `collectAsStateWithLifecycle`. Anche gli eventi una tantum (snackbar) sono stato.
-- **Ultimo metodo usato: derivato dal database**, non salvato in preferenze.
+- **Metodo predefinito: Contanti, derivato dall'elenco dei metodi** (`defaultPaymentMethodId`), non salvato in preferenze (dopo M6; prima era l'ultimo usato).
 - **Data dell'ultimo export in DataStore.** Dopo un import riuscito prende la data `exportedAt` del file importato.
 - **Icone.** Non usare `material-icons-extended`. Copiare le 30–40 icone necessarie come vector drawable e salvare nel database una chiave stabile (`"cart"`, `"home"`). Una chiave sconosciuta ripiega su un'icona generica.
 - **Tema.** Schemi chiaro e scuro scritti a mano da `docs/design/tokens.json`, senza colore dinamico né calcolo dal seed a runtime. Accento e i dieci colori categoria come colori estesi via `CompositionLocal`.

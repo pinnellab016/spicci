@@ -250,7 +250,7 @@
     <!-- Payment methods -->
     <string name="payment_methods_title">Metodi di pagamento</string>
     <string name="payment_methods_new">Nuovo metodo</string>
-    <string name="payment_methods_last_used">Ultimo usato: proposto alla prossima spesa</string>
+    <string name="payment_methods_default">Predefinito: proposto a ogni nuova spesa</string>
     <string name="payment_methods_help">Il metodo di pagamento è facoltativo. Trascina per riordinare; tocca un metodo per rinominarlo o archiviarlo.</string>
     <string name="payment_methods_archived">Archiviati</string>
     <string name="payment_methods_archived_note">Resta nello storico</string>

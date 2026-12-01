@@ -330,16 +330,4 @@ class ListManagementTest {
         assertEquals(1, expenses.countUsing(ListItem.Subcategory(market)))
         assertEquals(2, expenses.countUsing(ListItem.PaymentMethod(card)))
     }
-
-    @Test
-    fun archivedMethodIsNoLongerTheLastUsedOneAndComesBackWhenRestored() = runBlocking {
-        val food = category("Alimentari")
-        val card = activeMethods()[1].id
-        expense(food, methodId = card)
-        assertEquals(card, expenses.observeLastUsedPaymentMethodId().first())
-        methods.archive(card)
-        assertNull(expenses.observeLastUsedPaymentMethodId().first())
-        methods.restore(card)
-        assertEquals(card, expenses.observeLastUsedPaymentMethodId().first())
-    }
 }

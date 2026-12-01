@@ -48,6 +48,7 @@ import it.pinnella.spicci.domain.money.formatWholeEuros
 import it.pinnella.spicci.ui.components.WarningBadge
 import it.pinnella.spicci.ui.components.formatMonthInSentence
 import it.pinnella.spicci.ui.components.formatMonthTitle
+import it.pinnella.spicci.ui.components.monthSwipe
 import it.pinnella.spicci.ui.theme.Radius
 import it.pinnella.spicci.ui.theme.Spacing
 
@@ -58,6 +59,7 @@ fun TrendTab(state: TrendReportState, onPreviousMonth: () -> Unit, onNextMonth: 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
             .verticalScroll(rememberScrollState())
             .padding(start = Spacing.s4, end = Spacing.s4, bottom = Spacing.s4),
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),

@@ -188,7 +188,7 @@ class ListScreenshotTest {
         launch(dark)
         openSettings()
         compose.onNodeWithTag(SettingsTags.PAYMENT_METHODS).performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Ultimo usato", substring = true), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("Predefinito", substring = true), 5_000)
         shoot("metodi_di_pagamento", dark)
     }
 

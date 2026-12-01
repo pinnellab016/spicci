@@ -11,7 +11,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
@@ -182,6 +186,27 @@ class BudgetHomeFlowTest {
         compose.onNodeWithTag(HomeTags.NEXT_MONTH).performClick()
         waitForMonth("Novembre 2026")
         compose.onNodeWithTag(HomeTags.NEXT_MONTH).assertIsNotEnabled()
+    }
+
+    @Test
+    fun swipingSidewaysMovesBetweenMonthsAndStopsAtTheCurrentOne() {
+        addExpense(4_500, LocalDate.of(2026, 10, 31))
+        launchApp()
+        waitForMonth("Novembre 2026")
+        // Forward from the current month: nothing happens.
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
+
+        // A finger moving to the right goes back.
+        compose.onRoot().performTouchInput { swipeRight() }
+        waitForMonth("Ottobre 2026")
+        waitForText(euro("45,00 €"))
+        compose.onRoot().performTouchInput { swipeRight() }
+        waitForMonth("Settembre 2026")
+        // A finger moving to the left goes forward again.
+        compose.onRoot().performTouchInput { swipeLeft() }
+        waitForMonth("Ottobre 2026")
     }
 
     @Test

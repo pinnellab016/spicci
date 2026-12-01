@@ -12,7 +12,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.testContainer
@@ -130,6 +134,35 @@ class ReportFlowTest {
         compose.onNodeWithTag(ReportTags.PREVIOUS_MONTH).performClick()
         waitForTag(ReportTags.EMPTY)
         compose.onNodeWithTag(ReportTags.EMPTY).assertTextEquals("Nessuna spesa a settembre")
+    }
+
+    @Test
+    fun swipingSidewaysMovesTheMonthOfCategoriesAndTrendButNotOfMonths() {
+        openReport()
+        waitForText(euro("808,30 €"))
+        compose.onRoot().performTouchInput { swipeRight() }
+        waitForText(euro("770,00 €"))
+        compose.onNodeWithTag(ReportTags.MONTH_TITLE).assertTextEquals("Ottobre 2026")
+        compose.onRoot().performTouchInput { swipeLeft() }
+        waitForText(euro("808,30 €"))
+        compose.onNodeWithTag(ReportTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ReportTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
+
+        // Andamento follows the same month.
+        compose.onNodeWithTag(ReportTags.TAB_TREND).performClick()
+        waitForTag(ReportTags.TREND_CHART)
+        compose.onRoot().performTouchInput { swipeRight() }
+        waitForText(euro("770,00 €"))
+        compose.onNodeWithTag(ReportTags.SUBTITLE).assertTextEquals("Speso a ottobre")
+
+        // Mesi has no month selector: a swipe changes nothing there.
+        compose.onNodeWithTag(ReportTags.TAB_MONTHS).performClick()
+        waitForTag(ReportTags.MONTHS_CHART)
+        compose.onRoot().performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ReportTags.MONTHS_VERSUS).assertTextEquals("Ottobre rispetto a settembre")
     }
 
     @Test

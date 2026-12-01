@@ -109,11 +109,11 @@ name: 07 Archivia categoria
 - tapOn:
     id: "back"
 - assertVisible: "1 categoria, 0 sottocategorie"
-# Metodi di pagamento: Carta è l'ultimo usato; Bonifico, mai usato, si archivia e si ripristina.
+# Metodi di pagamento: Contanti è il predefinito; Bonifico, mai usato, si archivia e si ripristina.
 - tapOn:
     id: "settings_payment_methods"
 - assertVisible: "Metodi di pagamento"
-- assertVisible: "Ultimo usato: proposto alla prossima spesa"
+- assertVisible: "Predefinito: proposto a ogni nuova spesa"
 - takeScreenshot: 07_metodi
 - tapOn: "Bonifico"
 - assertVisible:

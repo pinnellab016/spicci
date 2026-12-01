@@ -49,7 +49,7 @@ Spicci registra le uscite personali su un solo telefono Android e mostra in ogni
 | F15 | Backup | Export di tutti i dati in un unico file, salvato dove sceglie l'utente. |
 | F16 | Backup | Import da file: sostituisce tutti i dati dopo conferma esplicita. Un file non valido non modifica nulla. |
 | F17 | Backup | Le Impostazioni mostrano la data dell'ultimo export e avvisano dopo 30 giorni senza backup. |
-| F18 | Pagamenti | Elenco modificabile dei metodi di pagamento (predefiniti: Contanti, Carta, Bonifico). L'inserimento propone l'ultimo usato. |
+| F18 | Pagamenti | Elenco modificabile dei metodi di pagamento (predefiniti: Contanti, Carta, Bonifico). L'inserimento propone Contanti. |
 | F19 | Spese | Duplicare una spesa esistente: la copia prende la data di oggi e si può modificare prima di salvare. |
 
 ## Schermate
@@ -104,7 +104,7 @@ Ogni regola diventa almeno un test.
 - **Nomi unici.** Confronto senza distinguere maiuscole e spazi iniziali o finali. Per riattivare una voce archiviata con un nome ormai occupato, va prima rinominata.
 - **Spesa con categoria archiviata.** In Modifica la categoria resta visibile e selezionata; Duplica chiede una categoria attiva.
 - **Metodi di pagamento.** Stessa regola delle categorie: si elimina se mai usato, altrimenti si archivia.
-- **Ultimo metodo usato.** È il metodo della spesa creata più di recente che ne ha uno non archiviato.
+- **Metodo predefinito (F18).** Nuova spesa parte sempre con Contanti, qualunque fosse l'ultimo metodo usato (deciso dall'utente dopo M6, al posto dell'"ultimo usato"). "Contanti" è il primo metodo attivo, per posizione, il cui nome dice contanti (anche se rinominato, ad esempio "Cash"); se non c'è, nessun metodo è proposto. Si cambia, o si toglie, toccando il metodo. Duplica, con il metodo della spesa archiviato, propone Contanti.
 - **Più usate (F9).** Conteggio delle spese degli ultimi 90 giorni; a parità, l'uso più recente, poi la posizione.
   "Uso più recente" è la spesa **inserita** più di recente (momento di creazione), qualunque sia la sua data
   (deciso dopo M2).

@@ -13,6 +13,7 @@ import it.pinnella.spicci.data.repo.CreateSubcategoryResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.domain.calc.Usage
+import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
 import it.pinnella.spicci.domain.calc.orderByUse
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
@@ -158,7 +159,6 @@ class ExpenseEditorViewModel(
         val categories: List<Category>,
         val subcategories: List<Subcategory>,
         val methods: List<PaymentMethod>,
-        val lastMethodId: Long?,
         val categoryUsage: Map<Long, Usage>,
         val subcategoryUsage: Map<Long, Usage>,
     )
@@ -172,10 +172,9 @@ class ExpenseEditorViewModel(
                 categories.observeAll(),
                 categories.observeAllSubcategories(),
                 paymentMethods.observeAll(),
-                expenses.observeLastUsedPaymentMethodId(),
                 combine(expenses.observeCategoryUsage(day), expenses.observeSubcategoryUsage(day), ::Pair),
-            ) { allCategories, allSubcategories, methods, lastMethodId, usage ->
-                Catalog(allCategories, allSubcategories, methods, lastMethodId, usage.first, usage.second)
+            ) { allCategories, allSubcategories, methods, usage ->
+                Catalog(allCategories, allSubcategories, methods, usage.first, usage.second)
             }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -453,7 +452,7 @@ class ExpenseEditorViewModel(
     }
 
     private fun effectiveMethodId(f: Form, known: Catalog?): Long? =
-        if (f.methodChosen) f.methodId else known?.lastMethodId
+        if (f.methodChosen) f.methodId else known?.methods?.let(::defaultPaymentMethodId)
 
     private inline fun edit(transform: (Form) -> Form) {
         val f = form.updateAndGet(transform)

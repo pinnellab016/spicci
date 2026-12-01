@@ -59,7 +59,7 @@ import sh.calvin.reorderable.ReorderableColumn
 /** Test tags, also resource ids for Maestro. */
 object PaymentMethodsTags {
     const val ADD = "payment_methods_add"
-    const val LAST_USED = "payment_method_last_used"
+    const val DEFAULT = "payment_method_default"
     fun method(id: Long) = "payment_method_row_$id"
     fun handle(id: Long) = "payment_method_handle_$id"
     fun restore(id: Long) = "restore_payment_method_$id"
@@ -163,7 +163,7 @@ fun PaymentMethodsContent(
             ActiveMethods(
                 methods = state.active,
                 revision = state.revision,
-                lastUsedId = state.lastUsedId,
+                defaultId = state.defaultId,
                 onOpen = onOpen,
                 onReorder = onReorder,
             )
@@ -201,7 +201,7 @@ fun PaymentMethodsContent(
 private fun ActiveMethods(
     methods: List<PaymentMethod>,
     revision: Int,
-    lastUsedId: Long?,
+    defaultId: Long?,
     onOpen: (PaymentMethod) -> Unit,
     onReorder: (List<Long>) -> Unit,
 ) {
@@ -222,7 +222,7 @@ private fun ActiveMethods(
                     val moves = moveActions(index, order.size) { to -> move(index, to) }
                     MethodRow(
                         method = method,
-                        lastUsed = method.id == lastUsedId,
+                        isDefault = method.id == defaultId,
                         handle = {
                             DragHandle(
                                 modifier = Modifier
@@ -244,7 +244,7 @@ private fun ActiveMethods(
 @Composable
 private fun MethodRow(
     method: PaymentMethod,
-    lastUsed: Boolean,
+    isDefault: Boolean,
     handle: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -285,12 +285,12 @@ private fun MethodRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (lastUsed) {
+            if (isDefault) {
                 Text(
-                    text = stringResource(R.string.payment_methods_last_used),
+                    text = stringResource(R.string.payment_methods_default),
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
                     color = colors.onSurfaceVariant,
-                    modifier = Modifier.testTag(PaymentMethodsTags.LAST_USED),
+                    modifier = Modifier.testTag(PaymentMethodsTags.DEFAULT),
                 )
             }
         }

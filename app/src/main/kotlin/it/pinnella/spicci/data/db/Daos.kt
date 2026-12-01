@@ -162,21 +162,6 @@ interface ExpenseDao {
         """,
     )
     fun observeSubcategoryUsage(fromEpochDay: Long): Flow<List<UsageRow>>
-
-    /**
-     * F18: the payment method of the most recently created expense that has one not archived.
-     * Null when no expense has an active method.
-     */
-    @Query(
-        """
-        SELECT e.paymentMethodId FROM expense e
-        JOIN payment_method p ON p.id = e.paymentMethodId
-        WHERE p.archived = 0
-        ORDER BY e.createdAt DESC, e.id DESC
-        LIMIT 1
-        """,
-    )
-    fun observeLastActivePaymentMethodId(): Flow<Long?>
 }
 
 @Dao

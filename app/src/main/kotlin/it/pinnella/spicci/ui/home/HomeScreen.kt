@@ -59,6 +59,7 @@ import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
+import it.pinnella.spicci.ui.components.monthSwipe
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.components.formatShortDate
 import it.pinnella.spicci.ui.theme.AmountStyles
@@ -132,7 +133,7 @@ fun HomeContent(
 ) {
     // 48 dp snackbar plus 16 dp gap.
     val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)) {
         Column(Modifier.fillMaxSize()) {
             MonthSelector(
                 title = formatMonthTitle(state.month),

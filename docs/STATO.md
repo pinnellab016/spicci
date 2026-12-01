@@ -5,19 +5,19 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **M6 (Report) consegnata il 1/12/2026, in attesa del collaudo dell'utente.** Versione **0.7.0** (`versionCode 9`),
-  APK release firmato in `app\build\outputs\apk\release\app-release.apk`. Dettagli, verifiche, confronto con i
-  mockup, contrasto e revisione in `docs/storia/M6.md`. Dopo il collaudo, prossima tappa: **M7** (icona dell'app,
-  R8, prove con 5.000 spese, conformità e accessibilità), istruzioni da scrivere in `docs/sessioni/M7.md`.
-- Verifiche di M6: suite completa, lint, permessi e `controlli.sh` verdi (495 test JVM), Maestro `01`–`09` 9/9 verdi
-  sull'APK release, firma verificata, aggiornamento sopra la 0.6.1 con dati intatti. CI da guardare dopo il push.
-- **Da provare dall'utente (collaudo M6)**, dopo un export: installare l'APK **sopra** la 0.6.1 (mai disinstallare),
-  poi nel Report: (1) Categorie: totale e percentuali del mese uguali alla Home, mese precedente con le frecce,
-  tocco su una categoria → sottocategorie e spese, tocco su una spesa → Modifica; (2) Andamento: curva, ritmo
-  uniforme, budget e "Per restare nel budget" (o lo sforamento); (3) Mesi: 12 barre, tocco su una barra, variazione
-  per categoria con segno e icona, mese in corso segnato come parziale; (4) tema scuro e carattere grande.
-  Da guardare: le barre di Mesi sono strette (circa 25 dp); le tre scelte non scritte nel mockup elencate in
-  `docs/storia/M6.md` ("Confronto con i mockup").
+- **M6 (Report) consegnata il 1/12/2026, con correzione 0.7.1: in attesa del collaudo dell'utente.** Versione
+  **0.7.1** (`versionCode 10`), APK release firmato in `appuild\outputspkeleasepp-release.apk`. Dettagli,
+  verifiche, confronto con i mockup, contrasto, revisione e la correzione in `docs/storia/M6.md`. Dopo il collaudo,
+  prossima tappa: **M7** (icona dell'app, R8, prove con 5.000 spese, conformità e accessibilità), istruzioni da
+  scrivere in `docs/sessioni/M7.md`.
+- **0.7.1 (richieste dell'utente nel collaudo):** swipe a destra/sinistra tra i mesi in Home e Report (Categorie e
+  Andamento); Nuova spesa parte sempre con **Contanti** (specifica F18 cambiata, "ultimo usato" tolto).
+- Verifiche: suite JVM, lint, permessi e `controlli.sh` verdi, Maestro `01`–`09` verdi sull'APK release (il `08` rilanciato
+  da solo dopo aver corretto il flusso), firma verificata. CI da guardare dopo il push della 0.7.1.
+- **Da provare dall'utente (collaudo)**, dopo un export: installare l'APK **sopra** la versione attuale (mai
+  disinstallare). (1) Swipe tra i mesi in Home e in Report (Categorie e Andamento); (2) Nuova spesa con Contanti già
+  scelto, cambiabile; (3) nel Report: Categorie, Andamento e Mesi come in `docs/storia/M6.md`; (4) tema scuro e
+  carattere grande. Da guardare: barre di Mesi strette (circa 25 dp) e tre scelte non scritte nel mockup.
 - **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre **sopra** la versione precedente
   (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
 - Sul telefono virtuale `Medium_Phone_API_37.0` i dati di prova sono stati azzerati da Maestro; il file

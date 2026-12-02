@@ -36,10 +36,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.debug.SampleDataRow
-import it.pinnella.spicci.ui.components.LimitedFontScale
 import it.pinnella.spicci.ui.backup.BackupScreen
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.budget.BudgetScreen
+import it.pinnella.spicci.ui.components.LimitedFontScale
 import it.pinnella.spicci.ui.budget.BudgetViewModel
 import it.pinnella.spicci.ui.category.CategoriesScreen
 import it.pinnella.spicci.ui.category.CategoriesViewModel
@@ -253,31 +253,31 @@ private fun NavBackStack<NavKey>.replaceTop(key: NavKey, replacement: NavKey) {
 private fun BottomBar(selected: TopLevelTab, onSelect: (TopLevelTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
     LimitedFontScale(max = 1.3f) {
-    NavigationBar(containerColor = colors.surfaceContainer) {
-        TopLevelTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            NavigationBarItem(
-                selected = isSelected,
-                onClick = { onSelect(tab) },
-                // "tab_home", "tab_report", "tab_settings": Maestro would otherwise confuse "Home" with the system key.
-                modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
-                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                label = {
-                    Text(
-                        text = stringResource(tab.label),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = colors.onSecondaryContainer,
-                    selectedTextColor = colors.onSurface,
-                    indicatorColor = colors.secondaryContainer,
-                    unselectedIconColor = colors.onSurfaceVariant,
-                    unselectedTextColor = colors.onSurfaceVariant,
-                ),
-            )
+        NavigationBar(containerColor = colors.surfaceContainer) {
+            TopLevelTab.entries.forEach { tab ->
+                val isSelected = tab == selected
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = { onSelect(tab) },
+                    // "tab_home", "tab_report", "tab_settings": Maestro would otherwise confuse "Home" with the system key.
+                    modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
+                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                    label = {
+                        Text(
+                            text = stringResource(tab.label),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = colors.onSecondaryContainer,
+                        selectedTextColor = colors.onSurface,
+                        indicatorColor = colors.secondaryContainer,
+                        unselectedIconColor = colors.onSurfaceVariant,
+                        unselectedTextColor = colors.onSurfaceVariant,
+                    ),
+                )
+            }
         }
-    }
     }
 }

@@ -51,8 +51,8 @@ android {
         }
         release {
             signingConfig = releaseSigning
-            // R8 is switched on in M7, as planned.
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

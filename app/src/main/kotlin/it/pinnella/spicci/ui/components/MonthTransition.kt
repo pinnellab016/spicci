@@ -15,7 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -54,10 +56,19 @@ fun <T> MonthTransition(
 ) {
     val month = monthOf(state)
     if (swipe == null) {
-        ArrowTransition(state, monthOf, modifier.clipToBounds(), swiped = false, content)
+        ArrowTransition(state, monthOf, modifier.clipToBounds(), swiped = false, hidden = { null }, content)
         return
     }
-    LaunchedEffect(month) { swipe.monthShown(month) }
+    // The month a swipe has just left: it must vanish at once, never show behind the new one.
+    val left = remember(swipe) { mutableStateOf<YearMonth?>(null) }
+    val turned = swipe.turnedFrom
+    if (turned != null && turned != month) left.value = turned
+    val shownMonth by rememberUpdatedState(month)
+    LaunchedEffect(month) {
+        // Changed with the arrows: the month left slides out as usual.
+        if (swipe.turnedFrom == null) left.value = null
+        swipe.monthShown(month)
+    }
     // The pages next to the one shown are built only while the finger moves them into view.
     val side by remember(swipe) { derivedStateOf { sign(swipe.offsetPx) } }
     val moving = swipe.movesWith(month)
@@ -75,6 +86,7 @@ fun <T> MonthTransition(
             monthOf,
             Modifier.fillMaxSize().graphicsLayer { translationX = if (swipe.movesWith(month)) swipe.offsetPx else 0f },
             swiped = swipe.turnedFrom != null,
+            hidden = { left.value?.takeIf { it != shownMonth } },
             content,
         )
     }
@@ -99,6 +111,8 @@ private fun <T> ArrowTransition(
     monthOf: (T) -> YearMonth,
     modifier: Modifier,
     swiped: Boolean,
+    /** A month that must not be drawn, even while it leaves. */
+    hidden: () -> YearMonth?,
     content: @Composable (T) -> Unit,
 ) {
     AnimatedContent(
@@ -108,7 +122,7 @@ private fun <T> ArrowTransition(
         transitionSpec = {
             if (swiped) {
                 // The new month is already in place, brought in by the finger: the old one goes at once.
-                ContentTransform(EnterTransition.None, fadeOut(tween(0)), sizeTransform = null)
+                ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
             } else {
                 val forward = monthOf(targetState) > monthOf(initialState)
                 val sign = if (forward) 1 else -1
@@ -120,5 +134,7 @@ private fun <T> ArrowTransition(
             }
         },
         label = "month",
-    ) { shown -> content(shown) }
+    ) { shown ->
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (monthOf(shown) == hidden()) 0f else 1f }) { content(shown) }
+    }
 }

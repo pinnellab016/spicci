@@ -15,6 +15,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -27,6 +30,15 @@ import kotlinx.coroutines.launch
 /** A month that does not arrive within this time is given up: the content comes back, in milliseconds. */
 private const val MONTH_WAIT_MS = 900L
 
+/** Past this part of the width of the screen, letting go changes month. */
+private const val CHANGE_PART = 3
+
+/** A decided flick changes month over a shorter way: at least this fast, in dp per second... */
+private const val FLICK_DP_PER_SECOND = 600
+
+/** ...and over at least this part of the width, so a small, unwanted twitch of the finger does not change month. */
+private const val FLICK_PART = 6
+
 /** Time to cross a whole page when the finger lets go, in milliseconds (a shorter way takes less). */
 private const val PAGE_MS = 300
 
@@ -34,18 +46,21 @@ private const val PAGE_MS = 300
  * Swipe between months (Home, Report Categorie and Andamento), like turning a page: while the finger drags, the
  * month shown moves aside and the month next to it comes in from the other side, both whole, without any fading.
  * A finger moving to the right brings the previous month, to the left the next one, never past the current month:
- * there the content gives a little and comes back. The month changes only if the finger lets go past half the width
- * of the screen, whatever its speed; before that the page goes back. The arrows of the selector do not use this:
+ * there the content gives a little and comes back. The month changes if the finger lets go past a third of the width
+ * of the screen, or with a quick flick over at least a sixth of it; otherwise the page goes back. The arrows of the selector do not use this:
  * they slide the content ([MonthTransition]). Show the state with [monthSwipe] on the area that takes the finger and
  * [MonthTransition] on the content that moves.
  */
 @Stable
-class MonthSwipeState internal constructor(private val scope: CoroutineScope) {
+class MonthSwipeState internal constructor(
+    private val scope: CoroutineScope,
+    private val density: Density,
+) {
     /** Where the page shown is, from its place: positive to the right (the previous month comes in from the left). */
     var offsetPx by mutableFloatStateOf(0f)
         private set
 
-    /** Width of the area that takes the finger: the month changes past half of it. */
+    /** Width of the area that takes the finger: the distances that change month are parts of it. */
     internal var areaWidthPx by mutableFloatStateOf(0f)
 
     /** Width of one page (the content that moves): the distance between the month shown and the one next to it. */
@@ -69,7 +84,7 @@ class MonthSwipeState internal constructor(private val scope: CoroutineScope) {
     private var job: Job? = null
 
     private val page: Float get() = if (pageWidthPx > 0f) pageWidthPx else DEFAULT_WIDTH_PX
-    private val half: Float get() = (if (areaWidthPx > 0f) areaWidthPx else page) / 2f
+    private val area: Float get() = if (areaWidthPx > 0f) areaWidthPx else page
 
     /** True while the page shown is the one the offset belongs to. */
     internal fun movesWith(shown: YearMonth): Boolean = turnedFrom == null || turnedFrom == shown
@@ -84,12 +99,17 @@ class MonthSwipeState internal constructor(private val scope: CoroutineScope) {
         offsetPx = (if (resisted) offsetPx + delta * RESISTANCE else moved).coerceIn(-page, page)
     }
 
-    internal fun release() {
+    /** The finger lets go at [velocity] pixels per second (positive to the right). */
+    internal fun release(velocity: Float) {
         if (busy) return
         val direction = sign(offsetPx).toInt()
         val allowed = direction > 0 || (direction < 0 && canGoForward)
+        val farEnough = abs(offsetPx) >= area / CHANGE_PART
+        val flicked = abs(offsetPx) >= area / FLICK_PART &&
+            sign(velocity).toInt() == direction &&
+            abs(velocity) >= with(density) { FLICK_DP_PER_SECOND.dp.toPx() }
         job?.cancel()
-        if (direction == 0 || !allowed || abs(offsetPx) < half) {
+        if (direction == 0 || !allowed || !(farEnough || flicked)) {
             job = scope.launch { moveTo(0f) }
             return
         }
@@ -130,7 +150,8 @@ class MonthSwipeState internal constructor(private val scope: CoroutineScope) {
 @Composable
 fun rememberMonthSwipe(canGoForward: Boolean, onPrevious: () -> Unit, onNext: () -> Unit): MonthSwipeState {
     val scope = rememberCoroutineScope()
-    val state = remember { MonthSwipeState(scope) }
+    val density = LocalDensity.current
+    val state = remember(density) { MonthSwipeState(scope, density) }
     state.canGoForward = canGoForward
     state.onPrevious = onPrevious
     state.onNext = onNext
@@ -145,5 +166,5 @@ fun rememberMonthSwipe(canGoForward: Boolean, onPrevious: () -> Unit, onNext: ()
 fun Modifier.monthSwipe(state: MonthSwipeState): Modifier {
     val draggable = rememberDraggableState { state.drag(it) }
     return onSizeChanged { state.areaWidthPx = it.width.toFloat() }
-        .draggable(draggable, Orientation.Horizontal, onDragStopped = { state.release() })
+        .draggable(draggable, Orientation.Horizontal, onDragStopped = { state.release(it) })
 }

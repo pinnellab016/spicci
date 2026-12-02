@@ -223,42 +223,33 @@ class BudgetHomeFlowTest {
     }
 
     @Test
-    fun aDragShortOfHalfTheScreenOrForwardDoesNotChangeTheMonth() {
+    fun aSlowDragPastAThirdOrADecidedFlickChangesTheMonthAShorterOneDoesNot() {
         addExpense(4_500, LocalDate.of(2026, 10, 31))
         launchApp()
         waitForMonth("Novembre 2026")
-        // Short of half the screen: the content springs back.
-        compose.onRoot().performTouchInput {
-            down(centerLeft + Offset(10f, 0f))
-            moveBy(Offset(width * 0.4f, 0f))
-            up()
-        }
+        // Slow and short of a third of the screen: the content springs back.
+        compose.onRoot().performTouchInput { swipeRight(startX = left + 10f, endX = left + 10f + width * 0.25f, durationMillis = 1500) }
         compose.waitForIdle()
         compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
         waitForTag(BudgetCardTags.CARD)
-        // A fast but short flick does not change the month either: only the distance counts.
-        compose.onRoot().performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 0.3f, durationMillis = 40) }
+        // Fast but tiny, less than a sixth: a twitch of the finger, nothing changes.
+        compose.onRoot().performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 0.1f, durationMillis = 40) }
         compose.waitForIdle()
         compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
         waitForTag(BudgetCardTags.CARD)
         // Towards a later month than the current one: it resists and comes back.
-        compose.onRoot().performTouchInput {
-            down(center)
-            moveBy(Offset(-300f, 0f))
-            up()
-        }
+        compose.onRoot().performTouchInput { swipeLeft(startX = right - 10f, endX = left + 10f, durationMillis = 300) }
         compose.waitForIdle()
         compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
         waitForTag(BudgetCardTags.CARD)
 
-        // Past half the screen: the previous month comes in.
-        compose.onRoot().performTouchInput {
-            down(centerLeft + Offset(10f, 0f))
-            moveBy(Offset(width * 0.6f, 0f))
-            up()
-        }
+        // Slow, past a third of the screen: the previous month comes in.
+        compose.onRoot().performTouchInput { swipeRight(startX = left + 10f, endX = left + 10f + width * 0.4f, durationMillis = 1500) }
         waitForMonth("Ottobre 2026")
         waitForText(euro("45,00 €"))
+        // A decided flick over a quarter of the screen: one more month back.
+        compose.onRoot().performTouchInput { swipeRight(startX = left + 10f, endX = left + 10f + width * 0.25f, durationMillis = 60) }
+        waitForMonth("Settembre 2026")
     }
 
     @Test

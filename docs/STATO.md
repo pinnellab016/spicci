@@ -5,15 +5,15 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **M6 (Report) consegnata il 1/12/2026, con correzioni fino alla 0.7.4: in attesa del collaudo dell'utente.** Versione
-  **0.7.4** (`versionCode 13`), APK release firmato in `app\build\outputs\apk\release\app-release.apk`. Dettagli,
+- **M6 (Report) consegnata il 1/12/2026, con correzioni fino alla 0.7.5: in attesa del collaudo dell'utente.** Versione
+  **0.7.5** (`versionCode 14`), APK release firmato in `app\build\outputs\apk\release\app-release.apk`. Dettagli,
   verifiche, confronto con i mockup, contrasto, revisione e le correzioni in `docs/storia/M6.md`. Dopo il collaudo,
   prossima tappa: **M7** (icona dell'app, R8, prove con 5.000 spese, conformità e accessibilità), istruzioni da
   scrivere in `docs/sessioni/M7.md`.
-- **0.7.1–0.7.4 (richieste dell'utente nel collaudo):** swipe tra i mesi in Home e Report (Categorie e Andamento) come
-  pagine affiancate, senza dissolvenza: il mese cambia solo oltre metà schermo; con le frecce il contenuto scivola e
+- **0.7.1–0.7.5 (richieste dell'utente nel collaudo):** swipe tra i mesi in Home e Report (Categorie e Andamento) come
+  pagine affiancate, senza dissolvenza: il mese cambia oltre un terzo dello schermo o con uno scatto deciso; con le frecce il contenuto scivola e
   sfuma; il titolo sfuma; Nuova spesa parte sempre con **Contanti** (specifica F18 cambiata).
-- Verifiche 0.7.4: suite JVM, lint, permessi e build release verdi; Maestro `01`–`09` verdi sull'APK release; provato a mano a metà gesto (due mesi affiancati, nessuna dissolvenza). CI da guardare dopo il push.
+- Verifiche 0.7.5: suite JVM, lint, permessi e build release verdi; Maestro `01`–`09` verdi sull'APK release; video dello swipe senza il lampo del mese vecchio. CI da guardare dopo il push.
 - **Da provare dall'utente (collaudo)**, dopo un export: installare l'APK **sopra** la versione attuale (mai
   disinstallare). (1) Swipe tra i mesi in Home e in Report (Categorie e Andamento); (2) Nuova spesa con Contanti già
   scelto, cambiabile; (3) nel Report: Categorie, Andamento e Mesi come in `docs/storia/M6.md`; (4) tema scuro e

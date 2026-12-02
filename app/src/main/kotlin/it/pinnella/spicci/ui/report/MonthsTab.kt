@@ -2,6 +2,7 @@ package it.pinnella.spicci.ui.report
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.pinnella.spicci.R
@@ -55,6 +57,7 @@ import it.pinnella.spicci.ui.components.formatMonthNameCapitalized
 import it.pinnella.spicci.ui.components.formatMonthShort
 import it.pinnella.spicci.ui.components.formatMonthName
 import it.pinnella.spicci.ui.components.formatMonthTitle
+import it.pinnella.spicci.ui.components.LimitedFontScale
 import it.pinnella.spicci.ui.theme.Spacing
 import java.time.YearMonth
 
@@ -105,7 +108,12 @@ private fun monthsDescription(state: MonthsReportState, bar: MonthBar): String {
 }
 
 @Composable
-private fun MonthsChart(state: MonthsReportState, geometry: MonthsChartGeometry, onSelect: (YearMonth) -> Unit) {
+private fun MonthsChart(state: MonthsReportState, geometry: MonthsChartGeometry, onSelect: (YearMonth) -> Unit) =
+    // Twelve month names side by side overlap beyond 1,2 times the font size; the chart has its own text description.
+    LimitedFontScale(max = 1.2f) { MonthsChartContent(state, geometry, onSelect) }
+
+@Composable
+private fun MonthsChartContent(state: MonthsReportState, geometry: MonthsChartGeometry, onSelect: (YearMonth) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -156,7 +164,7 @@ private fun MonthsChart(state: MonthsReportState, geometry: MonthsChartGeometry,
                             style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))),
                         )
                     } else {
-                        drawRoundRect(if (isSelected) colors.primary else colors.secondaryContainer, topLeft, Size(barWidth, height), corner)
+                        drawRoundRect(if (isSelected) colors.primary else colors.outline, topLeft, Size(barWidth, height), corner)
                     }
                 }
                 val label = measurer.measure(formatMonthShort(source.month), if (isSelected) selectedLabelStyle else axisStyle)
@@ -191,7 +199,15 @@ private fun MonthsChart(state: MonthsReportState, geometry: MonthsChartGeometry,
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = axisWidth, end = end),
+                .padding(start = axisWidth, end = end)
+                // Twelve bars on a phone are about 27 dp wide each, under the 48 dp of a touch: dragging a finger
+                // along the chart chooses the bar under it, so a precise tap is never needed (M7, decided with the user).
+                .pointerInput(state.bars) {
+                    detectHorizontalDragGestures { change, _ ->
+                        val index = (change.position.x / (size.width / state.bars.size)).toInt().coerceIn(0, state.bars.lastIndex)
+                        onSelect(state.bars[index].month)
+                    }
+                },
         ) {
             state.bars.forEach { bar ->
                 val isSelected = bar.month == state.selected

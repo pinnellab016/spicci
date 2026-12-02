@@ -36,6 +36,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.debug.SampleDataRow
+import it.pinnella.spicci.ui.components.LimitedFontScale
 import it.pinnella.spicci.ui.backup.BackupScreen
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.budget.BudgetScreen
@@ -251,6 +252,7 @@ private fun NavBackStack<NavKey>.replaceTop(key: NavKey, replacement: NavKey) {
 @Composable
 private fun BottomBar(selected: TopLevelTab, onSelect: (TopLevelTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
+    LimitedFontScale(max = 1.3f) {
     NavigationBar(containerColor = colors.surfaceContainer) {
         TopLevelTab.entries.forEach { tab ->
             val isSelected = tab == selected
@@ -276,5 +278,6 @@ private fun BottomBar(selected: TopLevelTab, onSelect: (TopLevelTab) -> Unit) {
                 ),
             )
         }
+    }
     }
 }

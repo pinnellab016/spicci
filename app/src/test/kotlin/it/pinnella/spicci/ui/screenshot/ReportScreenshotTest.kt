@@ -77,7 +77,7 @@ class ReportScreenshotTest {
 
     private fun shoot(name: String, dark: Boolean, fontScale: Float = 1f) {
         compose.waitForIdle()
-        val scale = if (fontScale == 1f) "" else "_font15"
+        val scale = if (fontScale == 1f) "" else "_font${(fontScale * 100).toInt()}"
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/${name}${scale}_${if (dark) "scuro" else "chiaro"}.png")
     }
 
@@ -136,18 +136,18 @@ class ReportScreenshotTest {
         shoot("report-categorie", dark, fontScale)
     }
 
-    private fun trend(dark: Boolean) {
-        launch(dark)
+    private fun trend(dark: Boolean, fontScale: Float = 1f) {
+        launch(dark, fontScale)
         compose.onNodeWithTag(ReportTags.TAB_TREND).performClick()
         waitForTag(ReportTags.TREND_QUOTA)
-        shoot("report-andamento", dark)
+        shoot("report-andamento", dark, fontScale)
     }
 
-    private fun months(dark: Boolean) {
-        launch(dark)
+    private fun months(dark: Boolean, fontScale: Float = 1f) {
+        launch(dark, fontScale)
         compose.onNodeWithTag(ReportTags.TAB_MONTHS).performClick()
         waitForTag(ReportTags.MONTHS_CHART)
-        shoot("report-mesi", dark)
+        shoot("report-mesi", dark, fontScale)
     }
 
     private fun categoryPage(dark: Boolean) {
@@ -161,6 +161,11 @@ class ReportScreenshotTest {
     @Test fun categoriesLight() = categories(dark = false)
     @Test fun categoriesDark() = categories(dark = true)
     @Test fun categoriesBigFontLight() = categories(dark = false, fontScale = 1.5f)
+    @Test fun categoriesHugeFontLight() = categories(dark = false, fontScale = 2f)
+    @Test fun trendBigFontLight() = trend(dark = false, fontScale = 1.5f)
+    @Test fun trendHugeFontLight() = trend(dark = false, fontScale = 2f)
+    @Test fun monthsBigFontLight() = months(dark = false, fontScale = 1.5f)
+    @Test fun monthsHugeFontLight() = months(dark = false, fontScale = 2f)
     @Test fun trendLight() = trend(dark = false)
     @Test fun trendDark() = trend(dark = true)
     @Test fun monthsLight() = months(dark = false)

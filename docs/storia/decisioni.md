@@ -18,3 +18,6 @@ Spostato da `docs/STATO.md` il 30/11/2026.
   dell'utente. Da rivedere solo se l'app verrà distribuita ad altri.
 - Chiusa il 29/11/2026: provata sul telefono vero, criterio 1 superato (sotto i 5 secondi). Gli aggiornamenti futuri
   sul telefono vero vanno installati sopra (stessa firma), senza disinstallare, per non perdere i dati.
+- Decise il 2/12/2026 (M7, sessione A): icona "Pila di monete" (`docs/design/icona/`); le spese con data dopo il mese in
+  corso si segnalano con un testo nella Home (da fare in sessione B); barre di Mesi con area di tocco di almeno 48 dp e
+  barre non scelte più scure (da fare in sessione B). Dettagli in `docs/SPEC.md`, "Chiarimenti".

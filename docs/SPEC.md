@@ -135,8 +135,13 @@ Ogni regola diventa almeno un test.
 - **Impostazioni.** "Categorie" conta solo categorie e sottocategorie attive; "Informazioni" mostra la versione e "dati
   solo su questo telefono", senza pagina propria (deciso dopo M4).
 - **Icona dell'app.** Personalizzata, al posto di quella standard di Android: icona adattiva con il livello monocromatico
-  per le icone a tema, nei colori della palette. Il disegno lo sceglie l'utente tra alcune proposte prima di M7; si
-  realizza in M7 (deciso dall'utente dopo M4).
+  per le icone a tema, nei colori della palette. Scelta dall'utente il 2/12/2026 (M7, sessione A): **"Pila di monete"**,
+  tre monete di taglio impilate su blu scuro; sorgenti in `docs/design/icona/`. Si realizza in M7, sessione B.
+- **Spese con data dopo il mese in corso (M7).** Restano fuori da ogni totale finché quel mese non arriva, ma la Home
+  le segnala con un testo (deciso dall'utente il 2/12/2026, al posto del limite annotato in M6). Parole e posizione
+  esatte si fissano in M7, sessione B, e si confrontano con la Home del mockup.
+- **Report Mesi, tocco e contrasto (M7).** L'area di tocco di ogni barra è di almeno 48 dp (la barra disegnata resta
+  stretta) e le barre non scelte hanno un colore più scuro di quello del mockup (deciso dall'utente il 2/12/2026).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
 - **Report Mesi (F14).** All'apertura è scelto l'ultimo mese concluso; toccando una barra se ne sceglie un altro, anche
   quello in corso (allora la variazione è segnata come parziale). Ogni barra si confronta con il budget del suo mese; nei

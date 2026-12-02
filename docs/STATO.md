@@ -8,8 +8,8 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - **M6 (Report) consegnata il 1/12/2026, con correzioni fino alla 0.7.5: in attesa del collaudo dell'utente.** Versione
   **0.7.5** (`versionCode 14`), APK release firmato in `app\build\outputs\apk\release\app-release.apk`. Dettagli,
   verifiche, confronto con i mockup, contrasto, revisione e le correzioni in `docs/storia/M6.md`. Dopo il collaudo,
-  prossima tappa: **M7** (icona dell'app, R8, prove con 5.000 spese, conformità e accessibilità), istruzioni da
-  scrivere in `docs/sessioni/M7.md`.
+  prossima tappa: **M7** (icona dell'app, R8, prove con 5.000 spese, conformità e accessibilità), istruzioni in
+  `docs/sessioni/M7.md`: la sessione A parte con tre domande all'utente (icona, spese future, barre di Mesi).
 - **0.7.1–0.7.5 (richieste dell'utente nel collaudo):** swipe tra i mesi in Home e Report (Categorie e Andamento) come
   pagine affiancate, senza dissolvenza: il mese cambia oltre un terzo dello schermo o con uno scatto deciso; con le frecce il contenuto scivola e
   sfuma; il titolo sfuma; Nuova spesa parte sempre con **Contanti** (specifica F18 cambiata).

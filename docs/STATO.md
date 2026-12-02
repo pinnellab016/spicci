@@ -5,15 +5,17 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **M7 (Rilascio 1.0), sessione A fatta il 2/12/2026.** Scelte dell'utente: icona **"Pila di monete"** (sorgenti in
-  `docs/design/icona/`), **avviso nella Home** per le spese dopo il mese in corso, **correzione delle barre di Mesi**
-  (tocco 48 dp, non scelte più scure): tutte in `docs/SPEC.md`, "Chiarimenti". Pronti: generatore delle 5.000 spese
-  (`src/debug`, `SampleData`), test del criterio 11 (verde, Home 0,4 s, il resto sotto 0,05 s), riga "Dati di prova"
-  solo nel debug, flusso Maestro `10_cinquemila_spese` (verde sull'APK release). Dettagli in `docs/storia/M7.md`.
-  **Prossima: sessione B** (icona, R8, conformità ai mockup, accessibilità, più avviso spese future e barre di Mesi), in
-  `docs/sessioni/M7.md`; poi la sessione C (verifica e consegna 1.0).
+- **M7 (Rilascio 1.0): sessioni A e B fatte il 2/12/2026** (dettagli in `docs/storia/M7.md`). Fatti: generatore delle
+  5.000 spese e criterio 11 (Home 0,4 s, il resto sotto 0,05 s), flusso Maestro `10`; icona "Pila di monete" adattiva
+  con monocromatica (tolte le `.webp`); **R8 attivo senza regole**, Maestro `01`–`10` verdi sul release minimizzato;
+  avviso "spese nei mesi futuri" nella Home; barre di Mesi più scure e scelte anche col trascinamento (tocco da 48 dp in
+  larghezza impossibile con 12 barre); etichette limitate a carattere 1,3/1,2 (a 2,0 si spezzavano); test dei bersagli
+  di tocco e contrasti verificati. **Versione ancora 0.7.5** (il `versionCode 15`/`1.0.0` si imposta in C).
+  **Prossima: sessione C** (verifica e consegna 1.0), in `docs/sessioni/M7.md`. Da fare lì: `mapping.txt` in
+  `docs/release/`, confronto a mano dei 17 mockup se serve, `ExpenseEditorViewModelTest` ballerino da tenere d'occhio.
 - **M6 consegnata il 1/12/2026, in attesa del collaudo dell'utente:** versione **0.7.5** (`versionCode 14`), APK in
-  `appuild\outputspkeleasepp-release.apk`; dettagli in `docs/storia/M6.md`. Il codice di M7-A non cambia il release.
+  `appuild\outputspk
+eleasepp-release.apk`; dettagli in `docs/storia/M6.md`. Il codice di M7-A non cambia il release.
 - **0.7.1–0.7.5 (richieste dell'utente nel collaudo):** swipe tra i mesi in Home e Report (Categorie e Andamento) come
   pagine affiancate, senza dissolvenza: il mese cambia oltre un terzo dello schermo o con uno scatto deciso; con le frecce il contenuto scivola e
   sfuma; il titolo sfuma; Nuova spesa parte sempre con **Contanti** (specifica F18 cambiata).

@@ -45,3 +45,7 @@ Trucchi e trappole scoperti da M1 a M5. Si leggono **solo** quando si scrivono t
 - **Test dei report**: i blocchi letti come uno solo (`clearAndSetSemantics`, `mergeDescendants`) vanno marcati con
   `testTag` PRIMA di `clearAndSetSemantics`, altrimenti il tag sparisce; per verificarne il testo usare
   `assertContentDescriptionContains`.
+- **5.000 spese (M7)**: il generatore `SampleData` sta in `app/src/debug/kotlin` (visibile ai test di `testDebugUnitTest`,
+  non al release; `testReleaseUnitTest` non compilerebbe i test che lo usano). `SampleDataRow` ha una gemella vuota in
+  `src/release`. Il file per Maestro `10` si rigenera con `.\gradlew.bat testDebugUnitTest --tests "it.pinnella.spicci.debug.*"`
+  (esce in `appuild\maestro\spicci-5000.json`). Nei YAML di Maestro il backslash va raddoppiato (`\.`).

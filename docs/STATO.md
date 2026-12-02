@@ -5,11 +5,15 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **M6 (Report) consegnata il 1/12/2026, con correzioni fino alla 0.7.5: in attesa del collaudo dell'utente.** Versione
-  **0.7.5** (`versionCode 14`), APK release firmato in `app\build\outputs\apk\release\app-release.apk`. Dettagli,
-  verifiche, confronto con i mockup, contrasto, revisione e le correzioni in `docs/storia/M6.md`. Dopo il collaudo,
-  prossima tappa: **M7** (icona dell'app, R8, prove con 5.000 spese, conformità e accessibilità), istruzioni in
-  `docs/sessioni/M7.md`: la sessione A parte con tre domande all'utente (icona, spese future, barre di Mesi).
+- **M7 (Rilascio 1.0), sessione A fatta il 2/12/2026.** Scelte dell'utente: icona **"Pila di monete"** (sorgenti in
+  `docs/design/icona/`), **avviso nella Home** per le spese dopo il mese in corso, **correzione delle barre di Mesi**
+  (tocco 48 dp, non scelte più scure): tutte in `docs/SPEC.md`, "Chiarimenti". Pronti: generatore delle 5.000 spese
+  (`src/debug`, `SampleData`), test del criterio 11 (verde, Home 0,4 s, il resto sotto 0,05 s), riga "Dati di prova"
+  solo nel debug, flusso Maestro `10_cinquemila_spese` (verde sull'APK release). Dettagli in `docs/storia/M7.md`.
+  **Prossima: sessione B** (icona, R8, conformità ai mockup, accessibilità, più avviso spese future e barre di Mesi), in
+  `docs/sessioni/M7.md`; poi la sessione C (verifica e consegna 1.0).
+- **M6 consegnata il 1/12/2026, in attesa del collaudo dell'utente:** versione **0.7.5** (`versionCode 14`), APK in
+  `appuild\outputspkeleasepp-release.apk`; dettagli in `docs/storia/M6.md`. Il codice di M7-A non cambia il release.
 - **0.7.1–0.7.5 (richieste dell'utente nel collaudo):** swipe tra i mesi in Home e Report (Categorie e Andamento) come
   pagine affiancate, senza dissolvenza: il mese cambia oltre un terzo dello schermo o con uno scatto deciso; con le frecce il contenuto scivola e
   sfuma; il titolo sfuma; Nuova spesa parte sempre con **Contanti** (specifica F18 cambiata).
@@ -22,13 +26,13 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
 - Sul telefono virtuale `Medium_Phone_API_37.0` i dati di prova sono stati azzerati da Maestro; il file
   `spicci-prima-della-0.7.0.json` in Download li contiene (60 spese). Sul telefono vero dell'utente l'app è già in uso.
-- Flussi Maestro: `01`–`09`. Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
+- Flussi Maestro: `01`–`10` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione). Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto
 
 | Cosa | File | Quando leggerlo |
 | --- | --- | --- |
-| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M6.md` | Solo se serve un dettaglio di una tappa passata |
+| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M7.md` | Solo se serve un dettaglio di una tappa passata |
 | Problemi già risolti e scostamenti dal piano | `docs/storia/problemi-e-scostamenti.md` | Quando un problema sembra già visto |
 | Trucchi per test, Maestro, Roborazzi | `docs/NOTE-TECNICHE.md` | Solo quando si scrivono test, flussi o screenshot |
 | Controlli automatici di fine tappa | `scripts/controlli.sh` | In revisione e prima della consegna |

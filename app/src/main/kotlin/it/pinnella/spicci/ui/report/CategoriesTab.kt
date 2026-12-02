@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -31,6 +32,7 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.shareBarFraction
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
+import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.categoryColor
 import it.pinnella.spicci.ui.components.monthSwipe
 import it.pinnella.spicci.ui.components.formatMonthTitle
@@ -45,14 +47,27 @@ fun CategoriesTab(
     onNextMonth: () -> Unit,
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
 ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
+            .padding(horizontal = Spacing.s4),
+    ) {
+        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
+        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f)) { shown ->
+            CategoriesBody(shown, onCategoryClick)
+        }
+    }
+}
+
+/** What is under the month selector: the total and a row per category, or the text of an empty month. */
+@Composable
+private fun CategoriesBody(state: CategoriesReportState, onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth),
-        contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, bottom = Spacing.s4),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = Spacing.s4),
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {
-        item(key = "selector") {
-            ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
-        }
         if (!state.loaded) return@LazyColumn
         if (state.rows.isEmpty()) {
             item(key = "empty") {

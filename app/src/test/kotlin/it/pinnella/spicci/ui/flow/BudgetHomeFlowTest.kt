@@ -85,12 +85,21 @@ class BudgetHomeFlowTest {
         compose.onNodeWithTag(keypadTag(key)).performClick()
     }
 
-    private fun waitForTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
-    private fun waitForText(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
+    /** The change of month slides for a moment: wait for the animation, or two months would be on screen. */
+    private fun waitForTag(tag: String) {
+        compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
+        compose.waitForIdle()
+    }
+    private fun waitForText(text: String) {
+        compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
+        compose.waitForIdle()
+    }
 
     /** The month changes after the database answers: wait for the title. */
-    private fun waitForMonth(title: String) =
+    private fun waitForMonth(title: String) {
         compose.waitUntilAtLeastOneExists(hasTestTag(HomeTags.MONTH_TITLE) and hasText(title), 5_000)
+        compose.waitForIdle()
+    }
 
     /** The residual sits inside a block read as one by screen readers: wait for the card, then look inside. */
     private fun waitForCard() = waitForTag(BudgetCardTags.CARD)

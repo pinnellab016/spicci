@@ -1,6 +1,8 @@
 package it.pinnella.spicci.ui.home
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +60,8 @@ import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
+import it.pinnella.spicci.ui.components.MONTH_TRANSITION_MS
+import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
 import it.pinnella.spicci.ui.components.monthSwipe
 import it.pinnella.spicci.ui.components.formatMonthTitle
@@ -141,29 +145,8 @@ fun HomeContent(
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
             )
-            val summary = state.summary
-            when {
-                !state.loaded || summary == null -> Unit
-                state.days.isEmpty() -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(start = Spacing.s4, end = Spacing.s4, top = Spacing.s1),
-                ) {
-                    BudgetCard(summary = summary, onSetBudget = onSetBudget)
-                    EmptyMonth(
-                        monthIndex = state.month.monthValue - 1,
-                        isPast = state.isPastMonth,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                else -> ExpenseList(
-                    state = state,
-                    summary = summary,
-                    onExpenseClick = onExpenseClick,
-                    onSetBudget = onSetBudget,
-                    onDuplicate = onDuplicateExpense,
-                    onDelete = onDeleteExpense,
-                )
+            MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f)) { shown ->
+                HomeBody(shown, onExpenseClick, onSetBudget, onDuplicateExpense, onDeleteExpense)
             }
         }
         FloatingActionButton(
@@ -181,6 +164,41 @@ fun HomeContent(
                 contentDescription = stringResource(R.string.home_add_expense),
             )
         }
+    }
+}
+
+/** What is under the month selector: the budget card with the list, or with the empty month. */
+@Composable
+private fun HomeBody(
+    state: HomeUiState,
+    onExpenseClick: (Long) -> Unit,
+    onSetBudget: () -> Unit,
+    onDuplicateExpense: (Long) -> Unit,
+    onDeleteExpense: (Long) -> Unit,
+) {
+    val summary = state.summary
+    when {
+        !state.loaded || summary == null -> Unit
+        state.days.isEmpty() -> Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = Spacing.s4, end = Spacing.s4, top = Spacing.s1),
+        ) {
+            BudgetCard(summary = summary, onSetBudget = onSetBudget)
+            EmptyMonth(
+                monthIndex = state.month.monthValue - 1,
+                isPast = state.isPastMonth,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        else -> ExpenseList(
+            state = state,
+            summary = summary,
+            onExpenseClick = onExpenseClick,
+            onSetBudget = onSetBudget,
+            onDuplicate = onDuplicateExpense,
+            onDelete = onDeleteExpense,
+        )
     }
 }
 
@@ -203,22 +221,25 @@ private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -
                 tint = tint,
             )
         }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .testTag(HomeTags.MONTH_TITLE)
-                .semantics {
-                    heading()
-                    // Read aloud when the arrows change the month.
-                    liveRegion = LiveRegionMode.Polite
-                },
-        )
+        // The title fades from one month to the next, with the content below sliding.
+        Crossfade(targetState = title, animationSpec = tween(MONTH_TRANSITION_MS), modifier = Modifier.weight(1f), label = "title") { shown ->
+            Text(
+                text = shown,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(HomeTags.MONTH_TITLE)
+                    .semantics {
+                        heading()
+                        // Read aloud when the arrows change the month.
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            )
+        }
         IconButton(
             onClick = onNext,
             enabled = canGoForward,

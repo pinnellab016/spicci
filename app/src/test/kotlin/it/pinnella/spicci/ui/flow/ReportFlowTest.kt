@@ -99,8 +99,15 @@ class ReportFlowTest {
         compose.setContent { SpicciTheme { AppScaffold(container) } }
     }
 
-    private fun waitForTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
-    private fun waitForText(text: String) = compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
+    /** The change of month slides for a moment: wait for the animation, or two months would be on screen. */
+    private fun waitForTag(tag: String) {
+        compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
+        compose.waitForIdle()
+    }
+    private fun waitForText(text: String) {
+        compose.waitUntilAtLeastOneExists(hasText(text, substring = true), 5_000)
+        compose.waitForIdle()
+    }
 
     private fun openReport() {
         launchApp()

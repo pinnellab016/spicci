@@ -45,6 +45,7 @@ import it.pinnella.spicci.domain.calc.TrendChartGeometry
 import it.pinnella.spicci.domain.calc.dayEndX
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.domain.money.formatWholeEuros
+import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.WarningBadge
 import it.pinnella.spicci.ui.components.formatMonthInSentence
 import it.pinnella.spicci.ui.components.formatMonthTitle
@@ -55,16 +56,30 @@ import it.pinnella.spicci.ui.theme.Spacing
 /** Andamento (F13), report-andamento.html: the cumulative spending against the budget and the even pace. */
 @Composable
 fun TrendTab(state: TrendReportState, onPreviousMonth: () -> Unit, onNextMonth: () -> Unit) {
-    val geometry = state.geometry
     Column(
         modifier = Modifier
             .fillMaxSize()
             .monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
-            .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.s4, end = Spacing.s4, bottom = Spacing.s4),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+            .padding(horizontal = Spacing.s4),
     ) {
         ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
+        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f)) { shown ->
+            TrendBody(shown)
+        }
+    }
+}
+
+/** What is under the month selector: the total, the chart with its legend and the amount per day. */
+@Composable
+private fun TrendBody(state: TrendReportState) {
+    val geometry = state.geometry
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = Spacing.s4),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+    ) {
         if (!state.loaded || geometry == null) return@Column
         val monthWithPreposition = stringArrayResource(R.array.month_with_preposition)[state.month.monthValue - 1]
         if (geometry.scaleMaxCents == 0L) {

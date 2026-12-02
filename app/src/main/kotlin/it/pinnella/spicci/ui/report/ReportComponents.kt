@@ -1,5 +1,7 @@
 package it.pinnella.spicci.ui.report
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.CategoryShare
+import it.pinnella.spicci.ui.components.MONTH_TRANSITION_MS
 import it.pinnella.spicci.ui.theme.AmountStyles
 import it.pinnella.spicci.ui.theme.Spacing
 import java.time.YearMonth
@@ -76,22 +79,25 @@ fun ReportMonthSelector(title: String, canGoForward: Boolean, onPrevious: () -> 
         IconButton(onClick = onPrevious, modifier = Modifier.testTag(ReportTags.PREVIOUS_MONTH)) {
             Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.report_previous_month), tint = tint)
         }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f, fill = false)
-                .testTag(ReportTags.MONTH_TITLE)
-                .semantics {
-                    heading()
-                    // Read aloud when the arrows change the month.
-                    liveRegion = LiveRegionMode.Polite
-                },
-        )
+        // The title fades from one month to the next, with the content below sliding.
+        Crossfade(targetState = title, animationSpec = tween(MONTH_TRANSITION_MS), modifier = Modifier.weight(1f), label = "title") { shown ->
+            Text(
+                text = shown,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(ReportTags.MONTH_TITLE)
+                    .semantics {
+                        heading()
+                        // Read aloud when the arrows change the month.
+                        liveRegion = LiveRegionMode.Polite
+                    },
+            )
+        }
         IconButton(onClick = onNext, enabled = canGoForward, modifier = Modifier.testTag(ReportTags.NEXT_MONTH)) {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),

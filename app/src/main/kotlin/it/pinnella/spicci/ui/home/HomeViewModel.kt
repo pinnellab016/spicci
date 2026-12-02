@@ -22,6 +22,7 @@ import it.pinnella.spicci.domain.calc.spentCents
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
+import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.expense.deleteExpenseWithUndo
 import java.time.Clock
@@ -29,12 +30,14 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -69,56 +72,73 @@ data class HomeUiState(
  * the Home moves on by itself at midnight at the end of a month; a past month stays where it is.
  */
 class HomeViewModel(
-    expenses: ExpenseRepository,
-    categories: CategoryRepository,
-    paymentMethods: PaymentMethodRepository,
-    budgets: BudgetRepository,
+    private val expenses: ExpenseRepository,
+    private val categories: CategoryRepository,
+    private val paymentMethods: PaymentMethodRepository,
+    private val budgets: BudgetRepository,
     private val clock: Clock,
     private val savedState: SavedStateHandle,
     private val recentlyDeleted: RecentlyDeleted,
 ) : ViewModel() {
 
-    private val expenseRepository = expenses
     private val deleteFailed = MutableStateFlow(false)
     private val today = MutableStateFlow(LocalDate.now(clock))
     private val pickedMonth = savedState.getStateFlow<String?>(KEY_MONTH, null)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<HomeUiState> = combine(today, pickedMonth) { day, picked ->
+    private val monthAndDay = combine(today, pickedMonth) { day, picked ->
         day to shownMonth(picked?.let(YearMonth::parse), YearMonth.from(day))
-    }
-        .distinctUntilChanged()
-        .flatMapLatest { (day, month) ->
-            // Spent comes from the same totals per (day, category) as the reports (criterion 8).
-            val monthExpenses = combine(
-                expenses.observeMonth(month),
-                expenses.observeDayCategoryTotals(month, month),
-            ) { list, totals -> list to spentCents(totals) }
-            combine(
-                monthExpenses,
-                budgets.observeAll(),
-                categories.observeAll(),
-                categories.observeAllSubcategories(),
-                paymentMethods.observeAll(),
-            ) { (list, spent), allBudgets, allCategories, allSubcategories, allMethods ->
-                HomeUiState(
-                    month = month,
-                    today = day,
-                    days = groupByDay(list),
-                    summary = monthSummary(month, day, spent, budgetFor(month, allBudgets)),
-                    categories = allCategories.associateBy { it.id },
-                    subcategories = allSubcategories.associateBy { it.id },
-                    paymentMethods = allMethods.associateBy { it.id },
-                    loaded = true,
-                )
-            }
-        }
+    }.distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<HomeUiState> = monthAndDay
+        .flatMapLatest { (day, month) -> monthState(day, month) }
         .combine(deleteFailed) { state, failed -> state.copy(deleteFailed = failed) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = initialState(),
         )
+
+    /**
+     * The months next to the one shown, ready for the swipe: while the finger drags, the month that comes in is
+     * already on screen. No month after the current one.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val neighbors: StateFlow<MonthNeighbors<HomeUiState>> = monthAndDay
+        .flatMapLatest { (day, month) ->
+            val next = month.plusMonths(1)
+            combine(
+                monthState(day, month.minusMonths(1)),
+                if (next <= YearMonth.from(day)) monthState(day, next) else flowOf(null),
+            ) { previous, following -> MonthNeighbors(previous, following) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthNeighbors(null, null))
+
+    /** Everything the Home shows for [month]. Spent comes from the same totals per (day, category) as the reports (criterion 8). */
+    private fun monthState(day: LocalDate, month: YearMonth): Flow<HomeUiState> {
+        val monthExpenses = combine(
+            expenses.observeMonth(month),
+            expenses.observeDayCategoryTotals(month, month),
+        ) { list, totals -> list to spentCents(totals) }
+        return combine(
+            monthExpenses,
+            budgets.observeAll(),
+            categories.observeAll(),
+            categories.observeAllSubcategories(),
+            paymentMethods.observeAll(),
+        ) { (list, spent), allBudgets, allCategories, allSubcategories, allMethods ->
+            HomeUiState(
+                month = month,
+                today = day,
+                days = groupByDay(list),
+                summary = monthSummary(month, day, spent, budgetFor(month, allBudgets)),
+                categories = allCategories.associateBy { it.id },
+                subcategories = allSubcategories.associateBy { it.id },
+                paymentMethods = allMethods.associateBy { it.id },
+                loaded = true,
+            )
+        }
+    }
 
     private fun initialState(): HomeUiState {
         val day = today.value
@@ -147,7 +167,7 @@ class HomeViewModel(
         deleteFailed.value = false
         viewModelScope.launch {
             try {
-                deleteExpenseWithUndo(id, expenseRepository, recentlyDeleted, clock)
+                deleteExpenseWithUndo(id, expenses,recentlyDeleted, clock)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -223,16 +223,21 @@ class BudgetHomeFlowTest {
     }
 
     @Test
-    fun aShortOrForwardDragDoesNotChangeTheMonthAndTheContentComesBack() {
+    fun aDragShortOfHalfTheScreenOrForwardDoesNotChangeTheMonth() {
         addExpense(4_500, LocalDate.of(2026, 10, 31))
         launchApp()
         waitForMonth("Novembre 2026")
-        // Too short: the content springs back.
+        // Short of half the screen: the content springs back.
         compose.onRoot().performTouchInput {
-            down(center)
-            moveBy(Offset(30f, 0f))
+            down(centerLeft + Offset(10f, 0f))
+            moveBy(Offset(width * 0.4f, 0f))
             up()
         }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
+        waitForTag(BudgetCardTags.CARD)
+        // A fast but short flick does not change the month either: only the distance counts.
+        compose.onRoot().performTouchInput { swipeRight(startX = centerX, endX = centerX + width * 0.3f, durationMillis = 40) }
         compose.waitForIdle()
         compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
         waitForTag(BudgetCardTags.CARD)
@@ -246,10 +251,10 @@ class BudgetHomeFlowTest {
         compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
         waitForTag(BudgetCardTags.CARD)
 
-        // Far enough: the previous month comes in.
+        // Past half the screen: the previous month comes in.
         compose.onRoot().performTouchInput {
-            down(center)
-            moveBy(Offset(200f, 0f))
+            down(centerLeft + Offset(10f, 0f))
+            moveBy(Offset(width * 0.6f, 0f))
             up()
         }
         waitForMonth("Ottobre 2026")

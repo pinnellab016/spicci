@@ -18,7 +18,7 @@ if [ -z "$BASE" ] || ! git rev-parse --verify -q "$BASE^{commit}" >/dev/null; th
 fi
 echo "Controlli da $(git rev-parse --short "$BASE") a $(git rev-parse --short HEAD)"
 
-# 1. Denaro: mai virgola mobile nel codice dell'app (eccezioni: ChartGeometry.kt e MonthSwipe.kt, pixel e frazioni di schermo, mai importi)
+# 1. Denaro: mai virgola mobile nel codice dell'app (eccezioni: ChartGeometry.kt, MonthSwipe.kt e MonthTransition.kt, pixel e frazioni di schermo, mai importi)
 hits=$(grep -rnE '\b(Double|Float)\b|toDouble\(|toFloat\(' "$MAIN" | grep -vE '\.(dp|sp)\b|alpha|fraction|weight|Offset|animat|domain/calc/ChartGeometry\.kt|ui/components/MonthSwipe\.kt' || true)
 [ -z "$hits" ] && ok "nessun Double/Float nel codice dell'app" || { bad "virgola mobile nel codice:"; echo "$hits" | head -5; }
 

@@ -61,6 +61,7 @@ import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.MONTH_TRANSITION_MS
+import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
 import it.pinnella.spicci.ui.components.monthSwipe
@@ -102,8 +103,10 @@ fun HomeScreen(
     // While the Home stays open, "today" moves on at midnight too: at the end of a month the
     // current month follows (a past month picked by the user stays).
     TodayRefreshEffect(viewModel, viewModel::refreshToday, viewModel::millisUntilTomorrow)
+    val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
+        neighbors = neighbors,
         onAddExpense = onAddExpense,
         onExpenseClick = onExpenseClick,
         onPreviousMonth = viewModel::previousMonth,
@@ -135,6 +138,8 @@ fun HomeContent(
     snackbarShown: Boolean = false,
     onDuplicateExpense: (Long) -> Unit = {},
     onDeleteExpense: (Long) -> Unit = {},
+    /** The months next to the one shown, for the swipe. */
+    neighbors: MonthNeighbors<HomeUiState> = MonthNeighbors(null, null),
 ) {
     // 48 dp snackbar plus 16 dp gap.
     val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
@@ -147,7 +152,7 @@ fun HomeContent(
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
             )
-            MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe) { shown ->
+            MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
                 HomeBody(shown, onExpenseClick, onSetBudget, onDuplicateExpense, onDeleteExpense)
             }
         }

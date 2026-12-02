@@ -32,6 +32,7 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.shareBarFraction
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
+import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.categoryColor
 import it.pinnella.spicci.ui.components.monthSwipe
@@ -44,6 +45,8 @@ import java.time.YearMonth
 @Composable
 fun CategoriesTab(
     state: CategoriesReportState,
+    /** The months next to the one shown, for the swipe. */
+    neighbors: MonthNeighbors<CategoriesReportState> = MonthNeighbors(null, null),
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
@@ -56,7 +59,7 @@ fun CategoriesTab(
             .padding(horizontal = Spacing.s4),
     ) {
         ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
-        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe) { shown ->
+        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
             CategoriesBody(shown, onCategoryClick)
         }
     }

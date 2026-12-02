@@ -9,22 +9,35 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import java.time.YearMonth
 
-/** Duration of the change of month, in milliseconds. */
+/** Duration of the change of month with the arrows, in milliseconds. */
 const val MONTH_TRANSITION_MS = 250
+
+/**
+ * The months next to the one shown, read ahead so that a swipe shows the month coming in while the finger drags.
+ * [next] is null on the current month. Either may be null while it is read from the database.
+ */
+data class MonthNeighbors<T>(val previous: T?, val next: T?)
 
 /**
  * The part of a screen that belongs to one month (budget card and list, report body). With the arrows of the month
  * selector, the old month slides out and fades while the new one slides in from the side it lies on, a later month
- * from the right and an earlier one from the left. With a swipe ([swipe]) the content follows the finger instead
- * (see [MonthSwipeState]) and the month changes without a slide of its own.
+ * from the right and an earlier one from the left. With a swipe ([swipe]) the content follows the finger like a
+ * page, and the month next to it ([neighbors]) comes in from the other side, both whole (see [MonthSwipeState]).
  *
  * Only a change of month animates: new data for the same month just replaces the content. The exiting content keeps
  * the data of its own month, so it never flashes empty. With the animations turned off on the phone the arrows
@@ -36,25 +49,66 @@ fun <T> MonthTransition(
     monthOf: (T) -> YearMonth,
     modifier: Modifier = Modifier,
     swipe: MonthSwipeState? = null,
+    neighbors: MonthNeighbors<T> = MonthNeighbors(null, null),
     content: @Composable (T) -> Unit,
 ) {
-    if (swipe != null) {
-        LaunchedEffect(monthOf(state)) { swipe.monthShown() }
+    val month = monthOf(state)
+    if (swipe == null) {
+        ArrowTransition(state, monthOf, modifier.clipToBounds(), swiped = false, content)
+        return
     }
+    LaunchedEffect(month) { swipe.monthShown(month) }
+    // The pages next to the one shown are built only while the finger moves them into view.
+    val side by remember(swipe) { derivedStateOf { sign(swipe.offsetPx) } }
+    val moving = swipe.movesWith(month)
+    val previous = neighbors.previous?.takeIf { monthOf(it) == month.minusMonths(1) }
+    val next = neighbors.next?.takeIf { monthOf(it) == month.plusMonths(1) }
+    Box(modifier.onSizeChanged { swipe.pageWidthPx = it.width.toFloat() }) {
+        if (moving && side > 0 && previous != null) {
+            Page(content, previous) { swipe.offsetPx - size.width }
+        }
+        if (moving && side < 0 && next != null) {
+            Page(content, next) { swipe.offsetPx + size.width }
+        }
+        ArrowTransition(
+            state,
+            monthOf,
+            Modifier.fillMaxSize().graphicsLayer { translationX = if (swipe.movesWith(month)) swipe.offsetPx else 0f },
+            swiped = swipe.turnedFrom != null,
+            content,
+        )
+    }
+}
+
+private fun sign(value: Float): Int = if (value > 0f) 1 else if (value < 0f) -1 else 0
+
+/** A month next to the one shown, only to be seen while it comes in: the reader of the screen skips it. */
+@Composable
+private fun <T> Page(content: @Composable (T) -> Unit, state: T, translation: GraphicsLayerScope.() -> Float) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { translationX = translation() }
+            .clearAndSetSemantics {},
+    ) { content(state) }
+}
+
+@Composable
+private fun <T> ArrowTransition(
+    state: T,
+    monthOf: (T) -> YearMonth,
+    modifier: Modifier,
+    swiped: Boolean,
+    content: @Composable (T) -> Unit,
+) {
     AnimatedContent(
         targetState = state,
-        modifier = modifier
-            .clipToBounds()
-            .then(
-                if (swipe == null) Modifier else Modifier.graphicsLayer {
-                    translationX = swipe.offsetPx
-                    alpha = swipe.alpha
-                },
-            ),
+        modifier = modifier,
         contentKey = monthOf,
         transitionSpec = {
-            if (swipe?.instantSwitch == true) {
-                ContentTransform(EnterTransition.None, ExitTransition.None)
+            if (swiped) {
+                // The new month is already in place, brought in by the finger: the old one goes at once.
+                ContentTransform(EnterTransition.None, fadeOut(tween(0)), sizeTransform = null)
             } else {
                 val forward = monthOf(targetState) > monthOf(initialState)
                 val sign = if (forward) 1 else -1

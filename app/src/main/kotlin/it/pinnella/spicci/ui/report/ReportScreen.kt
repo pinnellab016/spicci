@@ -41,12 +41,14 @@ fun ReportScreen(
         when (tab) {
             ReportTab.Categories -> CategoriesTab(
                 state = viewModel.categoriesState.collectAsStateWithLifecycle().value,
+                neighbors = viewModel.categoriesNeighbors.collectAsStateWithLifecycle().value,
                 onPreviousMonth = viewModel::previousMonth,
                 onNextMonth = viewModel::nextMonth,
                 onCategoryClick = onCategoryClick,
             )
             ReportTab.Trend -> TrendTab(
                 state = viewModel.trendState.collectAsStateWithLifecycle().value,
+                neighbors = viewModel.trendNeighbors.collectAsStateWithLifecycle().value,
                 onPreviousMonth = viewModel::previousMonth,
                 onNextMonth = viewModel::nextMonth,
             )

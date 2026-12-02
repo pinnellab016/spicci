@@ -34,17 +34,20 @@ import it.pinnella.spicci.domain.calc.totalsIn
 import it.pinnella.spicci.domain.calc.trendChartGeometry
 import it.pinnella.spicci.domain.calc.uniformPaceCents
 import it.pinnella.spicci.domain.model.Category
+import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.home.shownMonth
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -132,46 +135,67 @@ class ReportViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val categoriesState: StateFlow<CategoriesReportState> = monthAndDay
-        .flatMapLatest { (day, month) ->
-            combine(expenses.observeDayCategoryTotals(month, month), categories.observeAll()) { totals, all ->
-                val byCategory = totalsByCategory(totals)
-                val byId = all.associateBy { it.id }
-                CategoriesReportState(
-                    month = month,
-                    canGoForward = month < YearMonth.from(day),
-                    totalCents = spentCents(totals),
-                    rows = categoryBreakdown(byCategory, all.associate { it.id to it.position })
-                        .map { CategoryRow(it, byId[it.categoryId]) },
-                    loaded = true,
-                )
-            }
-        }
+        .flatMapLatest { (day, month) -> categoriesFor(day, month) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialCategories())
+
+    /** The months next to the one of Categorie, ready for the swipe (see [MonthNeighbors]). */
+    val categoriesNeighbors: StateFlow<MonthNeighbors<CategoriesReportState>> = neighborsOf(::categoriesFor)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val trendState: StateFlow<TrendReportState> = monthAndDay
-        .flatMapLatest { (day, month) ->
-            combine(expenses.observeDayCategoryTotals(month, month), budgets.observeAll()) { totals, allBudgets ->
-                val budget = budgetFor(month, allBudgets)
-                val points = cumulativeByDay(month, totalsByDay(totals), day)
-                val shownDay = points.last().day
-                val isCurrent = month == YearMonth.from(day)
-                TrendReportState(
-                    month = month,
-                    canGoForward = month < YearMonth.from(day),
-                    isCurrent = isCurrent,
-                    daysInMonth = month.lengthOfMonth(),
-                    shownDay = shownDay,
-                    spentCents = spentCents(totals),
-                    budgetCents = budget,
-                    paceTodayCents = if (isCurrent && budget != null) uniformPaceCents(budget, shownDay, month.lengthOfMonth()) else null,
-                    geometry = trendChartGeometry(month, points, budget),
-                    summary = monthSummary(month, day, spentCents(totals), budget),
-                    loaded = true,
-                )
-            }
-        }
+        .flatMapLatest { (day, month) -> trendFor(day, month) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialTrend())
+
+    /** The months next to the one of Andamento, ready for the swipe (see [MonthNeighbors]). */
+    val trendNeighbors: StateFlow<MonthNeighbors<TrendReportState>> = neighborsOf(::trendFor)
+
+    private fun categoriesFor(day: LocalDate, month: YearMonth): Flow<CategoriesReportState> =
+        combine(expenses.observeDayCategoryTotals(month, month), categories.observeAll()) { totals, all ->
+            val byCategory = totalsByCategory(totals)
+            val byId = all.associateBy { it.id }
+            CategoriesReportState(
+                month = month,
+                canGoForward = month < YearMonth.from(day),
+                totalCents = spentCents(totals),
+                rows = categoryBreakdown(byCategory, all.associate { it.id to it.position })
+                    .map { CategoryRow(it, byId[it.categoryId]) },
+                loaded = true,
+            )
+        }
+
+    private fun trendFor(day: LocalDate, month: YearMonth): Flow<TrendReportState> =
+        combine(expenses.observeDayCategoryTotals(month, month), budgets.observeAll()) { totals, allBudgets ->
+            val budget = budgetFor(month, allBudgets)
+            val points = cumulativeByDay(month, totalsByDay(totals), day)
+            val shownDay = points.last().day
+            val isCurrent = month == YearMonth.from(day)
+            TrendReportState(
+                month = month,
+                canGoForward = month < YearMonth.from(day),
+                isCurrent = isCurrent,
+                daysInMonth = month.lengthOfMonth(),
+                shownDay = shownDay,
+                spentCents = spentCents(totals),
+                budgetCents = budget,
+                paceTodayCents = if (isCurrent && budget != null) uniformPaceCents(budget, shownDay, month.lengthOfMonth()) else null,
+                geometry = trendChartGeometry(month, points, budget),
+                summary = monthSummary(month, day, spentCents(totals), budget),
+                loaded = true,
+            )
+        }
+
+    /** The month before the one shown and the one after (none after the current month), read with [stateOf]. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> neighborsOf(stateOf: (LocalDate, YearMonth) -> Flow<T>): StateFlow<MonthNeighbors<T>> =
+        monthAndDay
+            .flatMapLatest { (day, month) ->
+                val next = month.plusMonths(1)
+                combine(
+                    stateOf(day, month.minusMonths(1)),
+                    if (next <= YearMonth.from(day)) stateOf(day, next) else flowOf(null),
+                ) { previous, following -> MonthNeighbors(previous, following) }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthNeighbors(null, null))
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val monthsState: StateFlow<MonthsReportState> = combine(today, pickedBar) { day, picked ->

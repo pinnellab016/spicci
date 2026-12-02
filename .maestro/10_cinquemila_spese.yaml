@@ -1,0 +1,103 @@
+# Criterio 11 sull'APK release (5.000 spese in 24 mesi): il release non ha "Dati di prova", quindi il file di backup
+# delle spese si genera con i test e si copia nel telefono, poi il flusso lo importa e scorre Home e report.
+# Prima di farlo girare (dalla radice del repository, telefono virtuale acceso e APK release installato):
+#   .\gradlew.bat testDebugUnitTest --tests "it.pinnella.spicci.debug.*"    -> app\build\maestro\spicci-5000.json
+#   adb shell rm -f /sdcard/Download/spicci-5000.json
+#   adb push app\build\maestro\spicci-5000.json /sdcard/Download/spicci-5000.json
+# Le date del file arrivano fino al giorno in cui è stato generato: rigenerarlo se passano giorni.
+appId: it.pinnella.spicci
+name: 10 Cinquemila spese
+---
+- launchApp:
+    clearState: true
+# Import: il selettore di file di Google propone il file; la conferma dice quante spese contiene.
+- tapOn:
+    id: "tab_settings"
+- tapOn:
+    id: "settings_backup"
+- tapOn:
+    id: "backup_import"
+- tapOn:
+    text: "spicci-5000.json"
+    index: 0
+- assertVisible: "Sostituire tutti i dati con il backup del .*\\? Contiene 5.?000 spese\\. I dati attuali andranno persi\\."
+- tapOn: "Sostituisci"
+- assertVisible: "Import riuscito: 5.?000 spese\\."
+- tapOn:
+    id: "back"
+# Home: il mese in corso ha spese e budget; l'elenco scorre su e giù.
+- tapOn:
+    id: "tab_home"
+- assertVisible:
+    id: "budget_residual"
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+- swipe:
+    start: 50%, 80%
+    end: 50%, 20%
+- swipe:
+    start: 50%, 20%
+    end: 50%, 80%
+- swipe:
+    start: 50%, 20%
+    end: 50%, 80%
+# Cambio mese: tre mesi indietro (ognuno ha spese) e di nuovo avanti.
+- swipe:
+    start: 15%, 60%
+    end: 85%, 60%
+- assertNotVisible: "Nessuna spesa a .*"
+- swipe:
+    start: 15%, 60%
+    end: 85%, 60%
+- assertNotVisible: "Nessuna spesa a .*"
+- swipe:
+    start: 15%, 60%
+    end: 85%, 60%
+- assertNotVisible: "Nessuna spesa a .*"
+- swipe:
+    start: 85%, 60%
+    end: 15%, 60%
+- swipe:
+    start: 85%, 60%
+    end: 15%, 60%
+- swipe:
+    start: 85%, 60%
+    end: 15%, 60%
+- assertVisible:
+    id: "budget_residual"
+# Report: Categorie, Spese di categoria, Andamento, Mesi con la barra più vecchia e quella corrente.
+- tapOn:
+    id: "tab_report"
+- assertVisible:
+    id: "report_total"
+- tapOn:
+    id: "report_category_[0-9]+"
+    index: 0
+- assertVisible:
+    id: "report_total"
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "report_tab_trend"
+- assertVisible:
+    id: "report_trend_chart"
+- tapOn:
+    id: "report_tab_months"
+- assertVisible:
+    id: "report_months_chart"
+- tapOn:
+    id: "report_month_bar_.*"
+    index: 0
+- assertVisible:
+    id: "report_months_versus"
+- tapOn:
+    id: "report_month_bar_.*"
+    index: 11
+- assertVisible:
+    id: "report_months_versus"
+- tapOn:
+    id: "report_tab_categories"
+- tapOn:
+    id: "report_month_previous"
+- assertNotVisible: "Nessuna spesa a .*"

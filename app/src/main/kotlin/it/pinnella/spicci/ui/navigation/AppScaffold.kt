@@ -35,6 +35,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.pinnella.spicci.AppContainer
+import it.pinnella.spicci.debug.SampleDataRow
 import it.pinnella.spicci.ui.backup.BackupScreen
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.budget.BudgetScreen
@@ -167,6 +168,7 @@ fun AppScaffold(container: AppContainer) {
                         onBackup = { backStack.pushIfNotOnTop(BackupKey) },
                         onCategories = { backStack.pushIfNotOnTop(CategoriesKey) },
                         onPaymentMethods = { backStack.pushIfNotOnTop(PaymentMethodsKey) },
+                        extra = { SampleDataRow(container) },
                     )
                 }
                 entry<CategoriesKey> {

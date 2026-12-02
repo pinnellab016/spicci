@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Spicci (debug)</string>
+    <string name="debug_sample_data_title">Dati di prova</string>
+    <string name="debug_sample_data_hint">Solo build debug: 5.000 spese in 24 mesi</string>
+    <string name="debug_sample_data_confirm">Sostituire tutti i dati con 5.000 spese di prova? I dati attuali andranno persi.</string>
+    <string name="debug_sample_data_load">Carica</string>
+    <string name="debug_sample_data_cancel">Annulla</string>
+    <string name="debug_sample_data_done">Dati di prova caricati</string>
+    <string name="debug_sample_data_failed">Caricamento non riuscito</string>
 </resources>

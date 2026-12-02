@@ -55,6 +55,7 @@ fun SettingsScreen(
     onBackup: () -> Unit,
     onCategories: () -> Unit = {},
     onPaymentMethods: () -> Unit = {},
+    extra: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
@@ -67,6 +68,7 @@ fun SettingsScreen(
         onBackup = onBackup,
         onCategories = onCategories,
         onPaymentMethods = onPaymentMethods,
+        extra = extra,
     )
 }
 
@@ -78,6 +80,8 @@ fun SettingsContent(
     onBackup: () -> Unit,
     onCategories: () -> Unit = {},
     onPaymentMethods: () -> Unit = {},
+    /** Debug builds add a row here ("Dati di prova"); empty in the release. */
+    extra: @Composable () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -159,6 +163,7 @@ fun SettingsContent(
                 onClick = null,
                 modifier = Modifier.testTag(SettingsTags.ABOUT),
             )
+            extra()
         }
     }
 }

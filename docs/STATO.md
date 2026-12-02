@@ -1,34 +1,28 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 2 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
+Aggiornato il 3 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
 riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa vanno in `docs/storia/M<n>.md`.
 
 ## Dove siamo
 
-- **M7 (Rilascio 1.0): sessioni A e B fatte il 2/12/2026** (dettagli in `docs/storia/M7.md`). Fatti: generatore delle
-  5.000 spese e criterio 11 (Home 0,4 s, il resto sotto 0,05 s), flusso Maestro `10`; icona "Pila di monete" adattiva
-  con monocromatica (tolte le `.webp`); **R8 attivo senza regole**, Maestro `01`–`10` verdi sul release minimizzato;
-  avviso "spese nei mesi futuri" nella Home; barre di Mesi più scure e scelte anche col trascinamento (tocco da 48 dp in
-  larghezza impossibile con 12 barre); etichette limitate a carattere 1,3/1,2 (a 2,0 si spezzavano); test dei bersagli
-  di tocco e contrasti verificati. **Versione ancora 0.7.5** (il `versionCode 15`/`1.0.0` si imposta in C).
-  **Prossima: sessione C** (verifica e consegna 1.0), in `docs/sessioni/M7.md`. Da fare lì: `mapping.txt` in
-  `docs/release/`, confronto a mano dei 17 mockup se serve, `ExpenseEditorViewModelTest` ballerino da tenere d'occhio.
-- **M6 consegnata il 1/12/2026, in attesa del collaudo dell'utente:** versione **0.7.5** (`versionCode 14`), APK in
-  `appuild\outputspk
-eleasepp-release.apk`; dettagli in `docs/storia/M6.md`. Il codice di M7-A non cambia il release.
-- **0.7.1–0.7.5 (richieste dell'utente nel collaudo):** swipe tra i mesi in Home e Report (Categorie e Andamento) come
-  pagine affiancate, senza dissolvenza: il mese cambia oltre un terzo dello schermo o con uno scatto deciso; con le frecce il contenuto scivola e
-  sfuma; il titolo sfuma; Nuova spesa parte sempre con **Contanti** (specifica F18 cambiata).
-- Verifiche 0.7.5: suite JVM, lint, permessi e build release verdi; Maestro `01`–`09` verdi sull'APK release; video dello swipe senza il lampo del mese vecchio. CI da guardare dopo il push.
-- **Da provare dall'utente (collaudo)**, dopo un export: installare l'APK **sopra** la versione attuale (mai
-  disinstallare). (1) Swipe tra i mesi in Home e in Report (Categorie e Andamento); (2) Nuova spesa con Contanti già
-  scelto, cambiabile; (3) nel Report: Categorie, Andamento e Mesi come in `docs/storia/M6.md`; (4) tema scuro e
-  carattere grande. Da guardare: barre di Mesi strette (circa 25 dp) e tre scelte non scritte nel mockup.
-- **L'app si usa con dati veri** (da M4). Gli aggiornamenti si installano sempre **sopra** la versione precedente
-  (stessa firma), **mai disinstallare**, e prima di ogni aggiornamento si fa un export.
-- Sul telefono virtuale `Medium_Phone_API_37.0` i dati di prova sono stati azzerati da Maestro; il file
-  `spicci-prima-della-0.7.0.json` in Download li contiene (60 spese). Sul telefono vero dell'utente l'app è già in uso.
-- Flussi Maestro: `01`–`10` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione). Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
+- **v1 finita: M7 consegnata il 3/12/2026, in attesa del collaudo dell'utente.** Versione **1.0.0** (`versionCode 15`),
+  APK release firmato con R8 in `app\build\outputs\apk\release\app-release.apk`; `mapping.txt` in
+  `docs/release/mapping-1.0.0-vc15.txt.gz`. Verifiche, tabella dei tredici criteri, revisione indipendente e copia del
+  keystore (verificata) in `docs/storia/M7.md`. Suite (518 test), lint, permessi e Maestro `01`–`10` verdi; CI da guardare
+  dopo il push. **Il tag `v1.0.0` e il suo push solo dopo il collaudo e l'ok dell'utente.**
+- **Da provare dall'utente (collaudo)**, dopo un export, con l'APK installato **sopra** (mai disinstallare):
+  (1) cronometro del criterio 1; (2) la Home e le schermate scorrono fluide con tante spese (il telefono virtuale non lo
+  dimostra); (3) l'icona "Pila di monete" nel launcher, anche con le icone a tema; (4) l'avviso "N spese con data nei mesi
+  futuri" nella Home (si prova con un backup che contiene date future); (5) Report Mesi: barre più scure e scelta
+  anche trascinando il dito sul grafico (con 12 barre non c'è tocco da 48 dp in larghezza); (6) carattere grande;
+  (7) aprire Modifica spesa e far chiudere l'app al sistema (o cambiare tema): la schermata deve tornare.
+- **Fuori perimetro v1** (candidate v2 solo se l'utente le chiede; dettagli in `docs/SPEC.md`): spese ricorrenti (la
+  prima candidata), export CSV, ricerca e filtri, giorno di inizio mese, widget. Esclusi: entrate e conti multipli,
+  budget per categoria, notifiche bancarie, sincronizzazione, blocco app, foto scontrino, multi-valuta.
+- **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
+  e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
+- Flussi Maestro `01`–`10` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
+  Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto
 

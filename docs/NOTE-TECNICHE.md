@@ -49,3 +49,8 @@ Trucchi e trappole scoperti da M1 a M5. Si leggono **solo** quando si scrivono t
   non al release; `testReleaseUnitTest` non compilerebbe i test che lo usano). `SampleDataRow` ha una gemella vuota in
   `src/release`. Il file per Maestro `10` si rigenera con `.\gradlew.bat testDebugUnitTest --tests "it.pinnella.spicci.debug.*"`
   (esce in `appuild\maestro\spicci-5000.json`). Nei YAML di Maestro il backslash va raddoppiato (`\.`).
+- **Test e variante release (M7)**: `SampleDataTest` e `FiveThousandExpensesTest` usano `SampleData`, che sta solo in
+  `src/debug`: `testReleaseUnitTest` (quindi `gradlew test`, `check`, `build`) non compila. Usare sempre
+  `testDebugUnitTest`, come la CI. `FiveThousandExpensesTest` giudica la corsa più veloce su tre (il limite di 1 s è
+  quello del criterio 11): a suite intera un picco del PC l'aveva portata a 1,9 s; se fallisce a vuoto in CI rilanciare.
+  `SampleDataTest` usa `LocalDate.now()` per generare il file di Maestro: eccezione ammessa, solo in un test.

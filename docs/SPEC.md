@@ -140,8 +140,10 @@ Ogni regola diventa almeno un test.
 - **Spese con data dopo il mese in corso (M7).** Restano fuori da ogni totale finché quel mese non arriva, ma la Home
   le segnala con un testo (deciso dall'utente il 2/12/2026, al posto del limite annotato in M6). Parole e posizione
   esatte si fissano in M7, sessione B, e si confrontano con la Home del mockup.
-- **Report Mesi, tocco e contrasto (M7).** L'area di tocco di ogni barra è di almeno 48 dp (la barra disegnata resta
-  stretta) e le barre non scelte hanno un colore più scuro di quello del mockup (deciso dall'utente il 2/12/2026).
+- **Report Mesi, tocco e contrasto (M7).** Le barre non scelte hanno un colore più scuro di quello del mockup (deciso
+  dall'utente il 2/12/2026). Dodici barre non possono avere 48 dp di larghezza ciascuna su un telefono (circa 27 dp): ogni
+  barra resta un'area di tocco alta quanto il grafico, e in più il dito trascinato lungo il grafico sceglie la barra
+  sotto di sé (scelta di M7, da confermare dall'utente nel collaudo).
 - **Sforamento.** Non è mai segnalato dal solo colore: è sempre accompagnato da testo e icona.
 - **Report Mesi (F14).** All'apertura è scelto l'ultimo mese concluso; toccando una barra se ne sceglie un altro, anche
   quello in corso (allora la variazione è segnata come parziale). Ogni barra si confronta con il budget del suo mese; nei

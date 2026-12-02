@@ -29,6 +29,9 @@ class ExpenseRepository(private val db: AppDatabase) {
             .map { list -> list.map { it.toDomain() } }
     }
 
+    /** How many expenses are dated after the last day of [month] (they appear in no screen until that month arrives). */
+    fun observeCountAfter(month: YearMonth): Flow<Int> = dao.observeCountAfter(month.atEndOfMonth().toEpochDay())
+
     /**
      * Totals per (day, category) from the first day of [from] to the last day of [to]: the source of
      * every sum of Home and reports (criterion 8). Archived categories included (rule 9).

@@ -166,6 +166,33 @@ class HomeScreenshotTest {
         shoot("home_normale_fontscale150", dark = false)
     }
 
+    @Test
+    fun homeNormalFontScale200() {
+        november(sampleCatalog())
+        launch(dark = false, fontScale = 2f)
+        waitForTag(BudgetCardTags.DAYS_LEFT)
+        shoot("home_normale_fontscale200", dark = false)
+    }
+
+    private fun futureNote(dark: Boolean, fontScale: Float = 1f) {
+        val ids = sampleCatalog()
+        november(ids)
+        // Two expenses dated after the current month (an import can bring them): the Home says so.
+        runBlocking {
+            container.expenseRepository.add(ExpenseDraft(2_500, LocalDate.of(2026, 12, 3), ids.groceries), LocalDate.of(2026, 12, 3), 900)
+            container.expenseRepository.add(ExpenseDraft(1_000, LocalDate.of(2027, 1, 9), ids.leisure), LocalDate.of(2027, 1, 9), 901)
+        }
+        launch(dark, fontScale)
+        waitForTag(HomeTags.FUTURE_NOTE)
+        shoot(if (fontScale == 1f) "home_spese_future" else "home_spese_future_fontscale150", dark)
+    }
+
+    @Test fun homeFutureNoteLight() = futureNote(dark = false)
+
+    @Test fun homeFutureNoteDark() = futureNote(dark = true)
+
+    @Test fun homeFutureNoteFontScale150() = futureNote(dark = false, fontScale = 1.5f)
+
     private fun overBudget(dark: Boolean) {
         octoberOverBudget(sampleCatalog())
         launch(dark)

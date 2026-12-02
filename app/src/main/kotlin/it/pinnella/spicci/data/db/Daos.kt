@@ -104,6 +104,10 @@ interface ExpenseDao {
     @Query("SELECT MIN(createdAt) FROM expense")
     fun observeFirstCreatedAt(): Flow<Long?>
 
+    /** Expenses dated after [epochDay]: the ones the Home mentions when they lie beyond the current month. */
+    @Query("SELECT COUNT(*) FROM expense WHERE dateEpochDay > :epochDay")
+    fun observeCountAfter(epochDay: Long): Flow<Int>
+
     /** Expenses of a day range, both ends included. The range comes from YearMonth.dayRange(). */
     @Query(
         """

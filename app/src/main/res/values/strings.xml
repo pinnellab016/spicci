@@ -131,6 +131,12 @@
     <!-- Read aloud for the progress bar. %1$d: whole percent, not capped at 100 -->
     <string name="home_budget_progress">Speso il %1$d%% del budget</string>
     <!-- %1$d: days left, today included; %2$s: amount per day such as "25,78 €" -->
+    <!-- Expenses dated after the current month; %1$d: how many -->
+    <plurals name="home_future_expenses">
+        <item quantity="one">%1$d spesa con data nei mesi futuri: compare quando arriva quel mese</item>
+        <item quantity="many">%1$d spese con data nei mesi futuri: compaiono quando arriva quel mese</item>
+        <item quantity="other">%1$d spese con data nei mesi futuri: compaiono quando arriva quel mese</item>
+    </plurals>
     <plurals name="home_budget_days_left">
         <item quantity="one">Resta %1$d giorno · %2$s al giorno</item>
         <item quantity="many">Restano %1$d giorni · %2$s al giorno</item>

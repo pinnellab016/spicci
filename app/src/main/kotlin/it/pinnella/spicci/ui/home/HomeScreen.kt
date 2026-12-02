@@ -23,6 +23,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,6 +84,7 @@ object HomeTags {
     const val MONTH_TITLE = "month_title"
     const val PREVIOUS_MONTH = "month_previous"
     const val NEXT_MONTH = "month_next"
+    const val FUTURE_NOTE = "home_future_note"
     fun dayTotal(date: LocalDate) = "day_total_$date"
     fun expense(id: Long) = "expense_$id"
     const val MENU_DUPLICATE = "expense_menu_duplicate"
@@ -152,6 +155,8 @@ fun HomeContent(
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
             )
+            // Expenses dated after the current month are in no total: say so, in text and icon (decided in M7).
+            if (state.loaded && !state.canGoForward && state.futureCount > 0) FutureExpensesNote(state.futureCount)
             MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
                 HomeBody(shown, onExpenseClick, onSetBudget, onDuplicateExpense, onDeleteExpense)
             }
@@ -472,6 +477,32 @@ private fun ExpenseRowContent(expense: Expense, category: Category?, details: St
             text = formatEuro(expense.amountCents),
             style = AmountStyles.list,
             color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** "N spese in mesi futuri": a plain note under the month title, read as one sentence. */
+@Composable
+private fun FutureExpensesNote(count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.s4)
+            .semantics(mergeDescendants = true) { }
+            .testTag(HomeTags.FUTURE_NOTE),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = pluralStringResource(R.plurals.home_future_expenses, count, count),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

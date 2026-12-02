@@ -56,6 +56,8 @@ data class HomeUiState(
     val paymentMethods: Map<Long, PaymentMethod> = emptyMap(),
     /** False until the first read from the database, so the empty state does not flash. */
     val loaded: Boolean = false,
+    /** Expenses dated after the current month (an import or a time-zone change can bring them): in no total yet. */
+    val futureCount: Int = 0,
     /** Elimina from the long-press menu did not reach the database. */
     val deleteFailed: Boolean = false,
 ) {
@@ -119,14 +121,15 @@ class HomeViewModel(
         val monthExpenses = combine(
             expenses.observeMonth(month),
             expenses.observeDayCategoryTotals(month, month),
-        ) { list, totals -> list to spentCents(totals) }
+            expenses.observeCountAfter(YearMonth.from(day)),
+        ) { list, totals, future -> Triple(list, spentCents(totals), future) }
         return combine(
             monthExpenses,
             budgets.observeAll(),
             categories.observeAll(),
             categories.observeAllSubcategories(),
             paymentMethods.observeAll(),
-        ) { (list, spent), allBudgets, allCategories, allSubcategories, allMethods ->
+        ) { (list, spent, future), allBudgets, allCategories, allSubcategories, allMethods ->
             HomeUiState(
                 month = month,
                 today = day,
@@ -136,6 +139,7 @@ class HomeViewModel(
                 subcategories = allSubcategories.associateBy { it.id },
                 paymentMethods = allMethods.associateBy { it.id },
                 loaded = true,
+                futureCount = future,
             )
         }
     }

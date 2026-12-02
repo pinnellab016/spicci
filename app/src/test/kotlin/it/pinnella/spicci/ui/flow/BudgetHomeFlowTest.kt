@@ -11,7 +11,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.up
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -216,6 +220,40 @@ class BudgetHomeFlowTest {
         // A finger moving to the left goes forward again.
         compose.onRoot().performTouchInput { swipeLeft() }
         waitForMonth("Ottobre 2026")
+    }
+
+    @Test
+    fun aShortOrForwardDragDoesNotChangeTheMonthAndTheContentComesBack() {
+        addExpense(4_500, LocalDate.of(2026, 10, 31))
+        launchApp()
+        waitForMonth("Novembre 2026")
+        // Too short: the content springs back.
+        compose.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(30f, 0f))
+            up()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
+        waitForTag(BudgetCardTags.CARD)
+        // Towards a later month than the current one: it resists and comes back.
+        compose.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(-300f, 0f))
+            up()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HomeTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
+        waitForTag(BudgetCardTags.CARD)
+
+        // Far enough: the previous month comes in.
+        compose.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(200f, 0f))
+            up()
+        }
+        waitForMonth("Ottobre 2026")
+        waitForText(euro("45,00 €"))
     }
 
     @Test

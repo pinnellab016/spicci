@@ -50,20 +50,22 @@ import it.pinnella.spicci.ui.components.WarningBadge
 import it.pinnella.spicci.ui.components.formatMonthInSentence
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.components.monthSwipe
+import it.pinnella.spicci.ui.components.rememberMonthSwipe
 import it.pinnella.spicci.ui.theme.Radius
 import it.pinnella.spicci.ui.theme.Spacing
 
 /** Andamento (F13), report-andamento.html: the cumulative spending against the budget and the even pace. */
 @Composable
 fun TrendTab(state: TrendReportState, onPreviousMonth: () -> Unit, onNextMonth: () -> Unit) {
+    val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
+            .monthSwipe(swipe)
             .padding(horizontal = Spacing.s4),
     ) {
         ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
-        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f)) { shown ->
+        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe) { shown ->
             TrendBody(shown)
         }
     }

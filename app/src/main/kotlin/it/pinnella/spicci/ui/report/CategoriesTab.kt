@@ -35,6 +35,7 @@ import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.categoryColor
 import it.pinnella.spicci.ui.components.monthSwipe
+import it.pinnella.spicci.ui.components.rememberMonthSwipe
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.theme.Spacing
 import java.time.YearMonth
@@ -47,14 +48,15 @@ fun CategoriesTab(
     onNextMonth: () -> Unit,
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
 ) {
+    val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
+            .monthSwipe(swipe)
             .padding(horizontal = Spacing.s4),
     ) {
         ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
-        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f)) { shown ->
+        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe) { shown ->
             CategoriesBody(shown, onCategoryClick)
         }
     }

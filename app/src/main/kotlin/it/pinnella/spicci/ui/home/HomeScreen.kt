@@ -64,6 +64,7 @@ import it.pinnella.spicci.ui.components.MONTH_TRANSITION_MS
 import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
 import it.pinnella.spicci.ui.components.monthSwipe
+import it.pinnella.spicci.ui.components.rememberMonthSwipe
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.components.formatShortDate
 import it.pinnella.spicci.ui.theme.AmountStyles
@@ -137,7 +138,8 @@ fun HomeContent(
 ) {
     // 48 dp snackbar plus 16 dp gap.
     val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
-    Box(Modifier.fillMaxSize().monthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)) {
+    val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
+    Box(Modifier.fillMaxSize().monthSwipe(swipe)) {
         Column(Modifier.fillMaxSize()) {
             MonthSelector(
                 title = formatMonthTitle(state.month),
@@ -145,7 +147,7 @@ fun HomeContent(
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
             )
-            MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f)) { shown ->
+            MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe) { shown ->
                 HomeBody(shown, onExpenseClick, onSetBudget, onDuplicateExpense, onDeleteExpense)
             }
         }

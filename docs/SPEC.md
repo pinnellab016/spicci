@@ -189,6 +189,26 @@ Ogni regola diventa almeno un test.
 | Rimborsi e resi | Con "solo uscite" non sono rappresentabili: si modifica o si elimina la spesa originale. | No |
 | Notifiche e allarmi | Non previsti. | No |
 
+## Proposte per la v2 (non decise: da specificare prima di costruirle)
+
+Proposte dell'utente del 3/12/2026, a v1 chiusa. Nessuna è in v1; prima di una tappa nuova vanno chiuse le domande aperte.
+
+- **V2-1 · Note visibili nell'elenco e nei report.** Oggi la nota di una spesa si vede solo aprendo la spesa, tranne nella
+  riga della Home quando la spesa non ha né sottocategoria né metodo (`expenseDetailParts`). Proposta: mostrare la nota
+  nell'elenco del mese (Home) e nei report, dove ci sono spese (Spese di categoria). Domande aperte: la nota si vede
+  sempre o solo se c'è posto (una riga, poi "…")? In Home sta su una terza riga o prende il posto di sottocategoria e
+  metodo? I report che mostrano solo totali (Categorie, Andamento, Mesi) non hanno spese da annotare: la nota va solo in
+  Spese di categoria? Serve un mockup della riga con la nota, chiaro e scuro, e attenzione al carattere grande.
+- **V2-2 · Cancellare le spese per periodo, in Impostazioni.** Tre opzioni: le spese di **un mese**, di **un anno**, di
+  **tutto l'archivio**. Cancellano solo le spese: categorie, sottocategorie, metodi e budget restano. Domande aperte:
+  (a) conferma forte, con il numero di spese e il periodo scritti, e per "tutto l'archivio" una conferma ulteriore (per
+  esempio scrivere una parola)? (b) proporre un export prima di cancellare, o obbligarlo se l'ultimo ha più di qualche
+  giorno (la cancellazione non si annulla: l'Annulla da 10 secondi delle singole spese non basta per migliaia di righe)?
+  (c) come si sceglie il mese e l'anno (selettore come nella Home)? (d) un solo passo in una transazione, atomico come
+  l'import (F16), con messaggio finale "Eliminate N spese"? (e) dopo la cancellazione di tutto l'archivio la Home torna
+  allo stato "ancora nessuna spesa" e l'avviso dei 30 giorni (F17) riparte da zero? (f) il budget dei mesi svuotati resta.
+  Va nel principio 3 e nella regola 9 (i totali storici non cambiano archiviando): qui cambiano per scelta esplicita.
+
 ## Criteri di accettazione
 
 La v1 è finita quando tutte e tredici le verifiche sono superate.

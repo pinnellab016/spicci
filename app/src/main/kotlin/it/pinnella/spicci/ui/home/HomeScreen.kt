@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,7 @@ object HomeTags {
     const val PREVIOUS_MONTH = "month_previous"
     const val NEXT_MONTH = "month_next"
     const val FUTURE_NOTE = "home_future_note"
+    fun note(id: Long) = "expense_note_$id"
     fun dayTotal(date: LocalDate) = "day_total_$date"
     fun expense(id: Long) = "expense_$id"
     const val MENU_DUPLICATE = "expense_menu_duplicate"
@@ -378,7 +380,7 @@ private fun ExpenseRow(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val details = expenseDetailParts(subcategory?.name, paymentMethod?.name, expense.note)
+    val details = expenseDetailParts(subcategory?.name, paymentMethod?.name)
         .joinToString(stringResource(R.string.home_row_details_separator))
     // Long press (docs/SPEC.md, "Tocco lungo su una spesa"): Duplica and Elimina without going through Edit.
     var menuOpen by remember { mutableStateOf(false) }
@@ -389,6 +391,7 @@ private fun ExpenseRow(
             expense = expense,
             category = category,
             details = details,
+            note = expenseNote(expense.note),
             modifier = Modifier
                 .combinedClickable(
                     onClickLabel = stringResource(R.string.home_row_edit),
@@ -435,7 +438,7 @@ private fun ExpenseRow(
 }
 
 @Composable
-private fun ExpenseRowContent(expense: Expense, category: Category?, details: String, modifier: Modifier) {
+private fun ExpenseRowContent(expense: Expense, category: Category?, details: String, note: String?, modifier: Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -470,6 +473,17 @@ private fun ExpenseRowContent(expense: Expense, category: Category?, details: St
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // F20: the note on a line of its own, one line with an ellipsis, only when there is one.
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp, fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(HomeTags.note(expense.id)),
                 )
             }
         }

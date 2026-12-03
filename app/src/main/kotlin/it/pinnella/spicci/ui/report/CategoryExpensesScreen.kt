@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +39,7 @@ import it.pinnella.spicci.ui.components.categoryColor
 import it.pinnella.spicci.ui.components.formatDayMonth
 import it.pinnella.spicci.ui.components.formatMonthTitle
 import it.pinnella.spicci.ui.home.expenseDetailParts
+import it.pinnella.spicci.ui.home.expenseNote
 import it.pinnella.spicci.ui.theme.Spacing
 
 object CategoryExpensesTags {
@@ -46,6 +48,7 @@ object CategoryExpensesTags {
     const val EMPTY = "category_expenses_empty"
     fun subcategory(id: Long?) = "category_expenses_sub_${id ?: "none"}"
     fun expense(id: Long) = "category_expenses_expense_$id"
+    fun note(id: Long) = "category_expenses_note_$id"
 }
 
 /** Spese di categoria (F12), spese-di-categoria.html. Tapping an expense opens Modifica spesa, as from the Home. */
@@ -166,9 +169,10 @@ private fun ExpenseLine(expense: Expense, state: CategoryExpensesState, onClick:
     val details = expenseDetailParts(
         subcategoryName = expense.subcategoryId?.let { state.subcategoryNames[it]?.name },
         paymentMethodName = expense.paymentMethodId?.let { state.paymentMethods[it]?.name },
-        note = expense.note,
     ).joinToString(stringResource(R.string.home_row_details_separator))
-        .ifEmpty { stringResource(R.string.category_expenses_no_details) }
+    val note = expenseNote(expense.note)
+    // The note (F20) has a line of its own under the details; "Nessun dettaglio" only when there is nothing at all.
+    val shownDetails = details.ifEmpty { if (note == null) stringResource(R.string.category_expenses_no_details) else "" }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -184,14 +188,27 @@ private fun ExpenseLine(expense: Expense, state: CategoryExpensesState, onClick:
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(48.dp),
         )
-        Text(
-            text = details,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            if (shownDetails.isNotEmpty()) {
+                Text(
+                    text = shownDetails,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(CategoryExpensesTags.note(expense.id)),
+                )
+            }
+        }
         Text(
             text = formatEuro(expense.amountCents),
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),

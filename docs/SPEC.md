@@ -227,6 +227,14 @@ Chieste dall'utente il 3/12/2026, a v1 chiusa e collaudata; decise lo stesso gio
   segue lo stile di Backup e Categorie. Le spese cancellate non ritornano da sole: si ritrovano solo importando un
   backup. Eccezione alla regola 9 ("archiviare non cambia i totali"): qui i totali cambiano per scelta esplicita.
 
+- **F22 · Scegliere il mese con una finestra.** Nella Home e nel Report (Categorie e Andamento) il titolo del mese si
+  può toccare (una piccola freccia sotto il titolo lo indica): si apre "Scegli il mese" con l'anno tra due frecce e i
+  12 mesi in una griglia 3×4. Il mese mostrato è evidenziato, quello corrente in grassetto, i mesi dopo il corrente
+  sono spenti. Gli anni vanno da quello della spesa più vecchia (per data) all'anno corrente; senza spese solo l'anno
+  corrente. Un tocco su un mese chiude la finestra e porta lì; "Mese corrente" riporta al mese di oggi; "Annulla" non
+  cambia nulla. Frecce e swipe restano come prima. Categorie e Andamento condividono il mese, come già fanno con le
+  frecce; Mesi ha le sue barre e non cambia (deciso dall'utente il 3/12/2026, tra griglia, rulli ed elenco).
+
 ## Criteri di accettazione
 
 La v1 è finita quando tutte e tredici le verifiche sono superate.

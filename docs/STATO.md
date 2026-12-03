@@ -5,34 +5,23 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **v1 finita: M7 consegnata il 3/12/2026, in attesa del collaudo dell'utente.** Versione **1.0.0** (`versionCode 15`),
-  APK release firmato con R8 in `app\build\outputs\apk\release\app-release.apk`; `mapping.txt` in
-  `docs/release/mapping-1.0.0-vc15.txt.gz`. Verifiche, tabella dei tredici criteri, revisione indipendente e copia del
-  keystore (verificata) in `docs/storia/M7.md`. Suite (518 test), lint, permessi e Maestro `01`–`10` verdi; CI da guardare
-  dopo il push. **Il tag `v1.0.0` e il suo push solo dopo il collaudo e l'ok dell'utente.**
-- **Da provare dall'utente (collaudo)**, dopo un export, con l'APK installato **sopra** (mai disinstallare):
-  (1) cronometro del criterio 1; (2) la Home e le schermate scorrono fluide con tante spese (il telefono virtuale non lo
-  dimostra); (3) l'icona "Pila di monete" nel launcher, anche con le icone a tema; (4) l'avviso "N spese con data nei mesi
-  futuri" nella Home (si prova con un backup che contiene date future); (5) Report Mesi: barre più scure e scelta
-  anche trascinando il dito sul grafico (con 12 barre non c'è tocco da 48 dp in larghezza); (6) carattere grande;
-  (7) aprire Modifica spesa e far chiudere l'app al sistema (o cambiare tema): la schermata deve tornare.
-- **Fuori perimetro v1** (candidate v2 solo se l'utente le chiede; dettagli in `docs/SPEC.md`): spese ricorrenti (la
-  prima candidata), export CSV, ricerca e filtri, giorno di inizio mese, widget. Esclusi: entrate e conti multipli,
-  budget per categoria, notifiche bancarie, sincronizzazione, blocco app, foto scontrino, multi-valuta.
-- **Dopo la 1.0, tappa M8 (1.1.0), richieste dell'utente del 3/12/2026**: F20 note visibili nell'elenco e nei report; F21
-  cancellare le spese di un mese, di un anno o di tutto l'archivio da Impostazioni (specifica in `docs/SPEC.md`).
-  Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`, "Suggerimenti per
-  una futura v2".
+- **La v1 è finita e collaudata** (versione 1.0.0, tag `v1.0.0` pubblicato il 3/12/2026, CI verde). Verifiche, tredici
+  criteri, revisione indipendente e copia del keystore in `docs/storia/M7.md`; `mapping.txt` della 1.0.0 in
+  `docs/release/mapping-1.0.0-vc15.txt.gz`.
+- **M8 (1.1.0, `versionCode 16`) costruita il 3/12/2026, da collaudare:** F20 note visibili come terza riga nella Home e in
+  Spese di categoria; F21 Impostazioni → Elimina spese (mese, anno, tutto l'archivio, con conferma e parola ELIMINA).
+  Dettagli in `docs/storia/M8.md`. APK in `app\build\outputs\apk\release\app-release.apk`. Prima di installarlo: export.
+  Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
-- Flussi Maestro `01`–`10` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
+- Flussi Maestro `01`–`11` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto
 
 | Cosa | File | Quando leggerlo |
 | --- | --- | --- |
-| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M7.md` | Solo se serve un dettaglio di una tappa passata |
+| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M8.md` | Solo se serve un dettaglio di una tappa passata |
 | Problemi già risolti e scostamenti dal piano | `docs/storia/problemi-e-scostamenti.md` | Quando un problema sembra già visto |
 | Trucchi per test, Maestro, Roborazzi | `docs/NOTE-TECNICHE.md` | Solo quando si scrivono test, flussi o screenshot |
 | Controlli automatici di fine tappa | `scripts/controlli.sh` | In revisione e prima della consegna |

@@ -213,8 +213,11 @@ Chieste dall'utente il 3/12/2026, a v1 chiusa e collaudata; decise lo stesso gio
   totali e non hanno righe di spesa. Il tocco e il tocco lungo sulla riga non cambiano. Prima la nota compariva sulla riga
   della Home solo se la spesa non aveva né sottocategoria né metodo.
 - **F21 · Elimina spese per periodo.** Impostazioni → "Elimina spese" (dopo Backup) apre una pagina con: l'avviso che
-  si cancella per sempre e che conviene un export prima (con il collegamento "Vai a Backup"), l'elenco dei **mesi** e
-  degli **anni che hanno spese** (con il numero di spese, dal più recente) e "Tutto l'archivio". Si tocca un periodo e
+  si cancella per sempre e che conviene un export prima (con il collegamento "Vai a Backup"), gli **anni che hanno
+  spese**, dal più recente, ognuno con il numero di spese e due bersagli separati: la parte a sinistra **apre e chiude i
+  mesi** di quell'anno (ognuno col suo numero e il suo cestino), il cestino a destra elimina tutto l'anno; poi "Tutto
+  l'archivio". Con molti anni la lista resta corta: all'inizio è aperto solo l'anno più recente (deciso dall'utente il
+  3/12/2026 tra tre proposte: anni che si aprono, menu a discesa, due pagine). Si tocca un periodo e
   compare la conferma con il numero di spese ("Eliminare N spese?", periodo, "non si possono recuperare"). Per "Tutto
   l'archivio" la conferma vuole anche la parola **ELIMINA** scritta (senza badare alle maiuscole). La cancellazione è
   un'unica istruzione del database: o va tutta o non cambia nulla. Cancella **solo le spese**: categorie,

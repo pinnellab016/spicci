@@ -79,12 +79,28 @@ class DeleteExpensesFlowTest {
     private fun waitForTag(tag: String) = compose.waitUntilAtLeastOneExists(hasTestTag(tag), 5_000)
 
     @Test
-    fun theMonthsAndYearsWithExpensesAreListed() {
+    fun yearsAreListedAndOnlyTheNewestIsOpen() {
+        compose.onNodeWithTag(DeleteExpensesTags.yearToggle(2026)).assertTextContains("3 spese", substring = true)
+        compose.onNodeWithTag(DeleteExpensesTags.yearToggle(2025)).assertTextContains("1 spesa", substring = true)
+        compose.onNodeWithTag(DeleteExpensesTags.ALL).assertTextContains("4 spese", substring = true)
+        // 2026 is open: its months show, with their counts. 2025 is closed: its month does not.
         compose.onNodeWithTag(DeleteExpensesTags.month(YearMonth.of(2026, 11))).assertTextContains("2 spese", substring = true)
         compose.onNodeWithTag(DeleteExpensesTags.month(YearMonth.of(2026, 10))).assertTextContains("1 spesa", substring = true)
-        compose.onNodeWithTag(DeleteExpensesTags.year(2026)).assertTextContains("3 spese", substring = true)
-        compose.onNodeWithTag(DeleteExpensesTags.year(2025)).assertTextContains("1 spesa", substring = true)
-        compose.onNodeWithTag(DeleteExpensesTags.ALL).assertTextContains("4 spese", substring = true)
+        compose.onAllNodesWithTag(DeleteExpensesTags.month(YearMonth.of(2025, 5))).assertCountEquals(0)
+    }
+
+    @Test
+    fun aYearOpensAndClosesToShowItsMonths() {
+        compose.onNodeWithTag(DeleteExpensesTags.yearToggle(2025)).performClick()
+        waitForTag(DeleteExpensesTags.month(YearMonth.of(2025, 5)))
+        compose.onNodeWithTag(DeleteExpensesTags.yearToggle(2026)).performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithTag(DeleteExpensesTags.month(YearMonth.of(2026, 11))).assertCountEquals(0)
+        compose.onNodeWithTag(DeleteExpensesTags.month(YearMonth.of(2025, 5))).performClick()
+        waitForTag(DeleteExpensesTags.CONFIRM)
+        compose.onNodeWithTag(DeleteExpensesTags.CONFIRM_DELETE).performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Eliminata 1 spesa.", substring = true), 5_000)
+        assertEquals(3, expenseCount())
     }
 
     @Test

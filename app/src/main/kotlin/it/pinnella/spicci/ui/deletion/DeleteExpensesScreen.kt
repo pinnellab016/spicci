@@ -15,14 +15,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -32,6 +37,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +62,7 @@ object DeleteExpensesTags {
     const val GO_TO_BACKUP = "delete_go_to_backup"
     fun month(month: YearMonth) = "delete_month_$month"
     fun year(year: Int) = "delete_year_$year"
+    fun yearToggle(year: Int) = "delete_year_toggle_$year"
 }
 
 @Composable
@@ -113,29 +120,38 @@ fun DeleteExpensesContent(
                         .testTag(DeleteExpensesTags.EMPTY),
                 )
             } else if (state.loaded) {
-                SectionTitle(stringResource(R.string.delete_section_months))
-                state.periods.months.forEach { row ->
-                    PeriodRow(
-                        title = formatMonthTitle(row.month),
-                        count = row.count,
-                        onClick = { onAsk(DeletionPeriod.Month(row.month)) },
-                        modifier = Modifier.testTag(DeleteExpensesTags.month(row.month)),
-                    )
-                }
+                // Years that open: with many years the list stays short. Until the user touches one, only the newest is open.
+                var chosen by rememberSaveable { mutableStateOf<List<Int>?>(null) }
+                val open = chosen ?: listOfNotNull(state.periods.years.firstOrNull()?.year)
+                val monthsByYear = state.periods.months.groupBy { it.month.year }
                 SectionTitle(stringResource(R.string.delete_section_years))
                 state.periods.years.forEach { row ->
-                    PeriodRow(
-                        title = row.year.toString(),
+                    val expanded = row.year in open
+                    YearRow(
+                        year = row.year,
                         count = row.count,
-                        onClick = { onAsk(DeletionPeriod.Year(row.year)) },
-                        modifier = Modifier.testTag(DeleteExpensesTags.year(row.year)),
+                        expanded = expanded,
+                        onToggle = { chosen = if (expanded) open - row.year else open + row.year },
+                        onDelete = { onAsk(DeletionPeriod.Year(row.year)) },
                     )
+                    if (expanded) {
+                        monthsByYear[row.year].orEmpty().forEach { month ->
+                            PeriodRow(
+                                title = formatMonthTitle(month.month),
+                                count = month.count,
+                                onClick = { onAsk(DeletionPeriod.Month(month.month)) },
+                                actionLabel = stringResource(R.string.delete_month_action, formatMonthTitle(month.month)),
+                                modifier = Modifier.padding(start = Spacing.s4).testTag(DeleteExpensesTags.month(month.month)),
+                            )
+                        }
+                    }
                 }
                 SectionTitle(stringResource(R.string.delete_section_all))
                 PeriodRow(
                     title = stringResource(R.string.delete_all_title),
                     count = state.periods.total,
                     onClick = { onAsk(DeletionPeriod.All) },
+                    actionLabel = stringResource(R.string.delete_all_action),
                     modifier = Modifier.testTag(DeleteExpensesTags.ALL),
                 )
             }
@@ -172,15 +188,16 @@ private fun SectionTitle(text: String) {
     )
 }
 
+/** A month or the whole archive: tap the row (or the bin) to ask for the confirmation. */
 @Composable
-private fun PeriodRow(title: String, count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PeriodRow(title: String, count: Int, onClick: () -> Unit, actionLabel: String, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val countText = pluralStringResource(R.plurals.delete_count, count, count)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick)
             .padding(horizontal = Spacing.s4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
@@ -191,10 +208,59 @@ private fun PeriodRow(title: String, count: Int, onClick: () -> Unit, modifier: 
         }
         Icon(
             painter = painterResource(R.drawable.ic_delete),
-            contentDescription = stringResource(R.string.delete_row_action),
+            contentDescription = null,
             tint = colors.error,
             modifier = Modifier.size(24.dp),
         )
+    }
+}
+
+/**
+ * A year: the left part opens or closes its months, the bin asks to delete the whole year. Two separate
+ * touch targets of at least 48 dp; the state (open or closed) is told with the arrow and for screen readers.
+ */
+@Composable
+private fun YearRow(year: Int, count: Int, expanded: Boolean, onToggle: () -> Unit, onDelete: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val countText = pluralStringResource(R.plurals.delete_count, count, count)
+    val openState = stringResource(if (expanded) R.string.delete_state_open else R.string.delete_state_closed)
+    val toggleLabel = stringResource(if (expanded) R.string.delete_year_close else R.string.delete_year_open, year)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(start = Spacing.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 56.dp)
+                .clickable(role = Role.Button, onClickLabel = toggleLabel, onClick = onToggle)
+                .semantics { stateDescription = openState }
+                .testTag(DeleteExpensesTags.yearToggle(year)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(24.dp).rotate(if (expanded) 90f else 0f),
+            )
+            Column(Modifier.padding(vertical = Spacing.s2)) {
+                Text(year.toString(), style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+                Text(countText, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+        IconButton(onClick = onDelete, modifier = Modifier.size(56.dp).testTag(DeleteExpensesTags.year(year))) {
+            Icon(
+                painter = painterResource(R.drawable.ic_delete),
+                contentDescription = stringResource(R.string.delete_year_action, year),
+                tint = colors.error,
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 

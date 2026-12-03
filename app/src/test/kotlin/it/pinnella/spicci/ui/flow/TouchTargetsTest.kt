@@ -37,6 +37,7 @@ import it.pinnella.spicci.ui.expense.ExpenseEditorTags
 import it.pinnella.spicci.ui.home.BudgetCardTags
 import it.pinnella.spicci.ui.home.HomeTags
 import it.pinnella.spicci.ui.navigation.AppScaffold
+import it.pinnella.spicci.ui.deletion.DeleteExpensesTags
 import it.pinnella.spicci.ui.report.ReportTags
 import it.pinnella.spicci.ui.settings.SettingsTags
 import it.pinnella.spicci.ui.theme.SpicciTheme
@@ -141,5 +142,14 @@ class TouchTargetsTest {
         compose.onNodeWithTag(HomeTags.ADD_EXPENSE).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag(ExpenseEditorTags.SAVE), 5_000)
         checkScreen("Nuova spesa")
+    }
+
+    @Test
+    fun deleteExpenses() {
+        compose.onNodeWithTag("tab_settings").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag(SettingsTags.DELETE_EXPENSES), 5_000)
+        compose.onNodeWithTag(SettingsTags.DELETE_EXPENSES).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag(DeleteExpensesTags.ALL), 5_000)
+        checkScreen("Elimina spese")
     }
 }

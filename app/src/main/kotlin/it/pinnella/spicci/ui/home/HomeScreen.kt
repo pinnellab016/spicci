@@ -436,7 +436,9 @@ private fun ExpenseRowContent(expense: Expense, category: Category?, details: St
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp),
+            .heightIn(min = 56.dp)
+            // The same gap above and below every row, also when the note adds a third line.
+            .padding(vertical = Spacing.s2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {

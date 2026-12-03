@@ -178,6 +178,8 @@ private fun ExpenseLine(expense: Expense, state: CategoryExpensesState, onClick:
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clickable(onClickLabel = stringResource(R.string.category_expenses_open), role = Role.Button, onClick = onClick)
+            // The same gap above and below every row, also when the note adds a third line.
+            .padding(vertical = Spacing.s2)
             .testTag(CategoryExpensesTags.expense(expense.id)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s3),

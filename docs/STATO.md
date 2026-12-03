@@ -10,6 +10,8 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   `docs/release/mapping-1.0.0-vc15.txt.gz`.
 - **M8 (1.1.0, `versionCode 16`) costruita il 3/12/2026, da collaudare:** F20 note visibili come terza riga nella Home e in
   Spese di categoria; F21 Impostazioni → Elimina spese (mese, anno, tutto l'archivio, con conferma e parola ELIMINA, raggruppate per anno); F22 toccando il titolo del mese si sceglie mese e anno.
+  Ritocchi scelti dall'utente su anteprime: pulsante + azzurro polvere, Nuova spesa che cresce dal + (dissolvenza dal
+  50%), righe delle spese con margine uniforme. Tutto su GitHub, CI verde; nessun tag v1.1.0 prima del collaudo.
   Dettagli in `docs/storia/M8.md`. APK in `app\build\outputs\apk\release\app-release.apk`. Prima di installarlo: export.
   Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,

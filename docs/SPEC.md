@@ -189,25 +189,31 @@ Ogni regola diventa almeno un test.
 | Rimborsi e resi | Con "solo uscite" non sono rappresentabili: si modifica o si elimina la spesa originale. | No |
 | Notifiche e allarmi | Non previsti. | No |
 
-## Proposte per la v2 (non decise: da specificare prima di costruirle)
+## Suggerimenti per una futura v2
 
-Proposte dell'utente del 3/12/2026, a v1 chiusa. Nessuna è in v1; prima di una tappa nuova vanno chiuse le domande aperte.
+Funzioni fuori perimetro della v1 che l'assistente suggerisce come candidate, nell'ordine in cui sembrano più utili. Nessuna
+è richiesta dall'utente: se un giorno le vuole, serve una specifica nuova prima di costruirle.
 
-- **V2-1 · Note visibili nell'elenco e nei report.** Oggi la nota di una spesa si vede solo aprendo la spesa, tranne nella
-  riga della Home quando la spesa non ha né sottocategoria né metodo (`expenseDetailParts`). Proposta: mostrare la nota
-  nell'elenco del mese (Home) e nei report, dove ci sono spese (Spese di categoria). Domande aperte: la nota si vede
-  sempre o solo se c'è posto (una riga, poi "…")? In Home sta su una terza riga o prende il posto di sottocategoria e
-  metodo? I report che mostrano solo totali (Categorie, Andamento, Mesi) non hanno spese da annotare: la nota va solo in
-  Spese di categoria? Serve un mockup della riga con la nota, chiaro e scuro, e attenzione al carattere grande.
-- **V2-2 · Cancellare le spese per periodo, in Impostazioni.** Tre opzioni: le spese di **un mese**, di **un anno**, di
-  **tutto l'archivio**. Cancellano solo le spese: categorie, sottocategorie, metodi e budget restano. Domande aperte:
-  (a) conferma forte, con il numero di spese e il periodo scritti, e per "tutto l'archivio" una conferma ulteriore (per
-  esempio scrivere una parola)? (b) proporre un export prima di cancellare, o obbligarlo se l'ultimo ha più di qualche
-  giorno (la cancellazione non si annulla: l'Annulla da 10 secondi delle singole spese non basta per migliaia di righe)?
-  (c) come si sceglie il mese e l'anno (selettore come nella Home)? (d) un solo passo in una transazione, atomico come
-  l'import (F16), con messaggio finale "Eliminate N spese"? (e) dopo la cancellazione di tutto l'archivio la Home torna
-  allo stato "ancora nessuna spesa" e l'avviso dei 30 giorni (F17) riparte da zero? (f) il budget dei mesi svuotati resta.
-  Va nel principio 3 e nella regola 9 (i totali storici non cambiano archiviando): qui cambiano per scelta esplicita.
+1. **Spese ricorrenti** (affitto, abbonamenti): oggi si duplicano a mano dal mese precedente (F19). La prima candidata.
+2. **Export CSV** per foglio di calcolo: il backup copre il ripristino, non l'analisi fuori dall'app.
+3. **Ricerca e filtri nell'elenco** (per testo, nota, importo, periodo).
+4. **Giorno di inizio mese configurabile** (per chi riceve lo stipendio a metà mese; oggi il mese è solare).
+5. **Widget in home** (residuo del mese e scorciatoia per Nuova spesa).
+
+Restano fuori in modo più netto: entrate e conti multipli, budget per categoria, notifiche bancarie, sincronizzazione,
+blocco app, foto scontrino, multi-valuta (vedi la tabella sopra).
+
+## Richieste dell'utente dopo la 1.0 (da costruire: tappa M8)
+
+Chieste il 3/12/2026, a v1 chiusa e collaudata. Si costruiscono ora, in una tappa a sé (M8, versione 1.1.0). Le decisioni
+si scrivono qui sotto, in "Chiarimenti", prima del codice.
+
+- **F20 · Note visibili.** Mostrare la nota aggiunta alle spese nell'elenco del mese (Home) e nei report (dove ci sono
+  spese: Spese di categoria). Oggi la nota si vede solo aprendo la spesa, o nella riga della Home se la spesa non ha né
+  sottocategoria né metodo.
+- **F21 · Cancellare le spese per periodo.** In Impostazioni, opzioni per cancellare le spese di un mese, di un anno e di
+  tutto l'archivio. Cancellano solo le spese (categorie, sottocategorie, metodi e budget restano). La cancellazione non si
+  annulla: vanno decise conferma e rapporto con l'export prima di scrivere il codice.
 
 ## Criteri di accettazione
 

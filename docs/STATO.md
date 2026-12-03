@@ -19,8 +19,10 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - **Fuori perimetro v1** (candidate v2 solo se l'utente le chiede; dettagli in `docs/SPEC.md`): spese ricorrenti (la
   prima candidata), export CSV, ricerca e filtri, giorno di inizio mese, widget. Esclusi: entrate e conti multipli,
   budget per categoria, notifiche bancarie, sincronizzazione, blocco app, foto scontrino, multi-valuta.
-- **Proposte per la v2** (3/12/2026, non decise): note visibili nell'elenco e nei report; cancellare le spese di un mese, di un
-  anno o di tutto l'archivio da Impostazioni. Con le domande aperte in `docs/SPEC.md`, "Proposte per la v2".
+- **Dopo la 1.0, tappa M8 (1.1.0), richieste dell'utente del 3/12/2026**: F20 note visibili nell'elenco e nei report; F21
+  cancellare le spese di un mese, di un anno o di tutto l'archivio da Impostazioni (specifica in `docs/SPEC.md`).
+  Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`, "Suggerimenti per
+  una futura v2".
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
 - Flussi Maestro `01`–`10` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).

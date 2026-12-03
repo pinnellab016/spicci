@@ -9,12 +9,12 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   criteri, revisione indipendente e copia del keystore in `docs/storia/M7.md`; `mapping.txt` della 1.0.0 in
   `docs/release/mapping-1.0.0-vc15.txt.gz`.
 - **M8 (1.1.0, `versionCode 16`) costruita il 3/12/2026, da collaudare:** F20 note visibili come terza riga nella Home e in
-  Spese di categoria; F21 Impostazioni → Elimina spese (mese, anno, tutto l'archivio, con conferma e parola ELIMINA).
+  Spese di categoria; F21 Impostazioni → Elimina spese (mese, anno, tutto l'archivio, con conferma e parola ELIMINA, raggruppate per anno); F22 toccando il titolo del mese si sceglie mese e anno.
   Dettagli in `docs/storia/M8.md`. APK in `app\build\outputs\apk\release\app-release.apk`. Prima di installarlo: export.
   Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
-- Flussi Maestro `01`–`11` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
+- Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
 ## Dove trovare il resto

@@ -34,6 +34,9 @@ class ExpenseRepository(private val db: AppDatabase) {
             .map { list -> list.map { it.toDomain() } }
     }
 
+    /** F22: the date of the oldest expense (the month picker goes back to its year); null without expenses. */
+    fun observeFirstDate(): Flow<LocalDate?> = dao.observeFirstDay().map { it?.let(LocalDate::ofEpochDay) }
+
     /** F21: the months and years that have expenses, with their counts. */
     fun observePeriods(): Flow<ExpensePeriods> = dao.observeDayCounts().map { rows ->
         expensePeriods(rows.map { DayCount(LocalDate.ofEpochDay(it.dateEpochDay), it.expenseCount) })

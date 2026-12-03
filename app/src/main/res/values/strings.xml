@@ -473,4 +473,14 @@
         <item quantity="other">Eliminate %1$d spese.</item>
     </plurals>
     <string name="delete_failed">Non sono riuscito a eliminare le spese. Non è cambiato nulla.</string>
+
+    <!-- Scelta del mese (F22) -->
+    <string name="month_picker_open">Scegli il mese</string>
+    <string name="month_picker_title">Scegli il mese</string>
+    <string name="month_picker_previous_year">Anno precedente</string>
+    <string name="month_picker_next_year">Anno successivo</string>
+    <string name="month_picker_current">Mese corrente</string>
+    <string name="month_picker_cancel">Annulla</string>
+    <!-- %1$s: "novembre 2026" -->
+    <string name="month_picker_cell_current">%1$s, mese corrente</string>
 </resources>

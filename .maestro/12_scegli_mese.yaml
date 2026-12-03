@@ -1,0 +1,33 @@
+# F22 (M8): toccando il titolo del mese si apre la finestra con l'anno e i 12 mesi; si sceglie gennaio dell'anno
+# corrente e poi si torna con "Mese corrente". Vale nella Home e nel Report (Categorie, Andamento).
+appId: it.pinnella.spicci
+name: 12 Scegli il mese
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "month_title"
+- assertVisible:
+    id: "month_picker_year"
+- tapOn:
+    id: "month_picker_20[0-9]{2}-01"
+- assertVisible:
+    id: "month_title"
+    text: "Gennaio 20[0-9]{2}"
+- tapOn:
+    id: "month_title"
+- tapOn:
+    id: "month_picker_current"
+- assertVisible:
+    id: "month_next"
+    enabled: false
+# Report, Categorie: lo stesso.
+- tapOn:
+    id: "tab_report"
+- tapOn:
+    id: "report_month_title"
+- tapOn:
+    id: "month_picker_20[0-9]{2}-01"
+- assertVisible:
+    id: "report_month_title"
+    text: "Gennaio 20[0-9]{2}"

@@ -45,6 +45,7 @@ import it.pinnella.spicci.domain.calc.TrendChartGeometry
 import it.pinnella.spicci.domain.calc.dayEndX
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.domain.money.formatWholeEuros
+import it.pinnella.spicci.ui.components.MonthPicking
 import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.WarningBadge
@@ -61,6 +62,8 @@ fun TrendTab(
     state: TrendReportState,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    /** F22: the month picker of the title; null in tests and screenshots that do not need it. */
+    picking: MonthPicking? = null,
     /** The months next to the one shown, for the swipe. */
     neighbors: MonthNeighbors<TrendReportState> = MonthNeighbors(null, null),
 ) {
@@ -71,7 +74,7 @@ fun TrendTab(
             .monthSwipe(swipe)
             .padding(horizontal = Spacing.s4),
     ) {
-        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
+        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth, picking = picking)
         MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
             TrendBody(shown)
         }

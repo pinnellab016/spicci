@@ -64,6 +64,8 @@ import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.MONTH_TRANSITION_MS
+import it.pinnella.spicci.ui.components.MonthPicking
+import it.pinnella.spicci.ui.components.MonthTitle
 import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.components.MonthTransition
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
@@ -109,6 +111,7 @@ fun HomeScreen(
     // current month follows (a past month picked by the user stays).
     TodayRefreshEffect(viewModel, viewModel::refreshToday, viewModel::millisUntilTomorrow)
     val neighbors by viewModel.neighbors.collectAsStateWithLifecycle()
+    val pickerRange by viewModel.pickerRange.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
         neighbors = neighbors,
@@ -120,6 +123,7 @@ fun HomeScreen(
         snackbarShown = snackbarShown,
         onDuplicateExpense = onDuplicateExpense,
         onDeleteExpense = viewModel::delete,
+        picking = MonthPicking(state.month, pickerRange, viewModel::showMonth),
     )
     if (state.deleteFailed) {
         AlertDialog(
@@ -145,6 +149,8 @@ fun HomeContent(
     onDeleteExpense: (Long) -> Unit = {},
     /** The months next to the one shown, for the swipe. */
     neighbors: MonthNeighbors<HomeUiState> = MonthNeighbors(null, null),
+    /** F22: a tap on the title opens the month picker; null in tests and screenshots that do not need it. */
+    picking: MonthPicking? = null,
 ) {
     // 48 dp snackbar plus 16 dp gap.
     val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
@@ -156,6 +162,7 @@ fun HomeContent(
                 canGoForward = state.canGoForward,
                 onPrevious = onPreviousMonth,
                 onNext = onNextMonth,
+                picking = picking,
             )
             // Expenses dated after the current month are in no total: say so, in text and icon (decided in M7).
             if (state.loaded && !state.canGoForward && state.futureCount > 0) FutureExpensesNote(state.futureCount)
@@ -218,7 +225,7 @@ private fun HomeBody(
 
 /** F5: the title of the month with the arrows on its sides, as in home.html. Forward stops at the current month. */
 @Composable
-private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -> Unit, onNext: () -> Unit, picking: MonthPicking?) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
@@ -235,25 +242,7 @@ private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -
                 tint = tint,
             )
         }
-        // The title fades from one month to the next, with the content below sliding.
-        Crossfade(targetState = title, animationSpec = tween(MONTH_TRANSITION_MS), modifier = Modifier.weight(1f), label = "title") { shown ->
-            Text(
-                text = shown,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(HomeTags.MONTH_TITLE)
-                    .semantics {
-                        heading()
-                        // Read aloud when the arrows change the month.
-                        liveRegion = LiveRegionMode.Polite
-                    },
-            )
-        }
+        MonthTitle(title, MaterialTheme.typography.titleLarge, HomeTags.MONTH_TITLE, picking, Modifier.weight(1f))
         IconButton(
             onClick = onNext,
             enabled = canGoForward,

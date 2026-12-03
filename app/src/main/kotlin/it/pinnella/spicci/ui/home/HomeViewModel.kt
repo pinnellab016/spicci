@@ -12,6 +12,9 @@ import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.domain.calc.MonthPickerRange
+import it.pinnella.spicci.domain.calc.monthPickerRange
+import it.pinnella.spicci.domain.calc.pickedMonthKey
 import it.pinnella.spicci.domain.calc.DayGroup
 import it.pinnella.spicci.domain.calc.MonthSummary
 import it.pinnella.spicci.domain.calc.budgetFor
@@ -151,6 +154,15 @@ class HomeViewModel(
 
     private fun currentShownMonth(): YearMonth =
         shownMonth(pickedMonth.value?.let(YearMonth::parse), YearMonth.from(today.value))
+
+    /** F22: what the month picker offers, from the year of the oldest expense to the current month. */
+    val pickerRange: StateFlow<MonthPickerRange> = combine(today, expenses.observeFirstDate()) { day, first -> monthPickerRange(first, day) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), monthPickerRange(null, today.value))
+
+    /** F22: a month chosen in the picker. */
+    fun showMonth(month: YearMonth) {
+        savedState[KEY_MONTH] = pickedMonthKey(month, YearMonth.from(today.value))
+    }
 
     fun previousMonth() {
         savedState[KEY_MONTH] = currentShownMonth().minusMonths(1).toString()

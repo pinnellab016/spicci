@@ -107,6 +107,10 @@ interface ExpenseDao {
     @Query("SELECT MIN(createdAt) FROM expense")
     fun observeFirstCreatedAt(): Flow<Long?>
 
+    /** F22: date of the oldest expense, as epoch day; null without expenses. */
+    @Query("SELECT MIN(dateEpochDay) FROM expense")
+    fun observeFirstDay(): Flow<Long?>
+
     /** F21: expenses per day, to list the months and years that have any. */
     @Query("SELECT dateEpochDay, COUNT(*) AS expenseCount FROM expense GROUP BY dateEpochDay")
     fun observeDayCounts(): Flow<List<DayCountRow>>

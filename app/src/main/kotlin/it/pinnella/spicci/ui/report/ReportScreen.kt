@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
+import it.pinnella.spicci.ui.components.MonthPicking
 import it.pinnella.spicci.ui.components.SpicciTopBar
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
 import it.pinnella.spicci.ui.theme.Spacing
@@ -34,24 +35,33 @@ fun ReportScreen(
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
 ) {
     val tab by viewModel.tab.collectAsStateWithLifecycle()
+    val pickerRange by viewModel.pickerRange.collectAsStateWithLifecycle()
     TodayRefreshEffect(viewModel, viewModel::refreshToday, viewModel::millisUntilTomorrow)
     Column(Modifier.fillMaxSize()) {
         SpicciTopBar(title = stringResource(R.string.report_title))
         ReportTabs(selected = tab, onSelect = viewModel::selectTab)
         when (tab) {
-            ReportTab.Categories -> CategoriesTab(
-                state = viewModel.categoriesState.collectAsStateWithLifecycle().value,
-                neighbors = viewModel.categoriesNeighbors.collectAsStateWithLifecycle().value,
-                onPreviousMonth = viewModel::previousMonth,
-                onNextMonth = viewModel::nextMonth,
-                onCategoryClick = onCategoryClick,
-            )
-            ReportTab.Trend -> TrendTab(
-                state = viewModel.trendState.collectAsStateWithLifecycle().value,
-                neighbors = viewModel.trendNeighbors.collectAsStateWithLifecycle().value,
-                onPreviousMonth = viewModel::previousMonth,
-                onNextMonth = viewModel::nextMonth,
-            )
+            ReportTab.Categories -> {
+                val state = viewModel.categoriesState.collectAsStateWithLifecycle().value
+                CategoriesTab(
+                    state = state,
+                    neighbors = viewModel.categoriesNeighbors.collectAsStateWithLifecycle().value,
+                    onPreviousMonth = viewModel::previousMonth,
+                    onNextMonth = viewModel::nextMonth,
+                    onCategoryClick = onCategoryClick,
+                    picking = MonthPicking(state.month, pickerRange, viewModel::showMonth),
+                )
+            }
+            ReportTab.Trend -> {
+                val state = viewModel.trendState.collectAsStateWithLifecycle().value
+                TrendTab(
+                    state = state,
+                    neighbors = viewModel.trendNeighbors.collectAsStateWithLifecycle().value,
+                    onPreviousMonth = viewModel::previousMonth,
+                    onNextMonth = viewModel::nextMonth,
+                    picking = MonthPicking(state.month, pickerRange, viewModel::showMonth),
+                )
+            }
             ReportTab.Months -> MonthsTab(
                 state = viewModel.monthsState.collectAsStateWithLifecycle().value,
                 onSelectMonth = viewModel::selectBar,

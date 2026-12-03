@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.shareBarFraction
 import it.pinnella.spicci.domain.money.formatEuro
+import it.pinnella.spicci.ui.components.MonthPicking
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.components.MonthTransition
@@ -49,6 +50,8 @@ fun CategoriesTab(
     neighbors: MonthNeighbors<CategoriesReportState> = MonthNeighbors(null, null),
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    /** F22: the month picker of the title; null in tests and screenshots that do not need it. */
+    picking: MonthPicking? = null,
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
 ) {
     val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
@@ -58,7 +61,7 @@ fun CategoriesTab(
             .monthSwipe(swipe)
             .padding(horizontal = Spacing.s4),
     ) {
-        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth)
+        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth, picking = picking)
         MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
             CategoriesBody(shown, onCategoryClick)
         }

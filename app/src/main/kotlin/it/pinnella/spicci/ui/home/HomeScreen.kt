@@ -105,6 +105,8 @@ fun HomeScreen(
     onDuplicateExpense: (Long) -> Unit = {},
     /** The undo snackbar is up: the + button moves above it, as in home-spesa-eliminata.html. */
     snackbarShown: Boolean = false,
+    /** Placed on the + button: the New expense page grows from where it is. */
+    addButtonModifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // While the Home stays open, "today" moves on at midnight too: at the end of a month the
@@ -124,6 +126,7 @@ fun HomeScreen(
         onDuplicateExpense = onDuplicateExpense,
         onDeleteExpense = viewModel::delete,
         picking = MonthPicking(state.month, pickerRange, viewModel::showMonth),
+        addButtonModifier = addButtonModifier,
     )
     if (state.deleteFailed) {
         AlertDialog(
@@ -151,6 +154,7 @@ fun HomeContent(
     neighbors: MonthNeighbors<HomeUiState> = MonthNeighbors(null, null),
     /** F22: a tap on the title opens the month picker; null in tests and screenshots that do not need it. */
     picking: MonthPicking? = null,
+    addButtonModifier: Modifier = Modifier,
 ) {
     // 48 dp snackbar plus 16 dp gap.
     val fabLift by animateDpAsState(if (snackbarShown) 64.dp else 0.dp, label = "fabLift")
@@ -178,6 +182,7 @@ fun HomeContent(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(start = Spacing.s4, end = Spacing.s4, top = Spacing.s4, bottom = Spacing.s4 + fabLift)
+                .then(addButtonModifier)
                 .testTag(HomeTags.ADD_EXPENSE),
         ) {
             Icon(

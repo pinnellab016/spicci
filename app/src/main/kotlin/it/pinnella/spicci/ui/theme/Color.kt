@@ -88,8 +88,9 @@ data class SpicciColors(
 )
 
 internal val LightSpicciColors = SpicciColors(
-    accent = Color(0xFF73EEDD),
-    onAccent = Color(0xFF00332D),
+    // "+" in deep powder blue with a light "+" (M8, chosen by the user instead of the bright turquoise).
+    accent = Color(0xFF2B4678),
+    onAccent = Color(0xFFD8E2FF),
     inverseAccent = Color(0xFF69E5D5),
     categories = listOf(
         Color(0xFF9A4059),
@@ -107,8 +108,9 @@ internal val LightSpicciColors = SpicciColors(
 )
 
 internal val DarkSpicciColors = SpicciColors(
-    accent = Color(0xFF69E5D5),
-    onAccent = Color(0xFF002E29),
+    // The light theme's colours swapped: light powder blue with a deep blue "+".
+    accent = Color(0xFFD8E2FF),
+    onAccent = Color(0xFF001A41),
     inverseAccent = Color(0xFF00655C),
     categories = listOf(
         Color(0xFFFBB3C2),

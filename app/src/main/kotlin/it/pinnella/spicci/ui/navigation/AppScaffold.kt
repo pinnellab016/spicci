@@ -20,6 +20,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -31,6 +35,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.metadata
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -76,6 +81,10 @@ fun AppScaffold(container: AppContainer) {
     var createdCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val onTab = showsBottomBar(backStack)
+    // Centre of the + button and the page area, in the same coordinates: New expense grows from the button.
+    var addButtonCenter by remember { mutableStateOf<Offset?>(null) }
+    var pageBounds by remember { mutableStateOf<Rect?>(null) }
+    val addExpenseOrigin = { AddExpenseTransition.origin(addButtonCenter, pageBounds) }
 
     UndoDeleteEffect(
         recentlyDeleted = container.recentlyDeleted,
@@ -133,7 +142,8 @@ fun AppScaffold(container: AppContainer) {
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
-                .imePadding(),
+                .imePadding()
+                .onGloballyPositioned { pageBounds = it.boundsInRoot() },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
@@ -147,6 +157,7 @@ fun AppScaffold(container: AppContainer) {
                         onExpenseClick = { id -> backStack.pushIfNotOnTop(EditExpenseKey(id)) },
                         onDuplicateExpense = { id -> backStack.pushIfNotOnTop(DuplicateExpenseKey(id)) },
                         onSetBudget = { backStack.pushIfNotOnTop(BudgetKey) },
+                        addButtonModifier = Modifier.onGloballyPositioned { addButtonCenter = it.boundsInRoot().center },
                     )
                 }
                 entry<ReportKey> {
@@ -215,7 +226,13 @@ fun AppScaffold(container: AppContainer) {
                         onClose = { backStack.popIf(BudgetKey) },
                     )
                 }
-                entry<NewExpenseKey> { key -> ExpenseEditorEntry(EditorMode.New, key) }
+                entry<NewExpenseKey>(
+                    metadata = metadata {
+                        put(NavDisplay.TransitionKey) { AddExpenseTransition.open(addExpenseOrigin()) }
+                        put(NavDisplay.PopTransitionKey) { AddExpenseTransition.close(addExpenseOrigin()) }
+                        put(NavDisplay.PredictivePopTransitionKey) { AddExpenseTransition.close(addExpenseOrigin()) }
+                    },
+                ) { key -> ExpenseEditorEntry(EditorMode.New, key) }
                 entry<EditExpenseKey> { key ->
                     ExpenseEditorEntry(
                         mode = EditorMode.Edit(key.expenseId),

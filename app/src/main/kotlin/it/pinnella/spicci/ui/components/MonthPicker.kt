@@ -71,13 +71,15 @@ fun MonthTitle(title: String, style: TextStyle, tag: String, picking: MonthPicki
     var open by rememberSaveable { mutableStateOf(false) }
     val openPicker = { open = true }
     val label = stringResource(R.string.month_picker_open)
-    Row(
+    // The title fades from one month to the next, with the content below sliding. Both titles take the whole width
+    // and stay centred in it, so the new one does not jump when the old one (longer or shorter) is gone.
+    Crossfade(
+        targetState = title,
+        animationSpec = tween(MONTH_TRANSITION_MS),
         modifier = modifier.heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        // The title fades from one month to the next, with the content below sliding.
-        Crossfade(targetState = title, animationSpec = tween(MONTH_TRANSITION_MS), modifier = Modifier.weight(1f, fill = false), label = "title") { shown ->
+        label = "title",
+    ) { shown ->
+        Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = shown,
                 style = style,

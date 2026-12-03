@@ -203,17 +203,26 @@ Funzioni fuori perimetro della v1 che l'assistente suggerisce come candidate, ne
 Restano fuori in modo più netto: entrate e conti multipli, budget per categoria, notifiche bancarie, sincronizzazione,
 blocco app, foto scontrino, multi-valuta (vedi la tabella sopra).
 
-## Richieste dell'utente dopo la 1.0 (da costruire: tappa M8)
+## Aggiunte dopo la 1.0 (tappa M8, versione 1.1.0)
 
-Chieste il 3/12/2026, a v1 chiusa e collaudata. Si costruiscono ora, in una tappa a sé (M8, versione 1.1.0). Le decisioni
-si scrivono qui sotto, in "Chiarimenti", prima del codice.
+Chieste dall'utente il 3/12/2026, a v1 chiusa e collaudata; decise lo stesso giorno.
 
-- **F20 · Note visibili.** Mostrare la nota aggiunta alle spese nell'elenco del mese (Home) e nei report (dove ci sono
-  spese: Spese di categoria). Oggi la nota si vede solo aprendo la spesa, o nella riga della Home se la spesa non ha né
-  sottocategoria né metodo.
-- **F21 · Cancellare le spese per periodo.** In Impostazioni, opzioni per cancellare le spese di un mese, di un anno e di
-  tutto l'archivio. Cancellano solo le spese (categorie, sottocategorie, metodi e budget restano). La cancellazione non si
-  annulla: vanno decise conferma e rapporto con l'export prima di scrivere il codice.
+- **F20 · Note visibili.** La nota di una spesa si vede sulla riga dell'elenco del mese (Home) e nelle righe di Spese di
+  categoria, **su una terza riga** sotto sottocategoria e metodo, che restano dove sono: una riga sola in corsivo,
+  con i puntini se è lunga, solo se la spesa ha una nota. Gli altri report (Categorie, Andamento, Mesi) mostrano solo
+  totali e non hanno righe di spesa. Il tocco e il tocco lungo sulla riga non cambiano. Prima la nota compariva sulla riga
+  della Home solo se la spesa non aveva né sottocategoria né metodo.
+- **F21 · Elimina spese per periodo.** Impostazioni → "Elimina spese" (dopo Backup) apre una pagina con: l'avviso che
+  si cancella per sempre e che conviene un export prima (con il collegamento "Vai a Backup"), l'elenco dei **mesi** e
+  degli **anni che hanno spese** (con il numero di spese, dal più recente) e "Tutto l'archivio". Si tocca un periodo e
+  compare la conferma con il numero di spese ("Eliminare N spese?", periodo, "non si possono recuperare"). Per "Tutto
+  l'archivio" la conferma vuole anche la parola **ELIMINA** scritta (senza badare alle maiuscole). La cancellazione è
+  un'unica istruzione del database: o va tutta o non cambia nulla. Cancella **solo le spese**: categorie,
+  sottocategorie, metodi di pagamento e budget restano. L'Annulla della spesa appena eliminata viene dimenticato. A
+  fine operazione la pagina dice "Eliminate N spese." e l'elenco si aggiorna; senza più spese dice "Non c'è nessuna
+  spesa da eliminare". Nessun cambio di schema del database né del formato di backup. Il mockup non esiste: la pagina
+  segue lo stile di Backup e Categorie. Le spese cancellate non ritornano da sole: si ritrovano solo importando un
+  backup. Eccezione alla regola 9 ("archiviare non cambia i totali"): qui i totali cambiano per scelta esplicita.
 
 ## Criteri di accettazione
 

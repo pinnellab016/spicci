@@ -286,7 +286,8 @@ class ListPagesFlowTest {
         compose.onNodeWithTag(ManagedListTags.CONFIRM_DELETE).performClick()
         waitUntil { runBlocking { container.categoryRepository.get(health) } == null }
         waitForTag(CategoriesTags.category(food))
-        compose.onNodeWithTag(CategoriesTags.category(health)).assertDoesNotExist()
+        // The list follows the database a moment later: wait for the row to go instead of checking at once.
+        compose.waitUntilDoesNotExist(hasTestTag(CategoriesTags.category(health)), 5_000)
     }
 
     @Test

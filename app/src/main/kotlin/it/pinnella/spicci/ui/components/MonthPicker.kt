@@ -4,7 +4,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -29,14 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -69,12 +64,11 @@ class MonthPicking(val month: YearMonth, val range: MonthPickerRange, val onPick
 
 /**
  * The title of the month between the arrows (Home, Categorie, Andamento). With [picking] a tap opens the month
- * picker (a small arrow under the title says so); without, it is plain text as before.
+ * picker (no extra sign, as in the mockup: chosen by the user); without, it is plain text as before.
  */
 @Composable
 fun MonthTitle(title: String, style: TextStyle, tag: String, picking: MonthPicking?, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val openPicker = { open = true }
     val label = stringResource(R.string.month_picker_open)
     Row(
@@ -102,19 +96,6 @@ fun MonthTitle(title: String, style: TextStyle, tag: String, picking: MonthPicki
                         // Read aloud when the arrows change the month.
                         liveRegion = LiveRegionMode.Polite
                     },
-            )
-        }
-        if (picking != null) {
-            // The small arrow says the title opens something; it opens the picker too, without a node of its own.
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier
-                    .size(18.dp)
-                    .rotate(90f)
-                    .clearAndSetSemantics { }
-                    .pointerInput(Unit) { detectTapGestures { openPicker() } },
             )
         }
     }

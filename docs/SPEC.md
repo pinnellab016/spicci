@@ -228,7 +228,7 @@ Chieste dall'utente il 3/12/2026, a v1 chiusa e collaudata; decise lo stesso gio
   backup. Eccezione alla regola 9 ("archiviare non cambia i totali"): qui i totali cambiano per scelta esplicita.
 
 - **F22 · Scegliere il mese con una finestra.** Nella Home e nel Report (Categorie e Andamento) il titolo del mese si
-  può toccare (una piccola freccia sotto il titolo lo indica): si apre "Scegli il mese" con l'anno tra due frecce e i
+  può toccare (nessun segno in più accanto al titolo, come nel mockup: deciso dall'utente): si apre "Scegli il mese" con l'anno tra due frecce e i
   12 mesi in una griglia 3×4. Il mese mostrato è evidenziato, quello corrente in grassetto, i mesi dopo il corrente
   sono spenti. Gli anni vanno da quello della spesa più vecchia (per data) all'anno corrente; senza spese solo l'anno
   corrente. Un tocco su un mese chiude la finestra e porta lì; "Mese corrente" riporta al mese di oggi; "Annulla" non

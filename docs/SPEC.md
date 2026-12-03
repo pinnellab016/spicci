@@ -237,9 +237,10 @@ Chieste dall'utente il 3/12/2026, a v1 chiusa e collaudata; decise lo stesso gio
 
 - **Pulsante + e apertura di Nuova spesa (scelti dall'utente il 3/12/2026 su anteprime).** Il + non è più turchese
   vivo ma azzurro polvere: blu profondo `#2b4678` con il + azzurro chiaro nel tema chiaro, colori invertiti
-  (`#d8e2ff` con il + blu notte) nel tema scuro. Toccandolo, Nuova spesa "esplode" dal pulsante e si ingrandisce in
-  diagonale fino a tutto schermo in circa un terzo di secondo (animazione "E" tra cinque); chiudendo, la scheda
-  rientra nel pulsante. Le altre pagine non cambiano animazione.
+  (`#d8e2ff` con il + blu notte) nel tema scuro. Toccandolo, è il pulsante stesso che si ingrandisce in diagonale fino a tutto schermo
+  (0,4 secondi): Nuova spesa sta dentro il pulsante e cresce con lui, ma si vede solo il blu fino a metà percorso, poi la
+  pagina compare in dissolvenza (deciso su anteprime a rallentatore). Chiudendo fa lo stesso percorso al contrario. Le
+  altre pagine non cambiano animazione.
 
 ## Criteri di accettazione
 

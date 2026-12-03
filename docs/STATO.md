@@ -99,7 +99,7 @@ Rilevate ma non ancora usate (versione del 17/11/2026): Turbine 1.2.1.
 - Maestro 2.12.1 in `C:\maestro`, usato da M1. Statistiche disattivate con la variabile utente
   `MAESTRO_CLI_NO_ANALYTICS=1` (impostata in M1, come deciso dall'utente).
 - GitHub CLI 2.104 portatile in `%LOCALAPPDATA%\Programs\gh`, con accesso fatto dall'utente (account `pinnellab016`).
-- Git: `core.longpaths true`. Repository privato `github.com/pinnellab016/spicci`, ramo `main`.
+- Git: `core.longpaths true`. Repository **pubblico** `github.com/pinnellab016/spicci` (dal 3/12/2026, licenza MIT), ramo `main`. Email dei commit: quella anonima di GitHub (impostata nel repository); mai la Gmail. APK per gli altri: GitHub Releases (`gh release create v<x.y.z> spicci-<x.y.z>.apk`), prima 1.1.0.
 
 ## Firma
 

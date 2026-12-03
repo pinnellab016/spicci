@@ -20,6 +20,9 @@ I dati restano sul telefono; l'unico modo per farli uscire è il file di backup 
 - Backup e ripristino su file, eliminazione delle spese per mese, anno o tutto l'archivio.
 - Tema chiaro e scuro. Importi sempre esatti (centesimi interi, mai numeri con la virgola mobile).
 
+## I tuoi dati restano tuoi
+Spicci non ha il permesso di accedere a internet: non può inviare niente a nessuno, nemmeno volendo. Non ci sono account, pubblicità o statistiche d'uso. Le spese restano sul telefono e l'unico modo per farle uscire è il file di backup che crei tu.
+
 ## Installazione
 
 Serve Android 14 o successivo.

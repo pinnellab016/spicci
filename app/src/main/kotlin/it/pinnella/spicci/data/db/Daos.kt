@@ -72,6 +72,9 @@ interface CategoryDao {
 /** Sum of the expenses of one day in one category. */
 data class DayCategoryTotalRow(val dateEpochDay: Long, val categoryId: Long, val totalCents: Long)
 
+/** Number of expenses of one day (F21: the months and years with expenses are built from these). */
+data class DayCountRow(val dateEpochDay: Long, val expenseCount: Int)
+
 /** Use of one category or subcategory, see domain/calc/MostUsed.kt. */
 data class UsageRow(val id: Long, val recentCount: Int, val lastCreatedAt: Long?)
 
@@ -103,6 +106,14 @@ interface ExpenseDao {
     /** F17: creation moment of the first expense ever entered; null without expenses. */
     @Query("SELECT MIN(createdAt) FROM expense")
     fun observeFirstCreatedAt(): Flow<Long?>
+
+    /** F21: expenses per day, to list the months and years that have any. */
+    @Query("SELECT dateEpochDay, COUNT(*) AS expenseCount FROM expense GROUP BY dateEpochDay")
+    fun observeDayCounts(): Flow<List<DayCountRow>>
+
+    /** F21: deletes the expenses of a day range, both ends included, in one statement; returns how many. */
+    @Query("DELETE FROM expense WHERE dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay")
+    suspend fun deleteBetween(fromEpochDay: Long, toEpochDay: Long): Int
 
     /** Expenses dated after [epochDay]: the ones the Home mentions when they lie beyond the current month. */
     @Query("SELECT COUNT(*) FROM expense WHERE dateEpochDay > :epochDay")

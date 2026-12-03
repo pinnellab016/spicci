@@ -430,4 +430,42 @@
     <string name="icon_tag">Etichetta</string>
     <string name="icon_card">Carta di credito</string>
     <string name="icon_wallet">Portafoglio</string>
+
+    <!-- Elimina spese (F21) -->
+    <string name="settings_delete_expenses">Elimina spese</string>
+    <string name="settings_delete_expenses_value">Di un mese, di un anno o di tutto l\'archivio</string>
+    <string name="delete_title">Elimina spese</string>
+    <string name="delete_intro">Elimina per sempre le spese del periodo che scegli. Categorie, metodi di pagamento e budget restano. Non si può annullare: prima fai un export.</string>
+    <string name="delete_go_to_backup">Vai a Backup</string>
+    <string name="delete_empty">Non c\'è nessuna spesa da eliminare.</string>
+    <string name="delete_section_months">Mesi</string>
+    <string name="delete_section_years">Anni</string>
+    <string name="delete_section_all">Tutto</string>
+    <string name="delete_all_title">Tutto l\'archivio</string>
+    <string name="delete_row_action">Elimina</string>
+    <plurals name="delete_count">
+        <item quantity="one">%1$d spesa</item>
+        <item quantity="many">%1$d spese</item>
+        <item quantity="other">%1$d spese</item>
+    </plurals>
+    <plurals name="delete_confirm_title">
+        <item quantity="one">Eliminare %1$d spesa?</item>
+        <item quantity="many">Eliminare %1$d spese?</item>
+        <item quantity="other">Eliminare %1$d spese?</item>
+    </plurals>
+    <!-- %1$s: "di novembre 2026", "del 2026" or "di tutto l'archivio" -->
+    <string name="delete_confirm_text">Sono le spese %1$s. Non si possono recuperare: se non hai fatto un export, annulla e fallo prima.</string>
+    <string name="delete_what_month">di %1$s</string>
+    <string name="delete_what_year">del %1$d</string>
+    <string name="delete_what_all">di tutto l\'archivio</string>
+    <string name="delete_word">ELIMINA</string>
+    <string name="delete_confirm_word_label">Per confermare scrivi %1$s</string>
+    <string name="delete_confirm_delete">Elimina</string>
+    <string name="delete_confirm_cancel">Annulla</string>
+    <plurals name="delete_done">
+        <item quantity="one">Eliminata %1$d spesa.</item>
+        <item quantity="many">Eliminate %1$d spese.</item>
+        <item quantity="other">Eliminate %1$d spese.</item>
+    </plurals>
+    <string name="delete_failed">Non sono riuscito a eliminare le spese. Non è cambiato nulla.</string>
 </resources>

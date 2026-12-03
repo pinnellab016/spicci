@@ -43,6 +43,7 @@ object SettingsTags {
     const val BUDGET = "settings_budget"
     const val BACKUP = "settings_backup"
     const val BACKUP_OVERDUE = "settings_backup_overdue"
+    const val DELETE_EXPENSES = "settings_delete_expenses"
     const val CATEGORIES = "settings_categories"
     const val PAYMENT_METHODS = "settings_payment_methods"
     const val ABOUT = "settings_about"
@@ -53,6 +54,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onBudget: () -> Unit,
     onBackup: () -> Unit,
+    onDeleteExpenses: () -> Unit = {},
     onCategories: () -> Unit = {},
     onPaymentMethods: () -> Unit = {},
     extra: @Composable () -> Unit = {},
@@ -66,6 +68,7 @@ fun SettingsScreen(
         state = state,
         onBudget = onBudget,
         onBackup = onBackup,
+        onDeleteExpenses = onDeleteExpenses,
         onCategories = onCategories,
         onPaymentMethods = onPaymentMethods,
         extra = extra,
@@ -78,6 +81,7 @@ fun SettingsContent(
     state: SettingsUiState,
     onBudget: () -> Unit,
     onBackup: () -> Unit,
+    onDeleteExpenses: () -> Unit = {},
     onCategories: () -> Unit = {},
     onPaymentMethods: () -> Unit = {},
     /** Debug builds add a row here ("Dati di prova"); empty in the release. */
@@ -150,6 +154,13 @@ fun SettingsContent(
                 onClick = onBackup,
                 modifier = Modifier.testTag(SettingsTags.BACKUP),
                 warning = if (state.backup.overdue) stringResource(R.string.settings_backup_overdue) else null,
+            )
+            SettingsRow(
+                icon = R.drawable.ic_delete,
+                title = stringResource(R.string.settings_delete_expenses),
+                value = stringResource(R.string.settings_delete_expenses_value),
+                onClick = onDeleteExpenses,
+                modifier = Modifier.testTag(SettingsTags.DELETE_EXPENSES),
             )
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant,

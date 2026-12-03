@@ -47,6 +47,10 @@ data object PaymentMethodsKey : NavKey
 @Serializable
 data object BudgetKey : NavKey
 
+/** Full-screen: Elimina spese (F21), opened from Settings. Hides the bottom bar. */
+@Serializable
+data object DeleteExpensesKey : NavKey
+
 /** Full-screen: Backup (export and import), opened from Settings. Hides the bottom bar. */
 @Serializable
 data object BackupKey : NavKey

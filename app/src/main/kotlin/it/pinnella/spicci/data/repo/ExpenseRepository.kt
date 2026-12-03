@@ -4,6 +4,11 @@ import androidx.room3.withWriteTransaction
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.db.ExpenseEntity
 import it.pinnella.spicci.data.db.UsageRow
+import it.pinnella.spicci.domain.calc.DayCount
+import it.pinnella.spicci.domain.calc.DeletionPeriod
+import it.pinnella.spicci.domain.calc.ExpensePeriods
+import it.pinnella.spicci.domain.calc.epochDayRange
+import it.pinnella.spicci.domain.calc.expensePeriods
 import it.pinnella.spicci.domain.calc.Usage
 import it.pinnella.spicci.domain.calc.dayRange
 import it.pinnella.spicci.domain.calc.mostUsedWindowStart
@@ -27,6 +32,17 @@ class ExpenseRepository(private val db: AppDatabase) {
         val range = month.dayRange()
         return dao.observeBetween(range.start.toEpochDay(), range.endInclusive.toEpochDay())
             .map { list -> list.map { it.toDomain() } }
+    }
+
+    /** F21: the months and years that have expenses, with their counts. */
+    fun observePeriods(): Flow<ExpensePeriods> = dao.observeDayCounts().map { rows ->
+        expensePeriods(rows.map { DayCount(LocalDate.ofEpochDay(it.dateEpochDay), it.expenseCount) })
+    }
+
+    /** F21: deletes every expense of [period] for good, in one statement (all or nothing). Returns how many went. */
+    suspend fun deletePeriod(period: DeletionPeriod): Int {
+        val range = period.epochDayRange()
+        return dao.deleteBetween(range.first, range.last)
     }
 
     /** How many expenses are dated after the last day of [month] (they appear in no screen until that month arrives). */

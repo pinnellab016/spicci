@@ -40,6 +40,8 @@ import it.pinnella.spicci.ui.backup.BackupScreen
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.budget.BudgetScreen
 import it.pinnella.spicci.ui.components.LimitedFontScale
+import it.pinnella.spicci.ui.deletion.DeleteExpensesScreen
+import it.pinnella.spicci.ui.deletion.DeleteExpensesViewModel
 import it.pinnella.spicci.ui.budget.BudgetViewModel
 import it.pinnella.spicci.ui.category.CategoriesScreen
 import it.pinnella.spicci.ui.category.CategoriesViewModel
@@ -167,6 +169,7 @@ fun AppScaffold(container: AppContainer) {
                         viewModel = viewModel(factory = SettingsViewModel.factory(container)),
                         onBudget = { backStack.pushIfNotOnTop(BudgetKey) },
                         onBackup = { backStack.pushIfNotOnTop(BackupKey) },
+                        onDeleteExpenses = { backStack.pushIfNotOnTop(DeleteExpensesKey) },
                         onCategories = { backStack.pushIfNotOnTop(CategoriesKey) },
                         onPaymentMethods = { backStack.pushIfNotOnTop(PaymentMethodsKey) },
                         extra = { SampleDataRow(container) },
@@ -197,6 +200,13 @@ fun AppScaffold(container: AppContainer) {
                     BackupScreen(
                         viewModel = viewModel(factory = BackupViewModel.factory(container)),
                         onClose = { backStack.popIf(BackupKey) },
+                    )
+                }
+                entry<DeleteExpensesKey> {
+                    DeleteExpensesScreen(
+                        viewModel = viewModel(factory = DeleteExpensesViewModel.factory(container)),
+                        onBackup = { backStack.pushIfNotOnTop(BackupKey) },
+                        onClose = { backStack.popIf(DeleteExpensesKey) },
                     )
                 }
                 entry<BudgetKey> {

@@ -1,0 +1,70 @@
+# F20 e F21 (M8): la nota si vede sulla riga della Home e in Spese di categoria; Impostazioni -> Elimina spese:
+# si annulla una conferma, poi si cancella un mese. (Tutto l archivio con la parola ELIMINA: test Compose.)
+appId: it.pinnella.spicci
+name: 11 Note ed Elimina spese
+---
+- launchApp:
+    clearState: true
+# Una spesa di 12,50 € in Casa con la nota "Spesa del sabato".
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "key_comma"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "note"
+- inputText: "Spesa del sabato"
+- tapOn:
+    id: "amount"
+- tapOn:
+    id: "save_expense"
+# F20: la nota è sulla riga della Home.
+- assertVisible: "Spesa del sabato"
+# ... e in Spese di categoria.
+- tapOn:
+    id: "tab_report"
+- tapOn:
+    id: "report_category_[0-9]+"
+    index: 0
+- assertVisible: "Spesa del sabato"
+- tapOn:
+    id: "back"
+# F21: la pagina elenca il mese con la sua spesa; si annulla una prima volta, poi si cancella il mese.
+- tapOn:
+    id: "tab_settings"
+- tapOn:
+    id: "settings_delete_expenses"
+- assertVisible: "1 spesa"
+- tapOn:
+    id: "delete_month_.*"
+    index: 0
+- assertVisible: "Eliminare 1 spesa[?]"
+- tapOn:
+    id: "delete_confirm_cancel"
+- assertNotVisible: "Eliminata 1 spesa[.]"
+- tapOn:
+    id: "delete_month_.*"
+    index: 0
+- tapOn:
+    id: "delete_confirm_delete"
+- assertVisible: "Eliminata 1 spesa[.]"
+- assertVisible:
+    id: "delete_empty"
+# La Home è tornata vuota.
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "tab_home"
+- assertNotVisible: "Spesa del sabato"

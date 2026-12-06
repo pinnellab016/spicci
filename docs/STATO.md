@@ -17,11 +17,11 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
 - Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
-- **1.1.1 (`versionCode 17`) consegnata il 6/12/2026, collaudo dell'utente in attesa:** correzioni delle revisioni del
+- **1.1.1 (`versionCode 17`) consegnata e collaudata dall'utente il 6/12/2026 (funziona tutto):** correzioni delle revisioni del
   codice (export su Google Drive non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`; la Home non si
   chiude con budget 0,01 € e spesa enorme), unite con le PR #1 e #2. Verifiche tutte verdi (`docs/storia/M8.md`, ultima
-  sezione). APK in `app\build\outputs\apk\release\app-release.apk`. **Dopo il collaudo:** tag `v1.1.1` e GitHub Release
-  (`spicci-1.1.1.apk`); i rami `fix/*` si possono cancellare.
+  sezione). APK in `app\build\outputs\apk\release\app-release.apk`. Tag `v1.1.1` e GitHub Release
+  (`spicci-1.1.1.apk`) dopo il collaudo; i rami `fix/*` si possono cancellare.
 
 ## Punti aperti minori (dalle revisioni del 6/12/2026)
 

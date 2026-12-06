@@ -21,7 +21,7 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   codice (export su Google Drive non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`; la Home non si
   chiude con budget 0,01 € e spesa enorme), unite con le PR #1 e #2. Verifiche tutte verdi (`docs/storia/M8.md`, ultima
   sezione). APK in `app\build\outputs\apk\release\app-release.apk`. Tag `v1.1.1` e GitHub Release
-  (`spicci-1.1.1.apk`) dopo il collaudo; i rami `fix/*` si possono cancellare.
+  (`spicci-1.1.1.apk`) dopo il collaudo; rami `fix/*` cancellati.
 
 ## Punti aperti minori (dalle revisioni del 6/12/2026)
 

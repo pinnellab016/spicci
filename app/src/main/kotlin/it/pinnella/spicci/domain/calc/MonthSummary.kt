@@ -61,7 +61,7 @@ data class MonthSummary(
     /**
      * Share of the budget spent in percent, read aloud with the bar: rounded half up, NOT capped (104 when
      * 4% over), but never 100 unless spent equals the budget, so it always agrees with "superato" (99 at
-     * 99,96%, 101 at 100,3%). Null without a budget.
+     * 99,96%, 101 at 100,3%). Stops at Int.MAX_VALUE, far over a tiny budget. Null without a budget.
      */
     val spentPercent: Int?,
 )
@@ -85,7 +85,9 @@ fun monthSummary(month: YearMonth, today: LocalDate, spentCents: Long, budgetCen
 }
 
 internal fun spentPercent(spentCents: Long, budgetCents: Long): Int {
-    val rounded = percentHalfUp(spentCents, budgetCents)
+    // Far over a tiny budget (999.999,99 € against 0,01 €) the percent does not fit an Int: it stops
+    // at Int.MAX_VALUE instead of throwing, which would crash the Home at every start.
+    val rounded = percentHalfUpLong(spentCents, budgetCents).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     return when {
         spentCents < budgetCents -> minOf(rounded, 99)
         spentCents > budgetCents -> maxOf(rounded, 101)
@@ -93,8 +95,13 @@ internal fun spentPercent(spentCents: Long, budgetCents: Long): Int {
     }
 }
 
-/** [part] / [whole] in percent, rounded half up with integers only. Both non-negative, [whole] > 0. */
-internal fun percentHalfUp(part: Long, whole: Long): Int {
+/**
+ * [part] / [whole] in percent, rounded half up with integers only. Both non-negative, [whole] > 0.
+ * For shares of a whole ([part] ≤ [whole]), so the result is at most 100.
+ */
+internal fun percentHalfUp(part: Long, whole: Long): Int = Math.toIntExact(percentHalfUpLong(part, whole))
+
+private fun percentHalfUpLong(part: Long, whole: Long): Long {
     val scaled = Math.multiplyExact(part, 200L) / whole // twice the percent, rounded down
-    return Math.toIntExact((scaled + 1) / 2)
+    return (scaled + 1) / 2
 }

@@ -39,7 +39,32 @@ private val PrettyJson = Json { prettyPrint = true }
 
 /** The file as UTF-8 bytes, keys in the order of docs/PIANO-TECNICO.md, section 5. */
 fun encodeBackup(file: BackupFile): ByteArray =
-    PrettyJson.encodeToString(JsonObject.serializer(), toJson(file)).toByteArray(Charsets.UTF_8)
+    escapeLoneSurrogates(PrettyJson.encodeToString(JsonObject.serializer(), toJson(file))).toByteArray(Charsets.UTF_8)
+
+/**
+ * A text typed or pasted on the phone may hold half of an emoji (a lone UTF-16 surrogate). UTF-8
+ * cannot carry it and would write "?", so the file would not read back identical and could never be
+ * exported. Written as a JSON escape (backslash, "u", four hex digits) it is plain ASCII and reads
+ * back as the same text. Lone surrogates can only be inside strings: keys and syntax are the app's own.
+ */
+internal fun escapeLoneSurrogates(json: String): String {
+    if (json.none { it.isSurrogate() }) return json
+    val out = StringBuilder(json.length + 16)
+    var i = 0
+    while (i < json.length) {
+        val c = json[i]
+        when {
+            c.isHighSurrogate() && i + 1 < json.length && json[i + 1].isLowSurrogate() -> {
+                out.append(c).append(json[i + 1])
+                i++
+            }
+            c.isSurrogate() -> out.append('\\').append('u').append(c.code.toString(16).padStart(4, '0'))
+            else -> out.append(c)
+        }
+        i++
+    }
+    return out.toString()
+}
 
 /** Decodes [bytes]; never throws. */
 fun decodeBackup(bytes: ByteArray): DecodeResult {

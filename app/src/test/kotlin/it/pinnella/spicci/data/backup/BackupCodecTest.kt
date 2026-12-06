@@ -86,6 +86,28 @@ class BackupCodecTest {
         assertEquals(DecodeResult.Decoded(file), decodeBackup(encodeBackup(file)))
     }
 
+    /** Half an emoji pasted into a note: UTF-8 cannot carry it, the JSON escape can. */
+    @Test
+    fun loneSurrogatesInTextsSurvive() {
+        val high = "Pizza \uD83D fine"
+        val low = "\uDE00 inizio"
+        val file = sample.copy(
+            expenses = sample.expenses.mapIndexed { i, e -> if (i == 0) e.copy(note = high) else if (i == 1) e.copy(note = low) else e },
+        ).withCountsAndTotal()
+        val bytes = encodeBackup(file)
+        assertEquals(DecodeResult.Decoded(file), decodeBackup(bytes))
+        val text = bytes.decodeToString()
+        assertTrue(text.contains("Pizza \\ud83d fine"))
+        assertTrue(text.contains("\\ude00 inizio"))
+    }
+
+    @Test
+    fun wholeEmojiAreWrittenAsTheyAre() {
+        assertEquals("\"a 😀 b\"", escapeLoneSurrogates("\"a 😀 b\""))
+        // Half an emoji followed by a whole one: only the half is escaped.
+        assertEquals("\"\\ud83d\uD83D\uDE00\"", escapeLoneSurrogates("\"\uD83D\uD83D\uDE00\""))
+    }
+
     // --- Not a backup at all ---
 
     @Test

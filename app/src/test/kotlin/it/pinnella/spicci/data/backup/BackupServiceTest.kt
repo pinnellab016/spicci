@@ -21,6 +21,8 @@ import it.pinnella.spicci.domain.validation.ExpenseDraft
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileDescriptor
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -249,9 +251,37 @@ class BackupServiceTest {
             opened = true
             ByteArrayOutputStream()
         }
-        assertEquals(ExportResult.NotExportable, result)
+        assertTrue(result is ExportResult.NotExportable)
+        // The reason names the row to blame.
+        assertTrue((result as ExportResult.NotExportable).reason.contains("BudgetOutOfRange"))
         assertFalse(opened)
         assertNull(lastExportMillis())
+    }
+
+    /**
+     * Cloud providers often give a pipe, which cannot be synced to disk (SyncFailedException). The
+     * bytes are written all the same: the export is done and the date moves on. A file stream on an
+     * invalid descriptor fails the sync in the same way.
+     */
+    @Test
+    fun streamThatCannotBeSyncedStillExports() = runBlocking {
+        fillThroughTheApp()
+        val received = ByteArrayOutputStream()
+        val pipeLike = object : FileOutputStream(FileDescriptor()) {
+            override fun write(b: Int) = received.write(b)
+
+            override fun write(b: ByteArray) = received.write(b, 0, b.size)
+
+            override fun write(b: ByteArray, off: Int, len: Int) = received.write(b, off, len)
+
+            override fun flush() = Unit
+
+            override fun close() = Unit
+        }
+        val result = service.export { pipeLike }
+        assertTrue(result is ExportResult.Done)
+        assertArrayEquals(encodeBackup((result as ExportResult.Done).file), received.toByteArray())
+        assertEquals(result.file.exportedAt.toEpochMilli(), lastExportMillis())
     }
 
     @Test

@@ -238,6 +238,18 @@ class MonthSummaryTest {
         assertEquals(0, spentPercent(0, 100_000))
     }
 
+    /** A budget of 0,01 € and the largest expense: the percent stops at Int.MAX_VALUE, the Home does not crash. */
+    @Test
+    fun hugePercentOverATinyBudgetDoesNotThrow() {
+        assertEquals(2_000_000_000, spentPercent(20_000_000, 1)) // 2.000.000.000%: still fits
+        assertEquals(Int.MAX_VALUE, spentPercent(99_999_999, 1)) // 9.999.999.900%
+        assertEquals(Int.MAX_VALUE, spentPercent(Long.MAX_VALUE / 200, 1))
+        val summary = monthSummary(november, LocalDate.of(2026, 11, 15), spentCents = 99_999_999, budgetCents = 1)
+        assertEquals(Int.MAX_VALUE, summary.spentPercent)
+        assertEquals(1000, summary.spentPermille)
+        assertTrue(summary.overBudget)
+    }
+
     @Test
     fun permilleIsRoundedDownAndCapped() {
         assertEquals(999, monthSummary(november, LocalDate.of(2026, 11, 1), 99_999, 100_000).spentPermille)

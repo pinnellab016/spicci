@@ -12,6 +12,11 @@ enum class BackupError {
     TotalMismatch,
     /** Ids are whole numbers from 1 up (0 would make the database pick a new id). */
     IdNotPositive,
+    /**
+     * An id above [MAX_BACKUP_ID]. The app never gets there; near the end of the Long range the
+     * database (AUTOINCREMENT) could not give any new row an id, so no expense could be added.
+     */
+    IdTooLarge,
     DuplicateId,
     MissingCategory,
     MissingSubcategory,
@@ -33,6 +38,9 @@ enum class BackupError {
     /** A note that is empty, on more lines, or with outer spaces: the app never writes one. */
     InvalidNote,
 }
+
+/** Largest id accepted: one new row a second for 68 years, still far from the end of a Long. */
+const val MAX_BACKUP_ID: Long = Int.MAX_VALUE.toLong()
 
 /** One problem found in the file; [where] points at it, for tests and logs. */
 data class BackupIssue(val error: BackupError, val where: String)
@@ -56,7 +64,12 @@ fun validateBackup(file: BackupFile): List<BackupIssue> = buildList {
 
     // Ids.
     fun checkIds(table: String, ids: List<Long>) {
-        ids.forEachIndexed { index, id -> if (id < 1) issue(BackupError.IdNotPositive, "$table[$index].id") }
+        ids.forEachIndexed { index, id ->
+            when {
+                id < 1 -> issue(BackupError.IdNotPositive, "$table[$index].id")
+                id > MAX_BACKUP_ID -> issue(BackupError.IdTooLarge, "$table[$index].id")
+            }
+        }
         ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.forEach {
             issue(BackupError.DuplicateId, "$table id $it")
         }

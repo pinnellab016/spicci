@@ -25,9 +25,13 @@ class BackupDocuments(
         fun of(resolver: ContentResolver) = BackupDocuments(
             openForWriting = { uri ->
                 // "wt": write and truncate (docs/PIANO-TECNICO.md, section 5). Some providers refuse the
-                // mode: the picker has just created the file empty, so plain "w" is safe then.
+                // mode, with one of these exceptions (FileNotFoundException "Unsupported mode" is the
+                // common one): the picker has just created the file empty, so plain "w" is safe then.
+                // If the file itself is missing, "w" fails too and its exception goes to the caller.
                 val stream = try {
                     resolver.openOutputStream(uri, "wt")
+                } catch (e: FileNotFoundException) {
+                    resolver.openOutputStream(uri, "w")
                 } catch (e: IllegalArgumentException) {
                     resolver.openOutputStream(uri, "w")
                 } catch (e: UnsupportedOperationException) {

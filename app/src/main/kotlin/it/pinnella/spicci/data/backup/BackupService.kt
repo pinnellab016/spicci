@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.SyncFailedException
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -37,8 +38,9 @@ sealed interface ExportResult {
     /**
      * The data would not read back or not pass the import checks, so nothing was written. It cannot
      * happen with data the app wrote; if it ever does, it is a bug to report, not a retry.
+     * [reason] says which rows are to blame, for tests and logs.
      */
-    data object NotExportable : ExportResult
+    data class NotExportable(val reason: String) : ExportResult
 }
 
 /** Outcome of reading a file chosen for import. Only [Ready] may go on to [BackupService.import]. */
@@ -114,14 +116,11 @@ class BackupService(
         try {
             file = snapshot()
             val bytes = encodeBackup(file)
-            if (decodeBackup(bytes) != DecodeResult.Decoded(file) || validateBackup(file).isNotEmpty()) {
-                return@withContext ExportResult.NotExportable
-            }
+            notExportableReason(file, bytes)?.let { return@withContext ExportResult.NotExportable(it) }
             open().use { stream ->
                 stream.write(bytes)
                 stream.flush()
-                // On the disk before the date says "exported" (content providers give a file stream).
-                (stream as? FileOutputStream)?.fd?.sync()
+                syncToDisk(stream)
             }
         } catch (e: CancellationException) {
             throw e
@@ -198,6 +197,31 @@ class BackupService(
             // See above: not a failure of the import.
         }
         true
+    }
+}
+
+/** Why [bytes], the encoding of [file], must not be written; null when it can be. */
+private fun notExportableReason(file: BackupFile, bytes: ByteArray): String? {
+    val issues = validateBackup(file)
+    if (issues.isNotEmpty()) return issues.joinToString()
+    return when (val decoded = decodeBackup(bytes)) {
+        is DecodeResult.Decoded -> if (decoded.file == file) null else "does not read back identical"
+        DecodeResult.NewerVersion -> "reads back as a newer version"
+        is DecodeResult.Invalid -> "does not read back: ${decoded.reason}"
+    }
+}
+
+/**
+ * Puts the written bytes on the disk before the date says "exported" (content providers give a
+ * file stream). Best effort: cloud providers often give a pipe, which cannot be synced; there the
+ * provider owns the bytes once the stream is closed, so the export still counts as done.
+ */
+internal fun syncToDisk(stream: OutputStream) {
+    val fileStream = stream as? FileOutputStream ?: return
+    try {
+        fileStream.fd.sync()
+    } catch (e: SyncFailedException) {
+        // A pipe or socket: nothing to sync.
     }
 }
 

@@ -119,7 +119,7 @@ class BackupViewModel(
                 when (result) {
                     is ExportResult.Done -> BackupMessage.ExportDone
                     ExportResult.Failed -> BackupMessage.ExportFailed
-                    ExportResult.NotExportable -> BackupMessage.NotExportable
+                    is ExportResult.NotExportable -> BackupMessage.NotExportable
                 },
             )
         }

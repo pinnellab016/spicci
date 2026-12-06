@@ -83,6 +83,15 @@ class BackupValidatorTest {
         assertRefused(BackupError.IdNotPositive, sample.expense(0) { it.copy(id = -5) })
     }
 
+    /** Near the end of a Long no new row could get an id: adding an expense would fail. */
+    @Test
+    fun idsStopAtTheLargestTheAppCouldReach() {
+        assertTrue(validateBackup(sample.expense(0) { it.copy(id = MAX_BACKUP_ID) }).isEmpty())
+        assertRefused(BackupError.IdTooLarge, sample.expense(0) { it.copy(id = MAX_BACKUP_ID + 1) })
+        assertRefused(BackupError.IdTooLarge, sample.expense(0) { it.copy(id = Long.MAX_VALUE) })
+        assertRefused(BackupError.IdTooLarge, sample.category(0) { it.copy(id = Long.MAX_VALUE) })
+    }
+
     @Test
     fun missingReferencesAreRefused() {
         assertRefused(BackupError.MissingCategory, sample.expense(0) { it.copy(categoryId = 42) })

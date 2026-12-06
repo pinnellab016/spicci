@@ -12,23 +12,23 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   Spese di categoria; F21 Impostazioni → Elimina spese (mese, anno, tutto l'archivio, con conferma e parola ELIMINA, raggruppate per anno); F22 toccando il titolo del mese si sceglie mese e anno.
   Ritocchi scelti dall'utente su anteprime: pulsante + azzurro polvere, Nuova spesa che cresce dal + (dissolvenza dal
   50%), righe delle spese con margine uniforme. Tutto su GitHub, CI verde, tag `v1.1.0` pubblicato.
-  Dettagli in `docs/storia/M8.md`. APK in `app\build\outputs\apk\release\app-release.apk`. Prima di installarlo: export.
-  Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`.
+  Dettagli in `docs/storia/M8.md`. Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
 - Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
+- **1.1.1 (`versionCode 17`) consegnata il 6/12/2026, collaudo dell'utente in attesa:** correzioni delle revisioni del
+  codice (export su Google Drive non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`; la Home non si
+  chiude con budget 0,01 € e spesa enorme), unite con le PR #1 e #2. Verifiche tutte verdi (`docs/storia/M8.md`, ultima
+  sezione). APK in `app\build\outputs\apk\release\app-release.apk`. **Dopo il collaudo:** tag `v1.1.1` e GitHub Release
+  (`spicci-1.1.1.apk`); i rami `fix/*` si possono cancellare.
 
-## Dopo le revisioni del codice (6/12/2026)
+## Punti aperti minori (dalle revisioni del 6/12/2026)
 
-- Correzioni su due rami da `main`, **non ancora su GitHub né in `main`**: `fix/backup-esportazione` (export su Drive
-  non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`, ripiego su "w") e `fix/home-percentuale` (la Home
-  non si chiude con budget 0,01 € e spesa enorme). Prima dell'APK: unirli, suite completa, Maestro, `versionCode` 17,
-  collaudo di questi due casi.
-- Aperti, minori: **da decidere con l'utente** se le spese con data futura contano tra le "più usate" (oggi per sempre);
-  "Carta cashback" letta come contanti (`paymentMethodKind`); `validateBackup` non controlla le posizioni 0…n-1;
-  totale oltre Long dà `Failed`; `schemaVersion` enorme dà "non valido"; `expensesTotal` in `data/`; annotare che assi
-  (`formatWholeEuros`) e tastierino (`displayText`) non passano da `formatEuro`.
+- **Da decidere con l'utente:** le spese con data futura contano tra le "più usate" (oggi per sempre)?
+- "Carta cashback" letta come contanti (`paymentMethodKind`); `validateBackup` non controlla le posizioni 0…n-1;
+  totale oltre Long dà `Failed`; `schemaVersion` enorme dà "non valido"; `expensesTotal` in `data/`; annotare che
+  assi (`formatWholeEuros`) e tastierino (`displayText`) non passano da `formatEuro`.
 
 ## Dove trovare il resto
 

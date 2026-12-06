@@ -19,6 +19,17 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 
+## Dopo le revisioni del codice (6/12/2026)
+
+- Correzioni su due rami da `main`, **non ancora su GitHub né in `main`**: `fix/backup-esportazione` (export su Drive
+  non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`, ripiego su "w") e `fix/home-percentuale` (la Home
+  non si chiude con budget 0,01 € e spesa enorme). Prima dell'APK: unirli, suite completa, Maestro, `versionCode` 17,
+  collaudo di questi due casi.
+- Aperti, minori: **da decidere con l'utente** se le spese con data futura contano tra le "più usate" (oggi per sempre);
+  "Carta cashback" letta come contanti (`paymentMethodKind`); `validateBackup` non controlla le posizioni 0…n-1;
+  totale oltre Long dà `Failed`; `schemaVersion` enorme dà "non valido"; `expensesTotal` in `data/`; annotare che assi
+  (`formatWholeEuros`) e tastierino (`displayText`) non passano da `formatEuro`.
+
 ## Dove trovare il resto
 
 | Cosa | File | Quando leggerlo |

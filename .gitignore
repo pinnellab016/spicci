@@ -8,6 +8,7 @@ build/
 
 # Local machine settings
 local.properties
+CLAUDE.local.md
 *.iml
 .idea/
 .DS_Store

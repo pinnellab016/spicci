@@ -104,7 +104,7 @@ Rilevate ma non ancora usate (versione del 17/11/2026): Turbine 1.2.1.
 - Windows 11, RAM 15,2 GB (sotto i 16 GB consigliati per l'emulatore), disco C: con circa 20 GB liberi.
 - Android Studio 2026.2.2; SDK in `%LOCALAPPDATA%\Android\Sdk` con platform 37 e 37.1 (37.1 da M2, con il permesso
   dell'utente), Build Tools 36.0.0 e Platform-Tools.
-- Variabili utente: `ANDROID_HOME`, `JAVA_HOME` (JBR di Android Studio), `GRADLE_USER_HOME=D:\gradle-home`.
+- Variabili utente: `ANDROID_HOME`, `JAVA_HOME` (JBR di Android Studio), `GRADLE_USER_HOME`.
   Nel PATH: platform-tools, emulator, `C:\maestro\bin` e GitHub CLI.
 - Android CLI 1.1 (winget), inizializzato con `android init`. Usare sempre `--no-metrics`.
 - Maestro 2.12.1 in `C:\maestro`, usato da M1. Statistiche disattivate con la variabile utente
@@ -114,10 +114,10 @@ Rilevate ma non ancora usate (versione del 17/11/2026): Turbine 1.2.1.
 
 ## Firma
 
-- Keystore: `C:\Users\anton\spicci-firma\spicci-release.jks`, PKCS12, alias `spicci`, RSA 4096, `CN=Spicci`.
+- Keystore fuori dal repository (percorsi in `CLAUDE.local.md`, solo sul PC): PKCS12, alias `spicci`, RSA 4096, `CN=Spicci`.
   Valido fino al 4 aprile 2054.
 - Impronta SHA-256 del certificato:
   `c8e1f8109dbdd5b5ff7c2859f5a0904e2cf3c8b42b0264d9e58e5b3e3f88ad59`.
   Ogni APK consegnato deve mostrare questa impronta.
-- Credenziali in `D:\gradle-home\gradle.properties` (righe `SPICCI_*`), scritte dall'utente. L'agente non legge quel file.
+- Credenziali (righe `SPICCI_*`) nel `gradle.properties` personale, scritte dall'utente. L'agente non legge quel file.
 - Le due copie di riserva del keystore spettano all'utente: confermate nel collaudo M0.

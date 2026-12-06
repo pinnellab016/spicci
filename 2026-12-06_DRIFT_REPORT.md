@@ -44,7 +44,7 @@ la sezione dice "Nessuno scostamento".
 - **Nome del flusso Maestro 08.** Il piano lo chiama `08_totali_coerenti`; il file è `.maestro/08_report.yaml`.
   Inoltre il piano non elenca i flussi `11_note_ed_elimina` e `12_scegli_mese`, aggiunti in M8.
 - **Posto delle credenziali di firma (sezione 9).** Il piano dice `%USERPROFILE%\.gradle\gradle.properties`; secondo
-  `CLAUDE.md` e `STATO.md` sono in `D:\gradle-home\gradle.properties`.
+  `CLAUDE.md` e `STATO.md` sono nel `gradle.properties` personale, in un'altra cartella.
 - **Milestone M2.** Prevede "ultimo metodo"; la regola è stata sostituita da "sempre Contanti" dopo M6. La sezione 1
   lo dice, la tabella della sezione 7 no.
 - **Nessuna sezione per M8.** F20, F21 e F22 e la nuova apertura di Nuova spesa (`ui/navigation/AddExpenseTransition.kt`,

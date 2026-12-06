@@ -53,8 +53,8 @@ Spostato da `docs/STATO.md` il 30/11/2026. Da leggere quando un problema sembra 
 - **M1, Turbine non aggiunto:** i ViewModel sono provati con l'orologio che avanza e attese semplici, senza nuova dipendenza.
 - **M1, ordine delle categorie per posizione**, come da istruzioni M1: "più usate" arriva in M2.
 
-- **Cache di Gradle su D:** (`GRADLE_USER_HOME=D:\gradle-home`), scelta dell'utente per lo spazio su C:.
-  Per questo le credenziali di firma stanno in `D:\gradle-home\gradle.properties` e non in `%USERPROFILE%\.gradle`.
+- **Cache di Gradle su D:** (variabile `GRADLE_USER_HOME`), scelta dell'utente per lo spazio su C:.
+  Per questo le credenziali di firma stanno nel `gradle.properties` di quella cartella e non in quello predefinito.
 - **GitHub CLI portatile** invece dell'installazione con winget.
 - **Telefono virtuale** invece del telefono USB, scelta dell'utente nonostante la RAM sotto i 16 GB.
   Con l'emulatore acceso resta circa 1 GB libero: spegnerlo durante le compilazioni pesanti.

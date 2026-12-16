@@ -78,8 +78,7 @@ data class ExpenseEditorUiState(
     val selectedSubcategoryId: Long? = null,
     /** "Aggiungi" is offered only for an active selected category. */
     val canAddSubcategory: Boolean = false,
-    /** Active methods by position; an archived one only if it is selected. "Nessuno" is the null choice. */
-    /** F25: the menu of the payment methods, by group. */
+    /** F25: the active methods by group; an archived one only if it is selected. "Nessuno" is the null choice. */
     val paymentMethods: PaymentMethodGroups = PaymentMethodGroups(),
     val selectedPaymentMethod: PaymentMethod? = null,
     val note: String = "",

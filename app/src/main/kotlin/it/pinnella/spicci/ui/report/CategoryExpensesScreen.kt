@@ -100,7 +100,9 @@ fun CategoryExpensesContent(state: CategoryExpensesState, onBack: () -> Unit, on
             if (state.expenses.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = stringResource(R.string.category_expenses_empty),
+                        text = stringResource(
+                            if (state.filter.active) R.string.category_expenses_empty_filtered else R.string.category_expenses_empty,
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier

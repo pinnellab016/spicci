@@ -160,9 +160,11 @@ class ReportTotalsTest {
         val state = mapOf(
             ReportViewModel.KEY_MONTH to month.toString().takeIf { month != current },
             ReportViewModel.KEY_BAR to month.toString(),
-            ReportViewModel.KEY_FILTER to PaymentFilter.toKey(filter),
         )
-        return ReportViewModel(expenses, categories, methods, budgets, clock, SavedStateHandle(state)).also { created += it }
+        return ReportViewModel(expenses, categories, methods, budgets, clock, SavedStateHandle(state)).also {
+            created += it
+            it.selectFilter(filter)
+        }
     }
 
     /**
@@ -224,6 +226,24 @@ class ReportTotalsTest {
         val whole = withTimeout(5_000) { report.trendState.first { it.loaded && !it.filtered } }
         assertEquals(90_000L, whole.budgetCents)
         assertEquals(homeSpent(current), whole.spentCents)
+    }
+
+    /** Android may close the app in the background: opened again, it keeps the month but not the filter (SPEC, F26). */
+    @Test
+    fun aReportOpenedAgainStartsFromTutti() = runBlocking {
+        fillRandomly(seed = 8)
+        val month = current.minusMonths(1)
+        val saved = SavedStateHandle()
+        fun open() = ReportViewModel(expenses, categories, methods, budgets, clock, saved).also { created += it }
+        val closed = open()
+        closed.showMonth(month)
+        closed.selectFilter(PaymentFilter.Group(PaymentGroup.Cash))
+        withTimeout(5_000) { closed.categoriesState.first { it.loaded && it.filtered && it.month == month } }
+        val reopened = open()
+        val shown = withTimeout(5_000) { reopened.categoriesState.first { it.loaded && it.month == month } }
+        assertFalse(shown.filtered)
+        assertEquals(homeSpent(month), shown.totalCents)
+        assertFalse(withTimeout(5_000) { reopened.filterState.first() }.active)
     }
 
     @Test

@@ -8,6 +8,9 @@ import it.pinnella.spicci.domain.validation.normalizeName
 /** What a payment method is, to pick its icon (decided after M5: different icons, no icon stored). */
 enum class PaymentMethodKind { Cash, Transfer, Card, App, Other }
 
+/** What separates the words of a name: "Fondo (cash)" has the word "cash". */
+private val NotInAWord = Regex("[^\\p{L}\\p{N}]+")
+
 /**
  * The kind of a payment method, from its name: a method has no icon of its own in the database, so the
  * icon follows the name. Case and outer spaces are ignored; a name that says nothing known is
@@ -16,7 +19,7 @@ enum class PaymentMethodKind { Cash, Transfer, Card, App, Other }
  */
 fun paymentMethodKind(name: String): PaymentMethodKind {
     val text = normalizeName(name)
-    val words = text.split(' ', '-', '/', '.', ',').filter { it.isNotEmpty() }
+    val words = text.split(NotInAWord)
     fun has(vararg parts: String) = parts.any { text.contains(it) }
     return when {
         // "cash" only as a whole word: "Carta cashback" is a card.

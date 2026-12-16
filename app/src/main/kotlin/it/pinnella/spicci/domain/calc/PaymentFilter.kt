@@ -16,7 +16,7 @@ sealed interface PaymentFilter {
     companion object {
         private const val METHOD_PREFIX = "method:"
 
-        /** The text of a filter, for the saved state and the navigation key; null for [All]. */
+        /** The text of a filter, for the navigation key; null for [All]. */
         fun toKey(filter: PaymentFilter): String? = when (filter) {
             All -> null
             is Group -> filter.group.name

@@ -126,8 +126,9 @@ private data class MonthQuery(val day: LocalDate, val month: YearMonth, val meth
  * The month of Categorie and Andamento is the user's own pick, kept in [SavedStateHandle] under
  * [KEY_MONTH] ("no pick" follows today, as in the Home); the month chosen in Mesi under [KEY_BAR].
  *
- * F26: the filter by payment method, under [KEY_FILTER], is one for the three tabs. With a filter on, no budget is
- * shown, because the budget is about every expense.
+ * F26: the filter by payment method is one for the three tabs. It is not in the saved state: an app closed and opened
+ * again starts from every expense (chosen by the user). With a filter on, no budget is shown, because the budget is
+ * about every expense.
  */
 class ReportViewModel(
     private val expenses: ExpenseRepository,
@@ -152,10 +153,10 @@ class ReportViewModel(
         day to shownMonth(picked?.let(YearMonth::parse), YearMonth.from(day))
     }.distinctUntilChanged()
 
-    private val pickedFilter = savedState.getStateFlow<String?>(KEY_FILTER, null).map(PaymentFilter::fromKey)
+    private val pickedFilter = MutableStateFlow<PaymentFilter>(PaymentFilter.All)
 
     val filterState: StateFlow<ReportFilterState> = combine(pickedFilter, paymentMethods.observeAll(), ::reportFilterState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialFilter())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportFilterState())
 
     /** The methods counted; null without a filter. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -299,12 +300,9 @@ class ReportViewModel(
         return day to shownMonth(pickedMonth.value?.let(YearMonth::parse), YearMonth.from(day))
     }
 
-    private fun initialFilter(): ReportFilterState =
-        reportFilterState(PaymentFilter.fromKey(savedState[KEY_FILTER]), emptyList())
-
     /** F26: a tap on a chip of the filter. */
     fun selectFilter(filter: PaymentFilter) {
-        savedState[KEY_FILTER] = PaymentFilter.toKey(filter)
+        pickedFilter.value = filter
     }
 
     fun selectTab(tab: ReportTab) {
@@ -348,7 +346,6 @@ class ReportViewModel(
         internal const val KEY_MONTH = "report_month"
         internal const val KEY_BAR = "report_bar"
         internal const val KEY_TAB = "report_tab"
-        internal const val KEY_FILTER = "report_filter"
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {

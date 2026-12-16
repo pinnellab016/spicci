@@ -257,6 +257,28 @@ class ListViewModelsTest {
     }
 
     @Test
+    fun aRefusedRestoreLeavesTheGroupAlone() {
+        val page = methodsPage()
+        val card = page.await { it.loaded }.active.electronic.first { it.name == "Carta" }
+        runBlocking {
+            methods.archive(card.id)
+            methods.create("carta", PaymentGroup.Electronic)
+        }
+        page.open(page.await { it.archived.isNotEmpty() }.archived.single())
+        page.onDialogGroupChange(PaymentGroup.Cash)
+        page.restoreFromDialog()
+        assertEquals(ItemProblem.RestoreNameTaken, page.await { it.dialog?.problem != null }.dialog!!.problem)
+        assertEquals(PaymentGroup.Electronic, storedMethods().first { it.id == card.id }.type.group)
+        // With a free name the same dialog restores it in the group chosen.
+        page.onDialogNameChange("Carta vecchia")
+        page.restoreFromDialog()
+        page.await { it.dialog == null && it.archived.isEmpty() }
+        val stored = storedMethods().first { it.id == card.id }
+        assertFalse(stored.archived)
+        assertEquals(PaymentGroup.Cash, stored.type.group)
+    }
+
+    @Test
     fun theGenericMethodHasNoDialog() {
         val page = methodsPage()
         page.open(page.await { it.loaded }.active.generic!!)

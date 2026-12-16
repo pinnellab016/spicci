@@ -38,7 +38,7 @@ class PaymentMethodKindTest {
     fun cashCountsOnlyAsAWholeWord() {
         assertKind(PaymentMethodKind.Card, "Carta cashback")
         assertKind(PaymentMethodKind.Other, "Cashback")
-        assertKind(PaymentMethodKind.Cash, "Cash euro", "in cash")
+        assertKind(PaymentMethodKind.Cash, "Cash euro", "in cash", "Fondo (cash)", "Casa: cash!", "cash_casa")
     }
 
     private fun method(id: Long, name: String, position: Int, archived: Boolean = false, type: PaymentMethodType = PaymentMethodType.Cash) =

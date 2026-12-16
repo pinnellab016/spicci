@@ -22,6 +22,7 @@ import it.pinnella.spicci.data.DefaultPaymentMethods
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.model.PaymentMethodType
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.category.CategoriesTags
@@ -195,6 +196,14 @@ class ListPagesFlowTest {
         compose.onNodeWithText("2 categorie, 2 sottocategorie").assertIsDisplayed()
         compose.onNodeWithText("Contanti, Pagamento elettronico, Carta, Bonifico, PayPal").assertIsDisplayed()
         compose.onNodeWithText("Versione 0.5.0-test · dati solo su questo telefono").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsListTheMethodsInTheOrderOfNewExpense() {
+        runBlocking { container.paymentMethodRepository.create("Buoni", PaymentGroup.Cash) }
+        launchApp()
+        compose.onNodeWithTag("tab_settings").performClick()
+        waitForText("Contanti, Buoni, Pagamento elettronico, Carta, Bonifico, PayPal")
     }
 
     // --- Categorie ---

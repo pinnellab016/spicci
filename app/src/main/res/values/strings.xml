@@ -101,6 +101,7 @@
     <string name="category_expenses_no_subcategory">Senza sottocategoria</string>
     <string name="category_expenses_no_details">Nessun dettaglio</string>
     <string name="category_expenses_empty">Nessuna spesa in questo mese.</string>
+    <string name="category_expenses_empty_filtered">Nessuna spesa in questo mese con questo filtro.</string>
     <string name="category_expenses_open">Modifica</string>
 
     <!-- Default payment methods, written into the database when it is created or updated from version 1 -->

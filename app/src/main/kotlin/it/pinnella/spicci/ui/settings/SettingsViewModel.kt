@@ -14,6 +14,7 @@ import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.domain.calc.BackupStatus
 import it.pinnella.spicci.domain.calc.backupStatus
 import it.pinnella.spicci.domain.calc.budgetFor
+import it.pinnella.spicci.domain.calc.paymentMethodGroups
 import java.time.Clock
 import java.time.YearMonth
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,7 @@ data class SettingsUiState(
     /** Active categories, and active subcategories of active categories ("5 categorie, 9 sottocategorie"). */
     val activeCategories: Int = 0,
     val activeSubcategories: Int = 0,
-    /** Names of the active payment methods, in their order. */
+    /** Names of the active payment methods, in the order of New expense: cash, generic, electronic (F25). */
     val paymentMethodNames: List<String> = emptyList(),
     /** versionName, for "Informazioni". */
     val appVersion: String = "",
@@ -58,7 +59,7 @@ class SettingsViewModel(
         Lists(
             categories = activeIds.size,
             subcategories = allSubcategories.count { !it.archived && it.categoryId in activeIds },
-            methodNames = allMethods.filter { !it.archived }.map { it.name },
+            methodNames = paymentMethodGroups(allMethods.filter { !it.archived }).inOrder.map { it.name },
         )
     }
 

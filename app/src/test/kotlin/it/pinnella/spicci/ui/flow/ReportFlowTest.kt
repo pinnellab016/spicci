@@ -342,6 +342,14 @@ class ReportFlowTest {
         waitForTag(CategoryExpensesTags.FILTER)
         compose.onNodeWithTag(CategoryExpensesTags.FILTER).assertTextEquals("Pagamento: Contanti")
         compose.onNodeWithTag(ReportTags.TOTAL).assertTextEquals(euro("20,00 €"))
+        // Its only cash expense goes: the page does not deny the ones paid in other ways.
+        val cashExpense = runBlocking {
+            container.expenseRepository.observeCategoryMonth(alimentari, YearMonth.from(today), setOf(methodId("Contanti"))).first().single()
+        }
+        runBlocking { container.expenseRepository.delete(cashExpense.id) }
+        waitForText("Nessuna spesa in questo mese con questo filtro.")
+        runBlocking { container.expenseRepository.restore(cashExpense) }
+        waitForTag(CategoryExpensesTags.expense(cashExpense.id))
         // Back on the report the filter is still there.
         compose.onNodeWithTag("back").performClick()
         waitForTotal("20,00 €")

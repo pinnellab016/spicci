@@ -121,16 +121,15 @@ class ItemDialogLogic(
     /** Elimina: the item goes, with whatever was typed in the field. */
     fun confirmDelete() = existing(onNameTaken = ItemProblem.NameTaken) { id -> delete(id, waitingForUndo()) }
 
+    /** The group comes last: a refused [action] must not move the item, and its expenses in the reports, to another group. */
     private suspend fun renamedThen(id: Long, action: suspend () -> ItemChange): ItemChange {
         val current = _state.value ?: return ItemChange.NotFound
-        if (current.name.isBlank() || current.name.trim() == current.storedName) {
-            val grouped = ItemChange.Done.thenGroup(id, current)
-            return if (grouped == ItemChange.Done) action() else grouped
+        if (current.name.isNotBlank() && current.name.trim() != current.storedName) {
+            val renamed = rename(id, current.name)
+            if (renamed != ItemChange.Done) return renamed
+            _state.update { if (it?.session == current.session) it.copy(storedName = current.name.trim()) else it }
         }
-        val renamed = rename(id, current.name).thenGroup(id, current)
-        if (renamed != ItemChange.Done) return renamed
-        _state.update { if (it?.session == current.session) it.copy(storedName = current.name.trim()) else it }
-        return action()
+        return action().thenGroup(id, current)
     }
 
     /** After a change that went well, the group chosen in the dialog. */

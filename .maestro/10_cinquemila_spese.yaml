@@ -29,7 +29,7 @@ name: 10 Cinquemila spese
 - tapOn:
     id: "tab_home"
 - assertVisible:
-    id: "budget_residual"
+    id: "budget_spent"
 - swipe:
     start: 50%, 80%
     end: 50%, 20%
@@ -65,7 +65,7 @@ name: 10 Cinquemila spese
     start: 85%, 60%
     end: 15%, 60%
 - assertVisible:
-    id: "budget_residual"
+    id: "budget_spent"
 # Report: Categorie, Spese di categoria, Andamento, Mesi con la barra più vecchia e quella corrente.
 - tapOn:
     id: "tab_report"

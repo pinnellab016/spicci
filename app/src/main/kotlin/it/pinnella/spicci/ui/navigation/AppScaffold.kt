@@ -40,6 +40,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.debug.SampleDataRow
+import it.pinnella.spicci.domain.calc.PaymentFilter
 import it.pinnella.spicci.ui.backup.BackupScreen
 import it.pinnella.spicci.ui.backup.BackupViewModel
 import it.pinnella.spicci.ui.budget.BudgetScreen
@@ -159,13 +160,17 @@ fun AppScaffold(container: AppContainer) {
                 entry<ReportKey> {
                     ReportScreen(
                         viewModel = viewModel(factory = ReportViewModel.factory(container)),
-                        onCategoryClick = { id, month -> backStack.pushIfNotOnTop(CategoryExpensesKey(id, month.toString())) },
+                        onCategoryClick = { id, month, filter ->
+                            backStack.pushIfNotOnTop(CategoryExpensesKey(id, month.toString(), PaymentFilter.toKey(filter)))
+                        },
                     )
                 }
                 entry<CategoryExpensesKey> { key ->
                     CategoryExpensesScreen(
                         viewModel = viewModel(
-                            factory = CategoryExpensesViewModel.factory(container, key.categoryId, YearMonth.parse(key.month)),
+                            factory = CategoryExpensesViewModel.factory(
+                                container, key.categoryId, YearMonth.parse(key.month), PaymentFilter.fromKey(key.filter),
+                            ),
                         ),
                         onBack = { backStack.popIf(key) },
                         onExpenseClick = { id -> backStack.pushIfNotOnTop(EditExpenseKey(id)) },

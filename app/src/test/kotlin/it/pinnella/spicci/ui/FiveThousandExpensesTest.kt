@@ -108,7 +108,7 @@ class FiveThousandExpensesTest {
         }
         assertTrue("Home shows the month's expenses", home.summary!!.spentCents > 0)
 
-        val report = ReportViewModel(expenses, categories, budgets, clock, SavedStateHandle())
+        val report = ReportViewModel(expenses, categories, methods, budgets, clock, SavedStateHandle())
         created += report
         val categoriesState = timed("Categorie") { withTimeout(10_000) { report.categoriesState.first { it.loaded } } }
         timed("Andamento") { withTimeout(10_000) { report.trendState.first { it.loaded } } }

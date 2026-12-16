@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
+import it.pinnella.spicci.domain.calc.PaymentFilter
 import it.pinnella.spicci.ui.components.MonthPicking
 import it.pinnella.spicci.ui.components.SpicciTopBar
 import it.pinnella.spicci.ui.components.TodayRefreshEffect
@@ -31,11 +32,12 @@ import java.time.YearMonth
 @Composable
 fun ReportScreen(
     viewModel: ReportViewModel,
-    /** A tap on a category of Categorie: Spese di categoria for that month. */
-    onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
+    /** A tap on a category of Categorie: Spese di categoria for that month, with the same filter. */
+    onCategoryClick: (categoryId: Long, month: YearMonth, filter: PaymentFilter) -> Unit,
 ) {
     val tab by viewModel.tab.collectAsStateWithLifecycle()
     val pickerRange by viewModel.pickerRange.collectAsStateWithLifecycle()
+    val filter by viewModel.filterState.collectAsStateWithLifecycle()
     TodayRefreshEffect(viewModel, viewModel::refreshToday, viewModel::millisUntilTomorrow)
     Column(Modifier.fillMaxSize()) {
         SpicciTopBar(title = stringResource(R.string.report_title))
@@ -48,8 +50,10 @@ fun ReportScreen(
                     neighbors = viewModel.categoriesNeighbors.collectAsStateWithLifecycle().value,
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
-                    onCategoryClick = onCategoryClick,
+                    onCategoryClick = { id, month -> onCategoryClick(id, month, filter.filter) },
                     picking = MonthPicking(state.month, pickerRange, viewModel::showMonth),
+                    filter = filter,
+                    onFilter = viewModel::selectFilter,
                 )
             }
             ReportTab.Trend -> {
@@ -60,11 +64,15 @@ fun ReportScreen(
                     onPreviousMonth = viewModel::previousMonth,
                     onNextMonth = viewModel::nextMonth,
                     picking = MonthPicking(state.month, pickerRange, viewModel::showMonth),
+                    filter = filter,
+                    onFilter = viewModel::selectFilter,
                 )
             }
             ReportTab.Months -> MonthsTab(
                 state = viewModel.monthsState.collectAsStateWithLifecycle().value,
                 onSelectMonth = viewModel::selectBar,
+                filter = filter,
+                onFilter = viewModel::selectFilter,
             )
         }
     }

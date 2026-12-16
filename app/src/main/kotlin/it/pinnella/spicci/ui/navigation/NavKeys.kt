@@ -58,9 +58,10 @@ data object BackupKey : NavKey
 /**
  * Spese di categoria (F12), opened from the Categorie report. Keeps the bottom bar, with Report selected, as in
  * spese-di-categoria.html. [month] is a [java.time.YearMonth] as text ("2026-11"), so the key is serializable.
+ * [filter] (F26) is the filter of the report, as PaymentFilter.toKey writes it; null for every expense.
  */
 @Serializable
-data class CategoryExpensesKey(val categoryId: Long, val month: String) : NavKey
+data class CategoryExpensesKey(val categoryId: Long, val month: String, val filter: String? = null) : NavKey
 
 /** The three tabs of the bottom bar, in display order. */
 enum class TopLevelTab(

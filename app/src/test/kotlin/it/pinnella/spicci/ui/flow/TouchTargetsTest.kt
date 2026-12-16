@@ -1,43 +1,43 @@
 package it.pinnella.spicci.ui.flow
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.down
-import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.up
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
-import org.junit.Assert.assertTrue
 import it.pinnella.spicci.AppContainer
-import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
+import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.domain.model.Budget
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.money.KeypadKey
 import it.pinnella.spicci.domain.money.NO_BREAK_SPACE
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.budget.BudgetTags
 import it.pinnella.spicci.ui.components.keypadTag
+import it.pinnella.spicci.ui.deletion.DeleteExpensesTags
 import it.pinnella.spicci.ui.expense.ExpenseEditorTags
 import it.pinnella.spicci.ui.home.BudgetCardTags
 import it.pinnella.spicci.ui.home.HomeTags
 import it.pinnella.spicci.ui.navigation.AppScaffold
-import it.pinnella.spicci.ui.deletion.DeleteExpensesTags
 import it.pinnella.spicci.ui.report.ReportTags
 import it.pinnella.spicci.ui.settings.SettingsTags
 import it.pinnella.spicci.ui.theme.SpicciTheme
@@ -49,10 +49,11 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.ExternalResource
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -120,6 +121,11 @@ class TouchTargetsTest {
         compose.onNodeWithTag("tab_report").performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag(ReportTags.TOTAL), 5_000)
         checkScreen("Categorie")
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Electronic)).performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag(ReportTags.FILTER_ALL_OF_GROUP), 5_000)
+        // The chips past the edge of the screen are measured once scrolled into view.
+        checkScreen("Categorie con filtro") { it.startsWith("report_filter_method_") }
+        compose.onNodeWithTag(ReportTags.FILTER_ALL).performClick()
         compose.onNodeWithTag(ReportTags.TAB_TREND).performClick()
         compose.waitUntilAtLeastOneExists(hasTestTag(ReportTags.TREND_CHART), 5_000)
         checkScreen("Andamento")

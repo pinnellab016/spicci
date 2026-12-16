@@ -17,6 +17,18 @@
     <!-- %1$s: month with its preposition ("a novembre") -->
     <string name="report_empty_month">Nessuna spesa %1$s</string>
     <string name="report_empty_months">Ancora nessuna spesa negli ultimi 12 mesi.</string>
+    <!-- F26: the filter by payment method, as chips; the one of cash is payment_group_cash -->
+    <string name="report_filter_all">Tutti</string>
+    <string name="report_filter_electronic">Elettronici</string>
+    <string name="report_filter_unspecified">Non specificato</string>
+    <!-- Read aloud for the "Tutti" of the second row. %1$s: the group, "Elettronici" -->
+    <string name="report_filter_all_of_group">Tutti: %1$s</string>
+    <string name="report_filter_electronic_unspecified">Elettronico non specificato</string>
+    <string name="report_filter_note">Le spese senza metodo di pagamento sono solo in Tutti.</string>
+    <string name="report_filter_note_budget">Senza confronto con il budget. Le spese senza metodo di pagamento sono solo in Tutti.</string>
+    <!-- %1$s: month with its preposition ("a novembre") -->
+    <string name="report_empty_month_filtered">Nessuna spesa %1$s con questo filtro</string>
+    <string name="report_empty_months_filtered">Nessuna spesa negli ultimi 12 mesi con questo filtro.</string>
     <!-- Categorie. %1$s: month with its preposition ("a novembre") -->
     <plurals name="report_categories_summary">
         <item quantity="one">Speso %1$s in %2$d categoria</item>
@@ -82,6 +94,8 @@
     <!-- %1$s: month with year ("Novembre 2026"), %2$s: share ("16%" or "<1%") -->
     <string name="category_expenses_subtitle">%1$s · %2$s del totale</string>
     <string name="category_expenses_subtitle_month_only">%1$s</string>
+    <!-- The filter chosen in the report. %1$s: "Contanti", "Elettronici", "Carta"… -->
+    <string name="category_expenses_filter">Pagamento: %1$s</string>
     <string name="category_expenses_subcategories">Sottocategorie</string>
     <string name="category_expenses_list">Spese</string>
     <string name="category_expenses_no_subcategory">Senza sottocategoria</string>

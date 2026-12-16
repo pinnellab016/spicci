@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.TrendChartGeometry
 import it.pinnella.spicci.domain.calc.dayEndX
+import it.pinnella.spicci.domain.calc.PaymentFilter
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.domain.money.formatWholeEuros
 import it.pinnella.spicci.ui.components.MonthPicking
@@ -66,16 +67,20 @@ fun TrendTab(
     picking: MonthPicking? = null,
     /** The months next to the one shown, for the swipe. */
     neighbors: MonthNeighbors<TrendReportState> = MonthNeighbors(null, null),
+    /** F26: the filter by payment method, with its chips under the month. */
+    filter: ReportFilterState = ReportFilterState(),
+    onFilter: (PaymentFilter) -> Unit = {},
 ) {
     val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .monthSwipe(swipe)
-            .padding(horizontal = Spacing.s4),
-    ) {
-        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth, picking = picking)
-        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
+    Column(Modifier.fillMaxSize().monthSwipe(swipe)) {
+        ReportMonthSelector(
+            formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth,
+            modifier = Modifier.padding(horizontal = Spacing.s4),
+            picking = picking,
+        )
+        ReportFilter(filter, onFilter, hidesBudget = true, modifier = Modifier.padding(bottom = if (filter.active) Spacing.s3 else Spacing.s1))
+        val page = Modifier.weight(1f).padding(horizontal = Spacing.s4)
+        MonthTransition(state, monthOf = { it.month }, modifier = page, swipe = swipe, neighbors = neighbors) { shown ->
             TrendBody(shown)
         }
     }
@@ -96,7 +101,9 @@ private fun TrendBody(state: TrendReportState) {
         val monthWithPreposition = stringArrayResource(R.array.month_with_preposition)[state.month.monthValue - 1]
         if (geometry.scaleMaxCents == 0L) {
             // Nothing spent and no budget: there is no scale to draw.
-            ReportEmptyText(stringResource(R.string.report_empty_month, monthWithPreposition))
+            ReportEmptyText(
+                stringResource(if (state.filtered) R.string.report_empty_month_filtered else R.string.report_empty_month, monthWithPreposition),
+            )
             return@Column
         }
         ReportHeadline(

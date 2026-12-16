@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.shareBarFraction
+import it.pinnella.spicci.domain.calc.PaymentFilter
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.MonthPicking
 import it.pinnella.spicci.ui.components.CategoryBadge
@@ -52,17 +53,21 @@ fun CategoriesTab(
     onNextMonth: () -> Unit,
     /** F22: the month picker of the title; null in tests and screenshots that do not need it. */
     picking: MonthPicking? = null,
+    /** F26: the filter by payment method, with its chips under the month. */
+    filter: ReportFilterState = ReportFilterState(),
+    onFilter: (PaymentFilter) -> Unit = {},
     onCategoryClick: (categoryId: Long, month: YearMonth) -> Unit,
 ) {
     val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .monthSwipe(swipe)
-            .padding(horizontal = Spacing.s4),
-    ) {
-        ReportMonthSelector(formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth, picking = picking)
-        MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
+    Column(Modifier.fillMaxSize().monthSwipe(swipe)) {
+        ReportMonthSelector(
+            formatMonthTitle(state.month), state.canGoForward, onPreviousMonth, onNextMonth,
+            modifier = Modifier.padding(horizontal = Spacing.s4),
+            picking = picking,
+        )
+        ReportFilter(filter, onFilter, hidesBudget = false, modifier = Modifier.padding(bottom = if (filter.active) Spacing.s3 else Spacing.s1))
+        val page = Modifier.weight(1f).padding(horizontal = Spacing.s4)
+        MonthTransition(state, monthOf = { it.month }, modifier = page, swipe = swipe, neighbors = neighbors) { shown ->
             CategoriesBody(shown, onCategoryClick)
         }
     }
@@ -79,7 +84,8 @@ private fun CategoriesBody(state: CategoriesReportState, onCategoryClick: (categ
         if (!state.loaded) return@LazyColumn
         if (state.rows.isEmpty()) {
             item(key = "empty") {
-                ReportEmptyText(stringResource(R.string.report_empty_month, stringArrayResource(R.array.month_with_preposition)[state.month.monthValue - 1]))
+                val month = stringArrayResource(R.array.month_with_preposition)[state.month.monthValue - 1]
+                ReportEmptyText(stringResource(if (state.filtered) R.string.report_empty_month_filtered else R.string.report_empty_month, month))
             }
             return@LazyColumn
         }

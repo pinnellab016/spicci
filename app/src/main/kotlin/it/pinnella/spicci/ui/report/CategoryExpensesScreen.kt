@@ -46,6 +46,7 @@ object CategoryExpensesTags {
     const val TOTAL = "category_expenses_total"
     const val LIST = "category_expenses_list"
     const val EMPTY = "category_expenses_empty"
+    const val FILTER = "category_expenses_filter"
     fun subcategory(id: Long?) = "category_expenses_sub_${id ?: "none"}"
     fun expense(id: Long) = "category_expenses_expense_$id"
     fun note(id: Long) = "category_expenses_note_$id"
@@ -78,11 +79,22 @@ fun CategoryExpensesContent(state: CategoryExpensesState, onBack: () -> Unit, on
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s4)) {
                     CategoryBadge(colorIndex = category.colorIndex, iconKey = category.iconKey, size = 56.dp, iconSize = 20.dp)
                     val month = formatMonthTitle(state.month)
-                    ReportHeadline(
-                        amount = formatEuro(state.totalCents),
-                        caption = state.share?.let { stringResource(R.string.category_expenses_subtitle, month, percentText(it)) }
-                            ?: stringResource(R.string.category_expenses_subtitle_month_only, month),
-                    )
+                    Column {
+                        ReportHeadline(
+                            amount = formatEuro(state.totalCents),
+                            caption = state.share?.let { stringResource(R.string.category_expenses_subtitle, month, percentText(it)) }
+                                ?: stringResource(R.string.category_expenses_subtitle_month_only, month),
+                        )
+                        // F26: the page counts less than the whole category, and says so.
+                        filterName(state.filter)?.let { name ->
+                            Text(
+                                text = stringResource(R.string.category_expenses_filter, name),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag(CategoryExpensesTags.FILTER),
+                            )
+                        }
+                    }
                 }
             }
             if (state.expenses.isEmpty()) {

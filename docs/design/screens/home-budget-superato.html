@@ -9,24 +9,25 @@
 <body>
 <!-- Mockup approvato: Home · budget superato. Schermo 390x844 px (1 px = 1 dp). Colori e misure sono negli stili in linea; i nomi dei token sono in ../tokens.json. -->
 <div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #F9F9FF; color: #1A1B20; font-family: Roboto, system-ui, sans-serif">
-<div style="height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px">
+<div style="height: 64px; flex-shrink: 0; display: flex; align-items: center; padding: 0 8px 0 16px">
+<div style="flex-grow: 1; font-size: 22px; line-height: 28px; color: #1A1B20">Spicci</div>
+<button type="button" aria-label="Scegli il mese" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #44474F"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16"></path><path d="M8 3v4"></path><path d="M16 3v4"></path></svg></button>
+</div>
+<div style="height: 48px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px">
 <button type="button" aria-label="Mese precedente" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #44474F"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
-<div style="flex-grow: 1; text-align: center; font-size: 22px; line-height: 28px; color: #1A1B20">Ottobre 2026</div>
+<div style="flex-grow: 1; text-align: center; font-size: 16px; line-height: 24px; font-weight: 500; color: #1A1B20">Ottobre 2026</div>
 <button type="button" aria-label="Mese successivo" style="border: none; background: none; padding: 0; margin: 0; font-family: inherit; cursor: pointer; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #44474F"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
 </div>
 <div style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 0">
 <div style="border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #E8E7EE">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<div style="font-size: 14px; font-weight: 500; color: #44474F">Residuo del mese</div>
-<div style="font-size: 44px; line-height: 52px; font-weight: 500; color: #BA1A1A">−62,40 €</div>
+<div style="font-size: 14px; font-weight: 500; color: #44474F">Speso del mese</div>
+<div style="font-size: 44px; line-height: 52px; font-weight: 500; color: #BA1A1A">1.462,40 €</div>
 </div>
 <div role="img" aria-label="Speso il 100% del budget" style="height: 8px; border-radius: 4px; background: #DBE2F9; display: flex">
 <div style="width: 100%; height: 8px; border-radius: 4px; background: #BA1A1A"></div>
 </div>
-<div style="display: flex; justify-content: space-between; font-size: 13px; color: #44474F">
-<div>Speso 1.462,40 €</div>
-<div>Budget 1.400,00 €</div>
-</div>
+<div style="font-size: 13px; color: #44474F">di 1.400,00 € di budget</div>
 <div style="align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; background: #FFDAD6; color: #93000A"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"></path><path d="M12 10v4"></path><path d="M12 17v.5"></path></svg><span>Budget superato di 62,40 €</span></div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 4px">

@@ -88,7 +88,7 @@ Lo schema completo nasce in M1, così le tappe successive non richiedono migrazi
 | --- | --- | --- |
 | `category` | `id` INTEGER PK autogenerata; `name` TEXT; `colorIndex` INTEGER 0–9; `iconKey` TEXT; `position` INTEGER; `archived` INTEGER | Indice su `position` |
 | `subcategory` | `id` PK; `categoryId` INTEGER; `name` TEXT; `position`; `archived` | FK `categoryId` → `category` ON DELETE CASCADE; indice unico `(id, categoryId)`; indice `(categoryId, position)` |
-| `payment_method` | `id` PK; `name` TEXT; `position`; `archived` | Seed Contanti, Carta, Bonifico solo alla creazione del database |
+| `payment_method` | `id` PK; `name` TEXT; `position`; `archived`; `type` TEXT (dalla versione 2: `cash`, `electronic`, `electronic_generic`) | Seed Contanti, Pagamento elettronico (generico), Carta, Bonifico, PayPal solo alla creazione del database |
 | `budget` | `validFromMonth` INTEGER PK in forma `yyyymm` (202611); `amountCents` INTEGER | Una riga per mese di inizio validità |
 | `expense` | `id` PK; `amountCents` INTEGER; `dateEpochDay` INTEGER; `categoryId` INTEGER; `subcategoryId` INTEGER NULL; `paymentMethodId` INTEGER NULL; `note` TEXT NULL; `createdAt` INTEGER (millisecondi UTC) | FK `categoryId` → `category` RESTRICT; FK composta `(subcategoryId, categoryId)` → `subcategory(id, categoryId)` RESTRICT; FK `paymentMethodId` → `payment_method` RESTRICT; indici `(dateEpochDay, createdAt)`, `(categoryId, dateEpochDay)`, `(subcategoryId)`, `(paymentMethodId)` |
 
@@ -98,6 +98,7 @@ Lo schema completo nasce in M1, così le tappe successive non richiedono migrazi
 - **Importo > 0.** Room non genera vincoli CHECK: la regola sta in `domain/validation`, applicata da repository e validatore di import.
 - **Nome unico tra le attive.** Controllo nel repository dentro una transazione, sui nomi attivi normalizzati in Kotlin (trim e minuscole con locale italiana).
 - **Più usate (F9).** Query: conteggio delle spese degli ultimi 90 giorni per categoria attiva; a parità l'uso più recente, poi `position`. Stessa logica per le sottocategorie.
+- **Versione 2 (M9, 1.2.0).** Solo la colonna `type` di `payment_method`. La migrazione 1 → 2 (`Migration1To2`) e l'import dei backup v1 usano la stessa funzione pura, `upgradePaymentMethods` (SPEC, F25): quella funzione è storia e non si cambia più dopo il rilascio.
 - **Migrazioni.** `exportSchema = true` con i file in `app/schemas`. Dal primo APK consegnato, ogni modifica è una nuova versione con migrazione e test. Mai migrazione distruttiva.
 
 ## 4. Query e calcoli
@@ -148,14 +149,14 @@ File `spicci-backup-AAAA-MM-GG.json`:
 ```json
 {
   "format": "spicci-backup",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "exportedAt": "2026-11-16T10:15:30Z",
   "appVersion": "1.0.0",
   "counts": { "categories": 8, "subcategories": 12, "paymentMethods": 3, "budgets": 2, "expenses": 431 },
   "expensesTotalCents": 1234567,
   "categories": [{ "id": 1, "name": "Spesa", "colorIndex": 2, "iconKey": "cart", "position": 0, "archived": false }],
   "subcategories": [{ "id": 1, "categoryId": 1, "name": "Mercato", "position": 0, "archived": false }],
-  "paymentMethods": [{ "id": 1, "name": "Contanti", "position": 0, "archived": false }],
+  "paymentMethods": [{ "id": 1, "name": "Contanti", "type": "cash", "position": 0, "archived": false }],
   "budgets": [{ "validFrom": "2026-11", "amountCents": 150000 }],
   "expenses": [{ "id": 1, "amountCents": 1250, "date": "2026-11-16", "categoryId": 1,
                  "subcategoryId": null, "paymentMethodId": 1, "note": null,
@@ -166,6 +167,7 @@ File `spicci-backup-AAAA-MM-GG.json`:
 - Gli id sono conservati, così il giro export–import restituisce dati identici.
 - Date e mesi sono stringhe ISO. `schemaVersion` è indipendente dalla versione del database Room.
 - Il parser è rigoroso: chiavi sconosciute rifiutate.
+- `schemaVersion` 1 (fino alla 1.1.1) non ha `type`: alla lettura i metodi passano da `upgradePaymentMethods`. Un file v2 deve avere esattamente un metodo `electronic_generic`, attivo.
 
 **Export.** `CreateDocument("application/json")`. Il database si legge in un'unica transazione di lettura e il file si apre in modalità di troncamento. La data dell'ultimo export si aggiorna solo a scrittura riuscita.
 

@@ -1,5 +1,9 @@
 package it.pinnella.spicci.data.backup
 
+import it.pinnella.spicci.data.db.PaymentMethodNames
+import it.pinnella.spicci.domain.calc.UntypedPaymentMethod
+import it.pinnella.spicci.domain.calc.upgradePaymentMethods
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.time.Instant
@@ -67,7 +71,7 @@ internal fun escapeLoneSurrogates(json: String): String {
 }
 
 /** Decodes [bytes]; never throws. */
-fun decodeBackup(bytes: ByteArray): DecodeResult {
+fun decodeBackup(bytes: ByteArray, names: PaymentMethodNames): DecodeResult {
     val text = try {
         Charsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
@@ -91,8 +95,9 @@ fun decodeBackup(bytes: ByteArray): DecodeResult {
         val version = file.field("schemaVersion", "file").long("schemaVersion")
         when {
             version > BACKUP_SCHEMA_VERSION -> DecodeResult.NewerVersion
-            version < BACKUP_SCHEMA_VERSION -> DecodeResult.Invalid("schemaVersion $version")
-            else -> DecodeResult.Decoded(readVersion1(file))
+            version == 1L -> DecodeResult.Decoded(readVersion1(file, names))
+            version == 2L -> DecodeResult.Decoded(readVersion2(file))
+            else -> DecodeResult.Invalid("schemaVersion $version")
         }
     } catch (e: Exception) {
         // BackupFormatException, or java.time / arithmetic errors on absurd values.
@@ -107,13 +112,49 @@ private val RootKeys = setOf(
 private val CountKeys = setOf("categories", "subcategories", "paymentMethods", "budgets", "expenses")
 private val CategoryKeys = setOf("id", "name", "colorIndex", "iconKey", "position", "archived")
 private val SubcategoryKeys = setOf("id", "categoryId", "name", "position", "archived")
-private val PaymentMethodKeys = setOf("id", "name", "position", "archived")
+private val PaymentMethodKeysV1 = setOf("id", "name", "position", "archived")
+private val PaymentMethodKeys = PaymentMethodKeysV1 + "type"
 private val BudgetKeys = setOf("validFrom", "amountCents")
 private val ExpenseKeys = setOf(
     "id", "amountCents", "date", "categoryId", "subcategoryId", "paymentMethodId", "note", "createdAt",
 )
 
-private fun readVersion1(file: JsonObject): BackupFile {
+private fun readVersion2(file: JsonObject): BackupFile = readFile(file) { methods ->
+    methods.rows("paymentMethods", PaymentMethodKeys) { row, at ->
+        BackupPaymentMethod(
+            id = row.getValue("id").long("$at.id"),
+            name = row.getValue("name").string("$at.name"),
+            type = row.getValue("type").string("$at.type").let { PaymentMethodType.fromKey(it) ?: fail("$at.type: $it") },
+            position = row.getValue("position").int("$at.position"),
+            archived = row.getValue("archived").boolean("$at.archived"),
+        )
+    }
+}
+
+/**
+ * Files up to 1.1.1: the methods have no type and get one as in the database migration. The methods added by the
+ * upgrade are also added to the count written in the file, so a count that was wrong stays wrong and is refused.
+ */
+private fun readVersion1(file: JsonObject, names: PaymentMethodNames): BackupFile {
+    var added = 0
+    val read = readFile(file) { methods ->
+        val old = methods.rows("paymentMethods", PaymentMethodKeysV1) { row, at ->
+            UntypedPaymentMethod(
+                id = row.getValue("id").long("$at.id"),
+                name = row.getValue("name").string("$at.name"),
+                position = row.getValue("position").int("$at.position"),
+                archived = row.getValue("archived").boolean("$at.archived"),
+            )
+        }
+        val upgraded = upgradePaymentMethods(old, names.electronic, names.payPal)
+        added = upgraded.size - old.size
+        upgraded.sortedBy { it.id }.map { BackupPaymentMethod(it.id, it.name, it.type, it.position, it.archived) }
+    }
+    return read.copy(counts = read.counts.copy(paymentMethods = Math.addExact(read.counts.paymentMethods, added)))
+}
+
+/** What all versions have in common; [readMethods] reads the payment methods, the only part that differs. */
+private fun readFile(file: JsonObject, readMethods: (JsonElement) -> List<BackupPaymentMethod>): BackupFile {
     file.requireKeys(RootKeys, "file")
     val counts = file.getValue("counts").obj("counts").let { c ->
         c.requireKeys(CountKeys, "counts")
@@ -149,14 +190,7 @@ private fun readVersion1(file: JsonObject): BackupFile {
                 archived = row.getValue("archived").boolean("$at.archived"),
             )
         },
-        paymentMethods = file.getValue("paymentMethods").rows("paymentMethods", PaymentMethodKeys) { row, at ->
-            BackupPaymentMethod(
-                id = row.getValue("id").long("$at.id"),
-                name = row.getValue("name").string("$at.name"),
-                position = row.getValue("position").int("$at.position"),
-                archived = row.getValue("archived").boolean("$at.archived"),
-            )
-        },
+        paymentMethods = readMethods(file.getValue("paymentMethods")),
         budgets = file.getValue("budgets").rows("budgets", BudgetKeys) { row, at ->
             BackupBudget(
                 validFrom = row.getValue("validFrom").month("$at.validFrom"),
@@ -219,6 +253,7 @@ private fun toJson(file: BackupFile): JsonObject = buildJsonObject {
             addJsonObject {
                 put("id", it.id)
                 put("name", it.name)
+                put("type", it.type.key)
                 put("position", it.position)
                 put("archived", it.archived)
             }

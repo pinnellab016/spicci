@@ -238,7 +238,8 @@ class NewCategoryViewModel(
                         else it.copy(saving = false, problem = onNameTaken)
                     ItemChange.HasExpenses ->
                         it.copy(saving = false, canDelete = false, problem = EditCategoryProblem.HasExpenses)
-                    null -> it.copy(saving = false, problem = EditCategoryProblem.Failed)
+                    // Fixed is only for payment methods.
+                    ItemChange.Fixed, null -> it.copy(saving = false, problem = EditCategoryProblem.Failed)
                 }
             }
         }
@@ -284,7 +285,7 @@ class NewCategoryViewModel(
                     ItemChange.Done -> it.copy(saving = false, closed = true)
                     ItemChange.NameTaken -> it.copy(saving = false, nameTaken = true)
                     ItemChange.NotFound -> it.copy(saving = false, problem = EditCategoryProblem.Gone)
-                    ItemChange.HasExpenses, null -> it.copy(saving = false, createFailed = true)
+                    ItemChange.HasExpenses, ItemChange.Fixed, null -> it.copy(saving = false, createFailed = true)
                 }
             }
         }

@@ -1,23 +1,25 @@
 package it.pinnella.spicci.domain.calc
 
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.model.PaymentMethod
-
 import it.pinnella.spicci.domain.validation.normalizeName
 
 /** What a payment method is, to pick its icon (decided after M5: different icons, no icon stored). */
 enum class PaymentMethodKind { Cash, Transfer, Card, App, Other }
 
 /**
- * The kind of a payment method, from its name: a method has no icon of its own in the database (schema
- * unchanged), so the icon follows the name. Case and outer spaces are ignored; a name that says
- * nothing known is [PaymentMethodKind.Other]. Renaming a method can change its icon, never its data.
+ * The kind of a payment method, from its name: a method has no icon of its own in the database, so the
+ * icon follows the name. Case and outer spaces are ignored; a name that says nothing known is
+ * [PaymentMethodKind.Other]. Renaming a method can change its icon, never its group (F25), which is stored:
+ * the name decides the group only once, for data written before 1.2.0 ([upgradePaymentMethods]).
  */
 fun paymentMethodKind(name: String): PaymentMethodKind {
     val text = normalizeName(name)
     val words = text.split(' ', '-', '/', '.', ',').filter { it.isNotEmpty() }
     fun has(vararg parts: String) = parts.any { text.contains(it) }
     return when {
-        has("contant", "cash", "monet", "banconot", "spicci") -> PaymentMethodKind.Cash
+        // "cash" only as a whole word: "Carta cashback" is a card.
+        has("contant", "monet", "banconot", "spicci") || "cash" in words -> PaymentMethodKind.Cash
         has("bonific", "iban", "sepa") -> PaymentMethodKind.Transfer
         has(
             "carta", "card", "bancomat", "credito", "debito", "visa", "mastercard", "maestro", "amex",
@@ -30,10 +32,10 @@ fun paymentMethodKind(name: String): PaymentMethodKind {
 
 /**
  * The method New expense proposes (docs/SPEC.md, F18, changed after M6): always cash, the first active method (by
- * position) whose name says cash ([paymentMethodKind]). Null when there is none: then no method is proposed.
+ * position) of the cash group (F25). Null when there is none: then no method is proposed.
  */
 fun defaultPaymentMethodId(methods: List<PaymentMethod>): Long? =
     methods.filter { !it.archived }
         .sortedBy { it.position }
-        .firstOrNull { paymentMethodKind(it.name) == PaymentMethodKind.Cash }
+        .firstOrNull { it.type.group == PaymentGroup.Cash }
         ?.id

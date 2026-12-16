@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import it.pinnella.spicci.AppContainer
+import it.pinnella.spicci.data.DefaultPaymentMethods
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.testContainer
 import it.pinnella.spicci.domain.validation.ExpenseDraft
@@ -187,7 +188,7 @@ class ListPagesFlowTest {
         compose.onNodeWithTag("tab_settings").performClick()
         waitForTag(SettingsTags.CATEGORIES)
         compose.onNodeWithText("2 categorie, 2 sottocategorie").assertIsDisplayed()
-        compose.onNodeWithText("Contanti, Carta, Bonifico").assertIsDisplayed()
+        compose.onNodeWithText("Contanti, Pagamento elettronico, Carta, Bonifico, PayPal").assertIsDisplayed()
         compose.onNodeWithText("Versione 0.5.0-test · dati solo su questo telefono").assertIsDisplayed()
     }
 
@@ -352,7 +353,7 @@ class ListPagesFlowTest {
         compose.onNodeWithTag(ManagedListTags.DIALOG_NAME).performTextReplacement("Satispay")
         compose.onNodeWithTag(ManagedListTags.DIALOG_SAVE).performClick()
         waitUntil { methods().any { it.name == "Satispay" } }
-        assertEquals(listOf("Contanti", "Carta", "Bonifico", "Satispay"), methods().map { it.name })
+        assertEquals(DefaultPaymentMethods + "Satispay", methods().map { it.name })
     }
 
     @Test
@@ -371,7 +372,7 @@ class ListPagesFlowTest {
         assertTrue(methods().first { it.id == card }.archived)
         compose.onNodeWithTag(PaymentMethodsTags.restore(card)).performScrollTo().performClick()
         waitUntil { !methods().first { it.id == card }.archived }
-        assertEquals(listOf("Contanti", "Bonifico", "Carta"), methods().filter { !it.archived }.sortedBy { it.position }.map { it.name })
+        assertEquals(DefaultPaymentMethods - "Carta" + "Carta", methods().filter { !it.archived }.sortedBy { it.position }.map { it.name })
     }
 
     @Test
@@ -391,12 +392,12 @@ class ListPagesFlowTest {
 
     @Test
     fun methodsMoveWithTheAccessibilityActions() {
-        val (cash, card, transfer) = methods().map { it.id }
+        val (cash, generic, card, transfer, payPal) = methods().map { it.id }
         launchApp()
         openSettingsPage(SettingsTags.PAYMENT_METHODS)
         waitForTag(PaymentMethodsTags.method(transfer))
         compose.onNodeWithTag(PaymentMethodsTags.method(transfer)).performCustomAccessibilityActionWithLabel("Sposta su")
-        waitUntil { methods().filter { !it.archived }.sortedBy { it.position }.map { it.id } == listOf(cash, transfer, card) }
+        waitUntil { methods().filter { !it.archived }.sortedBy { it.position }.map { it.id } == listOf(cash, generic, transfer, card, payPal) }
         assertFalse(methods().any { it.archived })
         assertNotNull(methods().first { it.id == card })
     }

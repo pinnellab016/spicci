@@ -3,6 +3,7 @@ package it.pinnella.spicci.data.backup
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import it.pinnella.spicci.data.TestMethodNames
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.db.BudgetEntity
 import it.pinnella.spicci.data.db.CategoryEntity
@@ -69,7 +70,7 @@ class BackupServiceTest {
     fun setUp() {
         db = newDatabase()
         lastExport = LastExportStore(testPreferences())
-        service = BackupService(db, lastExport, clock, appVersion = "0.5.0")
+        service = BackupService(db, lastExport, clock, appVersion = "0.5.0", methodNames = TestMethodNames)
     }
 
     @After
@@ -113,7 +114,7 @@ class BackupServiceTest {
 
     private fun exportToBytes(target: AppDatabase = db, store: LastExportStore = lastExport): ByteArray = runBlocking {
         val out = ByteArrayOutputStream()
-        val result = BackupService(target, store, clock, "0.5.0").export { out }
+        val result = BackupService(target, store, clock, "0.5.0", TestMethodNames).export { out }
         assertTrue("Export failed", result is ExportResult.Done)
         out.toByteArray()
     }
@@ -136,7 +137,7 @@ class BackupServiceTest {
         // A new install: empty database (only the seeded methods), another preferences file.
         val fresh = newDatabase()
         val freshStore = LastExportStore(testPreferences())
-        val freshService = BackupService(fresh, freshStore, clock, "0.5.0")
+        val freshService = BackupService(fresh, freshStore, clock, "0.5.0", TestMethodNames)
         val ready = runBlocking { freshService.check { ByteArrayInputStream(bytes) } }
         assertTrue("$ready", ready is ImportCheck.Ready)
         assertTrue(runBlocking { freshService.import((ready as ImportCheck.Ready).file) })
@@ -155,7 +156,7 @@ class BackupServiceTest {
         val sample = sampleBackup()
         assertTrue(runBlocking { service.import(sample) })
         val bytes = exportToBytes()
-        val decoded = (decodeBackup(bytes) as DecodeResult.Decoded).file
+        val decoded = (decodeBackup(bytes, TestMethodNames) as DecodeResult.Decoded).file
         // The same file back, except for the moment and version of the new export.
         assertEquals(sample.copy(exportedAt = decoded.exportedAt, appVersion = decoded.appVersion), decoded)
     }
@@ -166,7 +167,7 @@ class BackupServiceTest {
         val sample = sampleBackup()
         assertTrue(runBlocking { service.import(sample) })
         val after = tables()
-        assertEquals(listOf("Contanti", "Carta", "Satispay"), after.paymentMethods.map { it.name })
+        assertEquals(listOf("Contanti", "Carta", "Pagamento elettronico", "Satispay"), after.paymentMethods.map { it.name })
         assertEquals(sample.expenses.map { it.id }, after.expenses.map { it.id })
         assertEquals(sample.categories.map { it.id }, after.categories.map { it.id })
         assertEquals(listOf(202609, 202611, 202701), after.budgets.map { it.validFromMonth })
@@ -179,15 +180,17 @@ class BackupServiceTest {
         assertTrue(check is ImportCheck.Ready)
         assertEquals(0, (check as ImportCheck.Ready).file.expenses.size)
         assertTrue(runBlocking { service.import(check.file) })
-        assertEquals(Tables(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()), tables())
+        // The generic electronic method is in every valid file (F25): it is all that is left.
+        val generic = PaymentMethodEntity(3, "Pagamento elettronico", "electronic_generic", position = 1, archived = false)
+        assertEquals(Tables(emptyList(), emptyList(), listOf(generic), emptyList(), emptyList()), tables())
     }
 
     @Test
     fun exportWithoutExpensesIsAllowed() {
-        val decoded = (decodeBackup(exportToBytes()) as DecodeResult.Decoded).file
+        val decoded = (decodeBackup(exportToBytes(), TestMethodNames) as DecodeResult.Decoded).file
         assertEquals(0, decoded.counts.expenses)
         assertEquals(0L, decoded.expensesTotalCents)
-        assertEquals(3, decoded.counts.paymentMethods)
+        assertEquals(5, decoded.counts.paymentMethods)
     }
 
     /** New ids after an import continue above the imported ones: no clash with the file's ids. */
@@ -205,7 +208,7 @@ class BackupServiceTest {
         fillThroughTheApp()
         assertNull(lastExportMillis())
         val bytes = exportToBytes()
-        val file = (decodeBackup(bytes) as DecodeResult.Decoded).file
+        val file = (decodeBackup(bytes, TestMethodNames) as DecodeResult.Decoded).file
         // Milliseconds only: the microseconds of the clock are dropped, so the file reads back identical.
         assertEquals(Instant.parse("2026-11-29T10:15:30.789Z"), file.exportedAt)
         assertEquals(file.exportedAt.toEpochMilli(), lastExportMillis())
@@ -218,7 +221,7 @@ class BackupServiceTest {
     fun fileNameHasTodaysDate() {
         assertEquals("spicci-backup-2026-11-29.json", service.fileName())
         val lateEvening = Clock.fixed(Instant.parse("2026-11-29T23:30:00Z"), ZoneId.of("Europe/Rome"))
-        assertEquals("spicci-backup-2026-11-30.json", BackupService(db, lastExport, lateEvening, "x").fileName())
+        assertEquals("spicci-backup-2026-11-30.json", BackupService(db, lastExport, lateEvening, "x", TestMethodNames).fileName())
     }
 
     @Test
@@ -293,8 +296,25 @@ class BackupServiceTest {
         val result = service.export { documents.openForWriting(Uri.fromFile(target)) }
         assertTrue(result is ExportResult.Done)
         val written = target.readBytes()
-        assertTrue(decodeBackup(written) is DecodeResult.Decoded)
+        assertTrue(decodeBackup(written, TestMethodNames) is DecodeResult.Decoded)
         assertArrayEquals(encodeBackup((result as ExportResult.Done).file), written)
+    }
+
+    // --- Files of 1.1.1 (schema version 1) ---
+
+    @Test
+    fun aVersion1FileIsImportedWithTheSameExpensesAndExportedAsVersion2() {
+        fillThroughTheApp()
+        assertTrue(importBytes(version1Json().bytes()))
+        val sample = sampleBackup()
+        val imported = tables()
+        assertEquals(sample.expenses.map { listOf(it.id, it.amountCents, it.paymentMethodId) }, imported.expenses.sortedBy { it.id }.map { listOf(it.id, it.amountCents, it.paymentMethodId) })
+        assertEquals(setOf("cash", "electronic", "electronic_generic"), imported.paymentMethods.map { it.type }.toSet())
+        assertEquals(5, imported.paymentMethods.size)
+        // From here on it is a version 2 backup like any other.
+        val again = exportToBytes()
+        assertTrue(importBytes(again))
+        assertEquals(imported, tables())
     }
 
     // --- Criterion 10: refused files, data untouched ---
@@ -351,6 +371,14 @@ class BackupServiceTest {
             "non-existent month" to json.withRow("budgets") { it.with("validFrom", JsonPrimitive("2026-13")) }.bytes(),
             "colorIndex 10" to json.withRow("categories") { it.with("colorIndex", JsonPrimitive(10)) }.bytes(),
             "active names repeated" to json.withRow("categories") { it.with("name", JsonPrimitive("svago")) }.bytes(),
+            "unknown method type" to json.withRow("paymentMethods") { it.with("type", JsonPrimitive("crypto")) }.bytes(),
+            "no generic method" to json.withRow("paymentMethods", 2) { it.with("type", JsonPrimitive("electronic")) }.bytes(),
+            "two generic methods" to json.withRow("paymentMethods", 1) { it.with("type", JsonPrimitive("electronic_generic")) }.bytes(),
+            "generic method archived" to json.withRow("paymentMethods", 2) { it.with("archived", JsonPrimitive(true)) }.bytes(),
+            "version 1 with types" to json.with("schemaVersion", JsonPrimitive(1)).bytes(),
+            "version 1, count wrong" to version1Json().let {
+                it.with("counts", it.getValue("counts").jsonObject.with("paymentMethods", JsonPrimitive(5)))
+            }.bytes(),
             "note on two lines" to json.withRow("expenses") { it.with("note", JsonPrimitive("Pane\nlatte")) }.bytes(),
         )
         for ((name, bytes) in damaged) {
@@ -376,7 +404,7 @@ class BackupServiceTest {
     @Test
     fun newerVersionIsRefusedWithItsOwnOutcome() {
         fillThroughTheApp()
-        assertRefusedAndUntouched(validJson().with("schemaVersion", JsonPrimitive(2)).bytes()) { it == ImportCheck.NewerVersion }
+        assertRefusedAndUntouched(validJson().with("schemaVersion", JsonPrimitive(3)).bytes()) { it == ImportCheck.NewerVersion }
     }
 
     @Test

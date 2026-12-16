@@ -139,7 +139,7 @@ class ItemDialogLogic(
                 // The dialog was closed (and maybe another opened) meanwhile: nothing to show.
                 if (state?.session != current.session) return@update state
                 when (result) {
-                    ItemChange.Done, ItemChange.NotFound -> null
+                    ItemChange.Done, ItemChange.NotFound, ItemChange.Fixed -> null
                     ItemChange.NameTaken -> state.copy(busy = false, problem = onNameTaken)
                     ItemChange.HasExpenses -> state.copy(busy = false, canDelete = false, problem = ItemProblem.HasExpenses)
                     null -> state.copy(busy = false, problem = ItemProblem.Failed)

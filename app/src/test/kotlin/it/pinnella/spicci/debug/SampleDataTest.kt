@@ -1,5 +1,6 @@
 package it.pinnella.spicci.debug
 
+import it.pinnella.spicci.data.TestMethodNames
 import it.pinnella.spicci.data.backup.DecodeResult
 import it.pinnella.spicci.data.backup.decodeBackup
 import it.pinnella.spicci.data.backup.encodeBackup
@@ -47,7 +48,7 @@ class SampleDataTest {
     fun writesTheFileForMaestro() {
         val file = SampleData.backup(LocalDate.now(), Instant.now().let { Instant.ofEpochMilli(it.toEpochMilli()) }, "maestro")
         val bytes = encodeBackup(file)
-        assertEquals(DecodeResult.Decoded(file), decodeBackup(bytes))
+        assertEquals(DecodeResult.Decoded(file), decodeBackup(bytes, TestMethodNames))
         File("build/maestro").apply { mkdirs() }.resolve("spicci-5000.json").writeBytes(bytes)
     }
 }

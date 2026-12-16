@@ -8,6 +8,7 @@ import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import it.pinnella.spicci.data.DefaultPaymentMethods
+import it.pinnella.spicci.data.TestMethodNames
 import it.pinnella.spicci.data.inMemoryDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -35,10 +36,11 @@ class DatabaseTest {
     }
 
     @Test
-    fun newDatabaseHasTheThreeDefaultPaymentMethods() = runTest {
+    fun newDatabaseHasTheDefaultPaymentMethodsWithTheirTypes() = runTest {
         val methods = db.paymentMethodDao().getAll()
         assertEquals(DefaultPaymentMethods, methods.map { it.name })
-        assertEquals(listOf(0, 1, 2), methods.map { it.position })
+        assertEquals(listOf("cash", "electronic_generic", "electronic", "electronic", "electronic"), methods.map { it.type })
+        assertEquals(listOf(0, 1, 2, 3, 4), methods.map { it.position })
         assertTrue(methods.none { it.archived })
     }
 
@@ -49,15 +51,15 @@ class DatabaseTest {
         context.deleteDatabase(name)
         fun open() = Room.databaseBuilder<AppDatabase>(context, context.getDatabasePath(name).absolutePath)
             .setDriver(BundledSQLiteDriver())
-            .addCallback(SeedCallback(DefaultPaymentMethods))
+            .addCallback(SeedCallback(TestMethodNames))
             .build()
 
         val first = open()
-        assertEquals(3, first.paymentMethodDao().getAll().size)
+        assertEquals(5, first.paymentMethodDao().getAll().size)
         first.close()
 
         val second = open()
-        assertEquals(3, second.paymentMethodDao().getAll().size)
+        assertEquals(5, second.paymentMethodDao().getAll().size)
         second.close()
         context.deleteDatabase(name)
     }

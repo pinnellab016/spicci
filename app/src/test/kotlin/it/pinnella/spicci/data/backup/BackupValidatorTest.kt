@@ -1,5 +1,6 @@
 package it.pinnella.spicci.data.backup
 
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
@@ -147,7 +148,7 @@ class BackupValidatorTest {
     fun activeNamesAreUniqueAsTheAppComparesThem() {
         // "svago" clashes with the active "Svago" (case ignored); the archived "Svago" does not count.
         assertRefused(BackupError.DuplicateActiveName, sample.category(0) { it.copy(name = "SVAGO") })
-        val methods = sample.paymentMethods + BackupPaymentMethod(id = 9, name = "carta", position = 5, archived = false)
+        val methods = sample.paymentMethods + BackupPaymentMethod(id = 9, name = "carta", type = PaymentMethodType.Electronic, position = 5, archived = false)
         assertRefused(BackupError.DuplicateActiveName, sample.copy(paymentMethods = methods).withCountsAndTotal())
         val subs = sample.subcategories + BackupSubcategory(id = 9, categoryId = 2, name = "cinema", position = 5, archived = false)
         assertRefused(BackupError.DuplicateActiveName, sample.copy(subcategories = subs).withCountsAndTotal())
@@ -155,7 +156,7 @@ class BackupValidatorTest {
 
     @Test
     fun sameNameIsAllowedWhenArchivedOrInAnotherCategory() {
-        val archivedMethod = sample.paymentMethods + BackupPaymentMethod(id = 9, name = "Carta", position = 5, archived = true)
+        val archivedMethod = sample.paymentMethods + BackupPaymentMethod(id = 9, name = "Carta", type = PaymentMethodType.Electronic, position = 5, archived = true)
         assertEquals(emptyList<BackupIssue>(), validateBackup(sample.copy(paymentMethods = archivedMethod).withCountsAndTotal()))
         // "Cinema" under Alimentari as well as under Svago.
         val subs = sample.subcategories + BackupSubcategory(id = 9, categoryId = 1, name = "Cinema", position = 5, archived = false)
@@ -200,5 +201,24 @@ class BackupValidatorTest {
             setOf(BackupError.AmountOutOfRange, BackupError.InvalidNote, BackupError.ColorOutOfRange),
             errorsOf(file),
         )
+    }
+
+    // --- Payment groups (F25) ---
+
+    private fun withMethods(change: (List<BackupPaymentMethod>) -> List<BackupPaymentMethod>) =
+        sample.copy(paymentMethods = change(sample.paymentMethods)).withCountsAndTotal()
+
+    @Test
+    fun theGenericMethodMustBeOneAndActive() {
+        assertRefused(BackupError.GenericMethodNotOne, withMethods { it - GenericMethod })
+        assertRefused(BackupError.GenericMethodNotOne, withMethods { it - GenericMethod + GenericMethod.copy(archived = true) })
+        assertRefused(BackupError.GenericMethodNotOne, withMethods { it + GenericMethod.copy(id = 9, name = "Altro elettronico") })
+        assertRefused(BackupError.GenericMethodNotOne, withMethods { it + GenericMethod.copy(id = 9, archived = true) })
+    }
+
+    @Test
+    fun aFileWithoutCashMethodsIsValid() {
+        val file = withMethods { methods -> methods.map { if (it.type == PaymentMethodType.Cash) it.copy(type = PaymentMethodType.Electronic) else it } }
+        assertEquals(emptyList<BackupIssue>(), validateBackup(file))
     }
 }

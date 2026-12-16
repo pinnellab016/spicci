@@ -18,6 +18,7 @@ import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.repo.CreatePaymentMethodResult
 import it.pinnella.spicci.data.testContainer
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.category.CategoriesTags
 import it.pinnella.spicci.ui.category.NewCategoryTags
@@ -34,8 +35,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.ExternalResource
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -182,7 +183,7 @@ class ListScreenshotTest {
 
     private fun methods(dark: Boolean) {
         runBlocking {
-            val satispay = container.paymentMethodRepository.create("Satispay")
+            val satispay = container.paymentMethodRepository.create("Satispay", PaymentGroup.Electronic)
             container.paymentMethodRepository.archive((satispay as CreatePaymentMethodResult.Created).id)
         }
         launch(dark)

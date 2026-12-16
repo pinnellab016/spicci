@@ -1,5 +1,7 @@
 package it.pinnella.spicci.data.backup
 
+import it.pinnella.spicci.data.TestMethodNames
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -16,8 +18,8 @@ class BackupCodecTest {
     private val sample = sampleBackup()
     private val sampleJson: JsonObject = Json.parseToJsonElement(encodeBackup(sample).decodeToString()).jsonObject
 
-    private fun decode(json: JsonObject) = decodeBackup(json.toString().toByteArray())
-    private fun decode(text: String) = decodeBackup(text.toByteArray())
+    private fun decode(json: JsonObject) = decodeBackup(json.toString().toByteArray(), TestMethodNames)
+    private fun decode(text: String) = decodeBackup(text.toByteArray(), TestMethodNames)
 
     private fun assertInvalid(result: DecodeResult) {
         assertTrue("Expected Invalid, got $result", result is DecodeResult.Invalid)
@@ -38,19 +40,19 @@ class BackupCodecTest {
 
     @Test
     fun roundTripGivesTheSameFile() {
-        assertEquals(DecodeResult.Decoded(sample), decodeBackup(encodeBackup(sample)))
+        assertEquals(DecodeResult.Decoded(sample), decodeBackup(encodeBackup(sample), TestMethodNames))
     }
 
     @Test
     fun emptyFileRoundTrips() {
-        assertEquals(DecodeResult.Decoded(emptyBackup()), decodeBackup(encodeBackup(emptyBackup())))
+        assertEquals(DecodeResult.Decoded(emptyBackup()), decodeBackup(encodeBackup(emptyBackup()), TestMethodNames))
     }
 
     @Test
     fun fileLooksLikeThePlan() {
         val text = encodeBackup(sample).decodeToString()
         assertTrue(text.contains("\"format\": \"spicci-backup\""))
-        assertTrue(text.contains("\"schemaVersion\": 1"))
+        assertTrue(text.contains("\"schemaVersion\": 2"))
         assertTrue(text.contains("\"exportedAt\": \"2026-11-29T10:15:30.789Z\""))
         assertTrue(text.contains("\"validFrom\": \"2026-11\""))
         assertTrue(text.contains("\"date\": \"2026-11-16\""))
@@ -72,7 +74,7 @@ class BackupCodecTest {
 
     @Test
     fun millisecondsOfCreatedAtSurvive() {
-        val decoded = (decodeBackup(encodeBackup(sample)) as DecodeResult.Decoded).file
+        val decoded = (decodeBackup(encodeBackup(sample), TestMethodNames) as DecodeResult.Decoded).file
         assertEquals(sample.expenses.map { it.createdAtMillis }, decoded.expenses.map { it.createdAtMillis })
         assertEquals(123L, decoded.expenses[0].createdAtMillis % 1000)
         assertEquals(sample.exportedAt, decoded.exportedAt)
@@ -83,7 +85,7 @@ class BackupCodecTest {
         val file = sample.copy(
             categories = sample.categories.map { if (it.id == 1L) it.copy(name = "Caffè & più \"buono\" \\ €") else it },
         ).withCountsAndTotal()
-        assertEquals(DecodeResult.Decoded(file), decodeBackup(encodeBackup(file)))
+        assertEquals(DecodeResult.Decoded(file), decodeBackup(encodeBackup(file), TestMethodNames))
     }
 
     /** Half an emoji pasted into a note: UTF-8 cannot carry it, the JSON escape can. */
@@ -95,7 +97,7 @@ class BackupCodecTest {
             expenses = sample.expenses.mapIndexed { i, e -> if (i == 0) e.copy(note = high) else if (i == 1) e.copy(note = low) else e },
         ).withCountsAndTotal()
         val bytes = encodeBackup(file)
-        assertEquals(DecodeResult.Decoded(file), decodeBackup(bytes))
+        assertEquals(DecodeResult.Decoded(file), decodeBackup(bytes, TestMethodNames))
         val text = bytes.decodeToString()
         assertTrue(text.contains("Pizza \\ud83d fine"))
         assertTrue(text.contains("\\ude00 inizio"))
@@ -114,7 +116,7 @@ class BackupCodecTest {
     fun truncatedFileIsRefused() {
         val bytes = encodeBackup(sample)
         for (length in listOf(0, 1, bytes.size / 2, bytes.size - 2)) {
-            assertInvalid(decodeBackup(bytes.copyOf(length)))
+            assertInvalid(decodeBackup(bytes.copyOf(length), TestMethodNames))
         }
     }
 
@@ -148,7 +150,7 @@ class BackupCodecTest {
     fun notUtf8IsRefused() {
         val bytes = encodeBackup(sample).toMutableList()
         bytes.add(10, 0xC3.toByte()) // a lone UTF-8 lead byte
-        assertInvalid(decodeBackup(bytes.toByteArray()))
+        assertInvalid(decodeBackup(bytes.toByteArray(), TestMethodNames))
     }
 
     // --- Format and version ---
@@ -161,7 +163,7 @@ class BackupCodecTest {
 
     @Test
     fun newerSchemaVersionIsReportedAsSuch() {
-        assertEquals(DecodeResult.NewerVersion, decode(sampleJson.with("schemaVersion", JsonPrimitive(2))))
+        assertEquals(DecodeResult.NewerVersion, decode(sampleJson.with("schemaVersion", JsonPrimitive(3))))
         // A newer file may have other keys: still "newer version", not "invalid".
         val newer = sampleJson.with("schemaVersion", JsonPrimitive(7)).with("expenses", null).with("conti", JsonArray(emptyList()))
         assertEquals(DecodeResult.NewerVersion, decode(newer))
@@ -267,5 +269,46 @@ class BackupCodecTest {
             assertInvalid(decode(sampleJson.with("exportedAt", JsonPrimitive(moment))))
         }
         assertInvalid(decode(sampleJson.withRow("expenses") { it.with("createdAt", JsonPrimitive(1763283600000L)) }))
+    }
+
+    // --- Files of 1.1.1 and before (schema version 1) ---
+
+    @Test
+    fun aVersion1FileGetsTheTypesAndTheTwoNewMethods() {
+        val decoded = (decode(version1Json()) as DecodeResult.Decoded).file
+        assertEquals(
+            listOf(
+                BackupPaymentMethod(1, "Contanti", PaymentMethodType.Cash, 0, false),
+                BackupPaymentMethod(2, "Carta", PaymentMethodType.Electronic, 2, false),
+                BackupPaymentMethod(3, "Pagamento elettronico", PaymentMethodType.ElectronicGeneric, 1, false),
+                BackupPaymentMethod(4, "Satispay", PaymentMethodType.Electronic, 2, true),
+                BackupPaymentMethod(5, "PayPal", PaymentMethodType.Electronic, 3, false),
+            ),
+            decoded.paymentMethods,
+        )
+        assertEquals(sample.copy(paymentMethods = decoded.paymentMethods).withCountsAndTotal(), decoded)
+        assertEquals(emptyList<BackupIssue>(), validateBackup(decoded))
+    }
+
+    @Test
+    fun aVersion1FileWithAWrongMethodCountStaysWrong() {
+        val json = version1Json()
+        val wrong = json.with("counts", json.getValue("counts").jsonObject.with("paymentMethods", JsonPrimitive(4)))
+        val decoded = (decode(wrong) as DecodeResult.Decoded).file
+        assertTrue(validateBackup(decoded).any { it.error == BackupError.CountMismatch })
+    }
+
+    @Test
+    fun eachVersionAcceptsOnlyItsOwnMethodKeys() {
+        assertInvalid(decode(version1Json().with("schemaVersion", JsonPrimitive(2))))
+        assertInvalid(decode(sampleJson.with("schemaVersion", JsonPrimitive(1))))
+        assertInvalid(decode(sampleJson.withRow("paymentMethods") { it.with("type", null) }))
+    }
+
+    @Test
+    fun anUnknownMethodTypeIsRefused() {
+        for (type in listOf(JsonPrimitive("crypto"), JsonPrimitive("Cash"), JsonPrimitive(""), JsonPrimitive(1), JsonNull)) {
+            assertInvalid(decode(sampleJson.withRow("paymentMethods") { it.with("type", type) }))
+        }
     }
 }

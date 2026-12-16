@@ -12,19 +12,24 @@ import androidx.test.core.app.ApplicationProvider
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.backup.BackupDocuments
 import it.pinnella.spicci.data.db.AppDatabase
+import it.pinnella.spicci.data.db.PaymentMethodNames
 import it.pinnella.spicci.data.db.SeedCallback
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.time.Clock
 
-val DefaultPaymentMethods = listOf("Contanti", "Carta", "Bonifico")
+val TestMethodNames = PaymentMethodNames(
+    cash = "Contanti", electronic = "Pagamento elettronico", card = "Carta", transfer = "Bonifico", payPal = "PayPal",
+)
+
+val DefaultPaymentMethods = listOf("Contanti", "Pagamento elettronico", "Carta", "Bonifico", "PayPal")
 
 /** Real Room on an in-memory SQLite, as the app builds it but without a file. */
 fun inMemoryDatabase(): AppDatabase =
     Room.inMemoryDatabaseBuilder<AppDatabase>(ApplicationProvider.getApplicationContext<Context>())
         .setDriver(BundledSQLiteDriver())
-        .addCallback(SeedCallback(DefaultPaymentMethods))
+        .addCallback(SeedCallback(TestMethodNames))
         .build()
 
 /** Raw SQL for test set-ups the app has no screen for yet (archiving arrives in M5). */
@@ -55,4 +60,5 @@ fun testContainer(clock: Clock, database: AppDatabase = inMemoryDatabase()): App
         preferences = testPreferences(),
         documents = FileDocuments,
         appVersion = "0.5.0-test",
+        methodNames = TestMethodNames,
     )

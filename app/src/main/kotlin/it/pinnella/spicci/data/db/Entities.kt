@@ -1,12 +1,12 @@
 package it.pinnella.spicci.data.db
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
-// Full v1 schema (docs/PIANO-TECNICO.md, section 3). From M1 on the app opens this database:
-// any change needs a new version, a migration, a migration test and the exported schema.
+// Schema version 2 (docs/PIANO-TECNICO.md, section 3): version 1 plus payment_method.type (M9). Any change needs a new version, a migration, a migration test and the exported schema.
 
 @Entity(
     tableName = "category",
@@ -52,6 +52,8 @@ data class SubcategoryEntity(
 data class PaymentMethodEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    /** F25: PaymentMethodType.key. The default is only for the column added by the migration 1 -> 2. */
+    @ColumnInfo(defaultValue = "electronic") val type: String,
     val position: Int,
     val archived: Boolean = false,
 )

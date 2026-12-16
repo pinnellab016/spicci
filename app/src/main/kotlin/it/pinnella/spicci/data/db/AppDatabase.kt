@@ -3,6 +3,7 @@ package it.pinnella.spicci.data.db
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
+import it.pinnella.spicci.domain.model.PaymentMethodType
 
 @Database(
     entities = [
@@ -12,7 +13,7 @@ import androidx.sqlite.SQLiteConnection
         BudgetEntity::class,
         ExpenseEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,21 +28,36 @@ abstract class AppDatabase : RoomDatabase() {
     }
 }
 
-/**
- * Inserts the default payment methods (Contanti, Carta, Bonifico) only when the database file
- * is created, never on later openings. Names come from strings.xml through the caller.
- */
-class SeedCallback(private val paymentMethodNames: List<String>) : RoomDatabase.Callback() {
+/** The names the app itself gives to payment methods, from strings.xml through the caller. */
+data class PaymentMethodNames(
+    val cash: String,
+    /** "Pagamento elettronico": the generic method (F25). */
+    val electronic: String,
+    val card: String,
+    val transfer: String,
+    val payPal: String,
+)
+
+/** Inserts the default payment methods only when the database file is created, never on later openings. */
+class SeedCallback(private val names: PaymentMethodNames) : RoomDatabase.Callback() {
     override suspend fun onCreate(connection: SQLiteConnection) {
-        seedPaymentMethods(connection, paymentMethodNames)
+        seedPaymentMethods(connection, names)
     }
 }
 
-internal fun seedPaymentMethods(connection: SQLiteConnection, names: List<String>) {
-    connection.prepare("INSERT INTO payment_method (name, position, archived) VALUES (?, ?, 0)").use { statement ->
-        names.forEachIndexed { position, name ->
+internal fun seedPaymentMethods(connection: SQLiteConnection, names: PaymentMethodNames) {
+    val methods = listOf(
+        names.cash to PaymentMethodType.Cash,
+        names.electronic to PaymentMethodType.ElectronicGeneric,
+        names.card to PaymentMethodType.Electronic,
+        names.transfer to PaymentMethodType.Electronic,
+        names.payPal to PaymentMethodType.Electronic,
+    )
+    connection.prepare("INSERT INTO payment_method (name, type, position, archived) VALUES (?, ?, ?, 0)").use { statement ->
+        methods.forEachIndexed { position, (name, type) ->
             statement.bindText(1, name)
-            statement.bindLong(2, position.toLong())
+            statement.bindText(2, type.key)
+            statement.bindLong(3, position.toLong())
             statement.step()
             statement.reset()
         }

@@ -89,10 +89,13 @@
     <string name="category_expenses_empty">Nessuna spesa in questo mese.</string>
     <string name="category_expenses_open">Modifica</string>
 
-    <!-- Default payment methods, written into the database only when it is created -->
+    <!-- Default payment methods, written into the database when it is created or updated from version 1 -->
     <string name="payment_method_cash">Contanti</string>
     <string name="payment_method_card">Carta</string>
     <string name="payment_method_transfer">Bonifico</string>
+    <string name="payment_method_paypal">PayPal</string>
+    <!-- The generic electronic method, also the title of its group (F25) -->
+    <string name="payment_method_electronic">Pagamento elettronico</string>
 
     <!-- Shared -->
     <string name="action_close">Chiudi</string>

@@ -1,6 +1,7 @@
 package it.pinnella.spicci.ui
 
 import androidx.lifecycle.SavedStateHandle
+import it.pinnella.spicci.data.DefaultPaymentMethods
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
 import it.pinnella.spicci.data.repo.CategoryRepository
@@ -69,7 +70,7 @@ class ExpenseEditorViewModelTest {
             fun_ = (categories.create("Svago", 9, "star") as CreateCategoryResult.Created).id
             val all = methods.observeAll().first()
             cash = all[0].id
-            card = all[1].id
+            card = all.first { it.name == "Carta" }.id
         }
     }
 
@@ -260,14 +261,14 @@ class ExpenseEditorViewModelTest {
         val vm = editor(EditorMode.New)
         val state = vm.waitFor { it.selectedPaymentMethod != null }
         assertEquals(cash, state.selectedPaymentMethod?.id)
-        assertEquals(listOf("Contanti", "Carta", "Bonifico"), state.paymentMethods.map { it.name })
+        assertEquals(DefaultPaymentMethods, state.paymentMethods.map { it.name })
     }
 
     @Test
     fun archivedMethodsAreNotOffered() {
         runBlocking { db.sql("UPDATE payment_method SET archived = 1 WHERE id = $card") }
         val vm = editor(EditorMode.New)
-        assertEquals(listOf("Contanti", "Bonifico"), vm.waitFor { it.paymentMethods.isNotEmpty() }.paymentMethods.map { it.name })
+        assertEquals(DefaultPaymentMethods - "Carta", vm.waitFor { it.paymentMethods.isNotEmpty() }.paymentMethods.map { it.name })
     }
 
     @Test

@@ -11,6 +11,7 @@ import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.ItemChange
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.validation.ListItem
 import it.pinnella.spicci.ui.components.ItemDialogLogic
@@ -59,7 +60,7 @@ class PaymentMethodsViewModel(
         countUsing = expenses::countUsing,
         waitingForUndo = { recentlyDeleted.waiting(clock.millis()) },
         create = { _, name ->
-            when (methods.create(name)) {
+            when (methods.create(name, PaymentGroup.Electronic)) {
                 is CreatePaymentMethodResult.Created -> ItemChange.Done
                 CreatePaymentMethodResult.NameTaken -> ItemChange.NameTaken
             }

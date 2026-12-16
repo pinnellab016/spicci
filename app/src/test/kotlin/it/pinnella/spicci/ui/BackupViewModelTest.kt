@@ -3,6 +3,7 @@ package it.pinnella.spicci.ui
 import android.net.Uri
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.FileDocuments
+import it.pinnella.spicci.data.TestMethodNames
 import it.pinnella.spicci.data.backup.BackupDocuments
 import it.pinnella.spicci.data.backup.DateNotSaved
 import it.pinnella.spicci.data.backup.encodeBackup
@@ -224,7 +225,7 @@ class BackupViewModelTest {
 
     @Test
     fun newerVersionHasItsOwnMessage() {
-        val text = encodeBackup(sampleBackup()).decodeToString().replace("\"schemaVersion\": 1", "\"schemaVersion\": 2")
+        val text = encodeBackup(sampleBackup()).decodeToString().replace("\"schemaVersion\": 2", "\"schemaVersion\": 3")
         viewModel.checkImport(Uri.fromFile(tempFile(text.toByteArray())))
         assertEquals(BackupMessage.NewerVersion, await { it.message != null }.message)
     }
@@ -258,6 +259,7 @@ class BackupViewModelTest {
             preferences = DateNotSaved(preferences),
             documents = FileDocuments,
             appVersion = "0.6.0-test",
+            methodNames = TestMethodNames,
         )
         val other = BackupViewModel(
             service = broken.backupService,

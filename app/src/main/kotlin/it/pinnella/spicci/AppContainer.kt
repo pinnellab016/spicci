@@ -10,6 +10,8 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import it.pinnella.spicci.data.backup.BackupDocuments
 import it.pinnella.spicci.data.backup.BackupService
 import it.pinnella.spicci.data.db.AppDatabase
+import it.pinnella.spicci.data.db.Migration1To2
+import it.pinnella.spicci.data.db.PaymentMethodNames
 import it.pinnella.spicci.data.db.SeedCallback
 import it.pinnella.spicci.data.prefs.LastExportStore
 import it.pinnella.spicci.data.repo.BudgetRepository
@@ -35,13 +37,15 @@ class AppContainer(
     val documents: BackupDocuments,
     /** versionName: written into backup files (informative only) and shown in Settings, "Informazioni". */
     val appVersion: String,
+    /** The names of the payment methods the app creates by itself. */
+    methodNames: PaymentMethodNames,
 ) {
     val categoryRepository = CategoryRepository(database)
     val expenseRepository = ExpenseRepository(database)
     val paymentMethodRepository = PaymentMethodRepository(database)
     val budgetRepository = BudgetRepository(database)
     val lastExportStore = LastExportStore(preferences)
-    val backupService = BackupService(database, lastExportStore, clock, appVersion)
+    val backupService = BackupService(database, lastExportStore, clock, appVersion, methodNames)
 
     /** The last deleted expense, for the "Annulla" of the snackbar. Lives as long as the process. */
     val recentlyDeleted = RecentlyDeleted()
@@ -49,15 +53,18 @@ class AppContainer(
     companion object {
         fun create(context: Context): AppContainer {
             val appContext = context.applicationContext
-            val defaultPaymentMethods = listOf(
-                appContext.getString(R.string.payment_method_cash),
-                appContext.getString(R.string.payment_method_card),
-                appContext.getString(R.string.payment_method_transfer),
+            val methodNames = PaymentMethodNames(
+                cash = appContext.getString(R.string.payment_method_cash),
+                electronic = appContext.getString(R.string.payment_method_electronic),
+                card = appContext.getString(R.string.payment_method_card),
+                transfer = appContext.getString(R.string.payment_method_transfer),
+                payPal = appContext.getString(R.string.payment_method_paypal),
             )
             val database = Room.databaseBuilder<AppDatabase>(appContext, AppDatabase.FILE_NAME)
                 .setDriver(BundledSQLiteDriver())
                 .setQueryCoroutineContext(Dispatchers.IO)
-                .addCallback(SeedCallback(defaultPaymentMethods))
+                .addCallback(SeedCallback(methodNames))
+                .addMigrations(Migration1To2(methodNames))
                 .build()
             val preferences = PreferenceDataStoreFactory.create {
                 appContext.preferencesDataStoreFile(PREFERENCES_NAME)
@@ -69,6 +76,7 @@ class AppContainer(
                 preferences = preferences,
                 documents = BackupDocuments.of(appContext.contentResolver),
                 appVersion = appVersion,
+                methodNames = methodNames,
             )
         }
 

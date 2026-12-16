@@ -2,15 +2,16 @@ package it.pinnella.spicci.ui
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import it.pinnella.spicci.data.TestMethodNames
 import it.pinnella.spicci.data.backup.BackupService
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.data.prefs.LastExportStore
 import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.data.testPreferences
-import it.pinnella.spicci.data.prefs.LastExportStore
 import it.pinnella.spicci.debug.SampleData
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.home.HomeViewModel
@@ -22,8 +23,8 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -66,7 +67,7 @@ class FiveThousandExpensesTest {
         methods = PaymentMethodRepository(db)
         budgets = BudgetRepository(db)
         val file = SampleData.backup(today, clock.instant())
-        check(BackupService(db, LastExportStore(testPreferences()), clock, "test").import(file)) { "Import failed" }
+        check(BackupService(db, LastExportStore(testPreferences()), clock, "test", TestMethodNames).import(file)) { "Import failed" }
     }
 
     @After

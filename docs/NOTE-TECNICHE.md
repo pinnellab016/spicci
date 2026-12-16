@@ -54,3 +54,6 @@ Trucchi e trappole scoperti da M1 a M5. Si leggono **solo** quando si scrivono t
   `testDebugUnitTest`, come la CI. `FiveThousandExpensesTest` giudica la corsa più veloce su tre (il limite di 1 s è
   quello del criterio 11): a suite intera un picco del PC l'aveva portata a 1,9 s; se fallisce a vuoto in CI rilanciare.
   `SampleDataTest` usa `LocalDate.now()` per generare il file di Maestro: eccezione ammessa, solo in un test.
+- **Finestre e menu nei test (M9)**: `DropdownMenu` e finestre non seguono la densità cambiata dal test, quindi uno screenshot al
+  200% del menu inganna. Un salvataggio fatto di due scritture vuole `compose.waitForIdle()` dentro la condizione di `waitUntil`.
+- **Report, scheda Mesi (M9)**: si apre sull'ultimo mese completo; per il mese corrente toccare `report_month_bar_<aaaa-mm>`.

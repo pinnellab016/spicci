@@ -9,21 +9,18 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   requisiti F23–F26 in `docs/SPEC.md`; dettagli in `docs/storia/M9.md`.
   - **Sessione A finita il 16/12/2026:** specifica, mockup approvati, archivio versione 2 con migrazione, backup versione 2
     (legge anche la 1), totali filtrati per metodo. Test (594), lint e permessi verdi in locale.
-  - **Prossima: sessione B (schermate).** Home, menu di Nuova spesa, pagina Metodi di pagamento, filtro dei Report. Oggi
-    le schermate sono ancora quelle della 1.1.1, con i cinque metodi in elenco semplice; `PaymentMethodsViewModel` crea
-    ogni metodo come elettronico, in attesa della scelta del gruppo. `versionCode` ancora 17.
-  - Poi sessione C: verifica completa, aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale, APK firmato. La condivisione resta in standby.
+  - **Sessione B finita il 16/12/2026:** Home con lo speso in grande e l'icona calendario, menu di Nuova spesa e pagina
+    Metodi di pagamento a gruppi, filtro dei Report. Test delle parti toccate verdi; schermate confrontate con i mockup.
+  - **Prossima: sessione C (verifica e consegna).** Prima aggiornare i flussi Maestro `05`, `06`, `08` e `10`: cercano
+    `budget_residual`, che non esiste più (ora `budget_spent` e `budget_amount`). Poi suite completa, lint, permessi, Maestro,
+    aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale, `versionCode` 18 (ora 17), APK firmato. La condivisione resta in standby.
 - **Sul telefono dell'utente c'è la 1.1.1 (`versionCode 17`)**, collaudata il 6/12/2026 e pubblicata (tag e GitHub Release).
   Tappe passate: `docs/storia/M0.md` … `M8.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
 - Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
-- **1.1.1 (`versionCode 17`) consegnata e collaudata dall'utente il 6/12/2026 (funziona tutto):** correzioni delle revisioni del
-  codice (export su Google Drive non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`; la Home non si
-  chiude con budget 0,01 € e spesa enorme), unite con le PR #1 e #2. Verifiche tutte verdi (`docs/storia/M8.md`, ultima
-  sezione). APK in `app\build\outputs\apk\release\app-release.apk`. Tag `v1.1.1` e GitHub Release
-  (`spicci-1.1.1.apk`) dopo il collaudo; rami `fix/*` cancellati.
+- **1.1.1:** correzioni delle revisioni del codice, verifiche e consegna in `docs/storia/M8.md` (ultima sezione).
 
 ## Punti aperti minori (dalle revisioni del 6/12/2026)
 
@@ -62,6 +59,8 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - **Metodi di pagamento (M9)**: il gruppo viene dal tipo salvato, mai dal nome (il nome sceglie solo l'icona). Il generico
   "Pagamento elettronico" è uno solo, attivo e fisso (`ItemChange.Fixed`): si può solo riordinare con gli altri. Filtro dei
   report: `methodIdsFor`, dove `null` vuol dire nessun filtro e un insieme vuoto nessuna spesa.
+  Il filtro scelto sta in `SavedStateHandle` (`report_filter`, testo di `PaymentFilter.toKey`) e vale per le tre schede e per
+  Spese di categoria. Con un filtro attivo il budget non si mostra mai.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese
   ≤ al mese richiesto. Si scrive solo dal mese corrente (`BudgetRepository.setFromCurrentMonth`), che cancella anche i
   valori dei mesi successivi. Un budget con mese futuro può arrivare da un import: vale da quel mese.

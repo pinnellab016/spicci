@@ -393,7 +393,8 @@ class ExpenseEditorViewModelTest {
         val again = editor(EditorMode.Edit(id), saved)
         again.waitFor { !it.loading }
         again.type("9")
-        assertEquals("9", again.uiState.value.amount.text)
+        // Not read at once: the lists may be arriving on another thread, and the screen state follows just after them.
+        again.waitFor { it.amount.text == "9" }
     }
 
     @Test

@@ -11,8 +11,14 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
     (legge anche la 1), totali filtrati per metodo. Test (594), lint e permessi verdi in locale.
   - **Sessione B finita il 16/12/2026:** Home con lo speso in grande e l'icona calendario, menu di Nuova spesa e pagina
     Metodi di pagamento a gruppi, filtro dei Report. Test delle parti toccate verdi; schermate confrontate con i mockup.
-  - **Prossima: sessione C1 (controllo):** suite completa, lint, permessi, revisione, flussi Maestro (`05`, `06`, `08` e `10`
-    cercano `budget_residual`, che non esiste più: ora `budget_spent` e `budget_amount`), testi che parlano del residuo.
+  - **Sessione C1 (controllo) IN PAUSA dal 16/12/2026**, interrotta per spegnere il PC. Fatto: revisione del ramo e
+    correzioni (commit `0c2950d`), test toccati verdi. **Resta:**
+    1. Maestro con un APK release di prova (ricostruirlo: `assembleRelease`): i flussi `05`–`08`, `10`, `12` sono aggiornati e il
+       `13` è nuovo, ma **non ancora provati per intero**. Esito parziale in `docs/storia/M9.md`.
+    2. Immagini `docs/img/home.png`, `home-scuro.png`, `report.png` da rifare con Roborazzi (README e CLAUDE.md già aggiornati;
+       `docs/sito` anche, ma è solo sul PC, ignorato da git).
+    3. Il codice è cambiato dopo la suite: ripetere suite completa, `lintDebug`, permessi e `controlli.sh e73ae10`.
+    4. Riscrivere questa parte e chiudere `docs/storia/M9.md`. Poi fermarsi.
   - Poi sessione C2 (consegna): `versionCode` 18 (ora 17), APK firmato, aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale,
     Maestro sull'APK finale. La condivisione resta in standby.
 - **Sul telefono dell'utente c'è la 1.1.1 (`versionCode 17`)**, collaudata il 6/12/2026 e pubblicata (tag e GitHub Release).
@@ -60,7 +66,7 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 - **Metodi di pagamento (M9)**: il gruppo viene dal tipo salvato, mai dal nome (il nome sceglie solo l'icona). Il generico
   "Pagamento elettronico" è uno solo, attivo e fisso (`ItemChange.Fixed`): si può solo riordinare con gli altri. Filtro dei
   report: `methodIdsFor`, dove `null` vuol dire nessun filtro e un insieme vuoto nessuna spesa.
-  Il filtro scelto sta in `SavedStateHandle` (`report_filter`, testo di `PaymentFilter.toKey`) e vale per le tre schede e per
+  Il filtro scelto vive solo nel `ReportViewModel` (riaprendo l'app si riparte da Tutti, deciso dall'utente) e vale per le tre schede e per
   Spese di categoria. Con un filtro attivo il budget non si mostra mai.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese
   ≤ al mese richiesto. Si scrive solo dal mese corrente (`BudgetRepository.setFromCurrentMonth`), che cancella anche i

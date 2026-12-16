@@ -1,12 +1,12 @@
 # Spicci
 
-App Android per registrare le spese e vedere in ogni momento quanto resta del budget del mese.
+App Android per registrare le spese e vedere in ogni momento quanto si è speso del budget del mese.
 
 Nessun account, nessun server, nessuna pubblicità: **l'app non ha il permesso di accedere a internet**.
 I dati restano sul telefono; l'unico modo per farli uscire è il file di backup che crei tu.
 
 <p>
-  <img src="docs/img/home.png" width="240" alt="Home: residuo del mese e spese">
+  <img src="docs/img/home.png" width="240" alt="Home: speso del mese, budget e spese">
   <img src="docs/img/home-scuro.png" width="240" alt="Home in tema scuro">
   <img src="docs/img/report.png" width="240" alt="Report per categoria">
 </p>
@@ -14,9 +14,10 @@ I dati restano sul telefono; l'unico modo per farli uscire è il file di backup 
 ## Cosa fa
 
 - **Inserire una spesa è l'azione più veloce**: importo, categoria, conferma.
-- Un budget mensile unico, con il residuo sempre in vista.
-- Categorie e sottocategorie, nota e metodo di pagamento facoltativi.
-- Report: ripartizione per categoria, andamento sul budget, confronto tra mesi.
+- Lo speso del mese sempre in vista, con il budget, i giorni che mancano e quanto si può spendere al giorno.
+- Categorie e sottocategorie, nota e metodo di pagamento facoltativi. I metodi sono divisi tra contanti e pagamento
+  elettronico.
+- Report: ripartizione per categoria, andamento sul budget, confronto tra mesi, anche per un solo metodo di pagamento.
 - Backup e ripristino su file, eliminazione delle spese per mese, anno o tutto l'archivio.
 - Tema chiaro e scuro. Importi sempre esatti (centesimi interi, mai numeri con la virgola mobile).
 

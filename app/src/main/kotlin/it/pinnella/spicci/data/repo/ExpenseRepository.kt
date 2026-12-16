@@ -7,10 +7,10 @@ import it.pinnella.spicci.data.db.UsageRow
 import it.pinnella.spicci.domain.calc.DayCount
 import it.pinnella.spicci.domain.calc.DeletionPeriod
 import it.pinnella.spicci.domain.calc.ExpensePeriods
-import it.pinnella.spicci.domain.calc.epochDayRange
-import it.pinnella.spicci.domain.calc.expensePeriods
 import it.pinnella.spicci.domain.calc.Usage
 import it.pinnella.spicci.domain.calc.dayRange
+import it.pinnella.spicci.domain.calc.epochDayRange
+import it.pinnella.spicci.domain.calc.expensePeriods
 import it.pinnella.spicci.domain.calc.mostUsedWindowStart
 import it.pinnella.spicci.domain.model.DayCategoryTotal
 import it.pinnella.spicci.domain.model.Expense
@@ -54,18 +54,35 @@ class ExpenseRepository(private val db: AppDatabase) {
     /**
      * Totals per (day, category) from the first day of [from] to the last day of [to]: the source of
      * every sum of Home and reports (criterion 8). Archived categories included (rule 9).
+     * [methodIds] (F26, from methodIdsFor) counts only the expenses paid with those methods; null counts them all.
      */
-    fun observeDayCategoryTotals(from: YearMonth, to: YearMonth): Flow<List<DayCategoryTotal>> {
+    fun observeDayCategoryTotals(
+        from: YearMonth,
+        to: YearMonth,
+        methodIds: Set<Long>? = null,
+    ): Flow<List<DayCategoryTotal>> {
         require(from <= to) { "Empty month range: $from..$to" }
-        return dao.observeDayCategoryTotals(from.atDay(1).toEpochDay(), to.atEndOfMonth().toEpochDay())
-            .map { rows -> rows.map { DayCategoryTotal(LocalDate.ofEpochDay(it.dateEpochDay), it.categoryId, it.totalCents) } }
+        val first = from.atDay(1).toEpochDay()
+        val last = to.atEndOfMonth().toEpochDay()
+        val rows = if (methodIds == null) {
+            dao.observeDayCategoryTotals(first, last)
+        } else {
+            dao.observeDayCategoryTotalsPaidWith(first, last, methodIds.toList())
+        }
+        return rows.map { list -> list.map { DayCategoryTotal(LocalDate.ofEpochDay(it.dateEpochDay), it.categoryId, it.totalCents) } }
     }
 
-    /** Spese di categoria (F12): the expenses of [categoryId] dated in [month], newest day first. */
-    fun observeCategoryMonth(categoryId: Long, month: YearMonth): Flow<List<Expense>> {
+    /** Spese di categoria (F12): the expenses of [categoryId] dated in [month], newest day first; [methodIds] as above. */
+    fun observeCategoryMonth(categoryId: Long, month: YearMonth, methodIds: Set<Long>? = null): Flow<List<Expense>> {
         val range = month.dayRange()
-        return dao.observeCategoryBetween(categoryId, range.start.toEpochDay(), range.endInclusive.toEpochDay())
-            .map { list -> list.map { it.toDomain() } }
+        val first = range.start.toEpochDay()
+        val last = range.endInclusive.toEpochDay()
+        val rows = if (methodIds == null) {
+            dao.observeCategoryBetween(categoryId, first, last)
+        } else {
+            dao.observeCategoryBetweenPaidWith(categoryId, first, last, methodIds.toList())
+        }
+        return rows.map { list -> list.map { it.toDomain() } }
     }
 
     suspend fun get(id: Long): Expense? = dao.get(id)?.toDomain()

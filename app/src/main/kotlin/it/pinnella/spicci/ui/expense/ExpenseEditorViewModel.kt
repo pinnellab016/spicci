@@ -12,9 +12,11 @@ import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.CreateSubcategoryResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.domain.calc.PaymentMethodGroups
 import it.pinnella.spicci.domain.calc.Usage
 import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
 import it.pinnella.spicci.domain.calc.orderByUse
+import it.pinnella.spicci.domain.calc.paymentMethodGroups
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
@@ -77,7 +79,8 @@ data class ExpenseEditorUiState(
     /** "Aggiungi" is offered only for an active selected category. */
     val canAddSubcategory: Boolean = false,
     /** Active methods by position; an archived one only if it is selected. "Nessuno" is the null choice. */
-    val paymentMethods: List<PaymentMethod> = emptyList(),
+    /** F25: the menu of the payment methods, by group. */
+    val paymentMethods: PaymentMethodGroups = PaymentMethodGroups(),
     val selectedPaymentMethod: PaymentMethod? = null,
     val note: String = "",
     /** Changes only when the note is set from outside the field: the field then takes [note]. */
@@ -442,8 +445,9 @@ class ExpenseEditorViewModel(
             subcategories = ofCategory.archivedAmong(shownSubcategories, Subcategory::id, Subcategory::archived) +
                 activeSubcategories,
             canAddSubcategory = selectedCategory != null && !selectedCategory.archived,
-            paymentMethods = known.methods.archivedAmong(shownMethods, PaymentMethod::id, PaymentMethod::archived) +
-                activeMethods,
+            paymentMethods = paymentMethodGroups(
+                known.methods.archivedAmong(shownMethods, PaymentMethod::id, PaymentMethod::archived) + activeMethods,
+            ),
             selectedPaymentMethod = selectedMethod,
             archivedCategoryName = f.archivedCategoryId
                 ?.takeIf { f.categoryId == null }

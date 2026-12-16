@@ -257,7 +257,14 @@
     <string name="payment_methods_title">Metodi di pagamento</string>
     <string name="payment_methods_new">Nuovo metodo</string>
     <string name="payment_methods_default">Predefinito: proposto a ogni nuova spesa</string>
-    <string name="payment_methods_help">Il metodo di pagamento è facoltativo. Trascina per riordinare; tocca un metodo per rinominarlo o archiviarlo.</string>
+    <string name="payment_methods_help">Il metodo di pagamento è facoltativo. Trascina per riordinare; tocca un metodo per rinominarlo, cambiargli gruppo o archiviarlo.</string>
+    <!-- The two groups of F25: titles of the sections, and the choice in the dialog -->
+    <string name="payment_group_cash">Contanti</string>
+    <string name="payment_group_electronic">Pagamento elettronico</string>
+    <string name="payment_group_electronic_short">Elettronico</string>
+    <string name="payment_group_empty">Nessun metodo in questo gruppo</string>
+    <string name="payment_methods_generic_note">Generico, sempre disponibile</string>
+    <string name="payment_method_group">Gruppo</string>
     <string name="payment_methods_archived">Archiviati</string>
     <string name="payment_methods_archived_note">Resta nello storico</string>
     <string name="payment_methods_edit">Modifica metodo</string>

@@ -1,5 +1,6 @@
 package it.pinnella.spicci.ui.expense
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -36,9 +38,11 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
+import it.pinnella.spicci.domain.calc.PaymentMethodGroups
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.domain.model.Subcategory
@@ -383,16 +388,20 @@ private fun AmountAndChips(
 
 @Composable
 private fun PaymentMethodChip(
-    methods: List<PaymentMethod>,
+    methods: PaymentMethodGroups,
     selected: PaymentMethod?,
     onSelect: (Long?) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val none = stringResource(R.string.new_expense_payment_method_none)
+    val select = { id: Long? ->
+        open = false
+        onSelect(id)
+    }
     Box {
         IconChip(
             label = selected?.name ?: stringResource(R.string.new_expense_no_payment_method),
-            icon = selected?.let { paymentMethodIcon(it.name) } ?: R.drawable.ic_cat_card,
+            icon = selected?.let { paymentMethodIcon(it) } ?: R.drawable.ic_cat_card,
             onClick = { open = true },
             description = stringResource(R.string.new_expense_payment_method_description, selected?.name ?: none),
             modifier = Modifier.testTag(ExpenseEditorTags.METHOD_CHIP),
@@ -400,58 +409,88 @@ private fun PaymentMethodChip(
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
+            shape = RoundedCornerShape(Radius.sm),
             // The menu is a popup window: test tags must become resource ids here too, for Maestro.
-            modifier = Modifier.semantics { testTagsAsResourceId = true },
+            modifier = Modifier
+                .widthIn(min = 274.dp)
+                .semantics { testTagsAsResourceId = true },
         ) {
-            methods.forEach { method ->
-                MethodMenuItem(
-                    label = method.name,
-                    checked = method.id == selected?.id,
-                    tag = ExpenseEditorTags.method(method.id),
-                    onClick = {
-                        open = false
-                        onSelect(method.id)
-                    },
-                )
-            }
+            // F25, nuova-spesa-pagamento.html: cash, then "Pagamento elettronico" with its methods indented, then none.
+            methods.cash.forEach { MethodMenuItem(it, selected, onSelect = select) }
+            if (methods.cash.isNotEmpty()) MenuDivider()
+            methods.generic?.let { MethodMenuItem(it, selected, isHeading = true, onSelect = select) }
+            methods.electronic.forEach { MethodMenuItem(it, selected, indented = true, onSelect = select) }
+            MenuDivider()
             MethodMenuItem(
                 label = none,
+                icon = R.drawable.ic_remove,
                 checked = selected == null,
                 tag = ExpenseEditorTags.METHOD_NONE,
-                onClick = {
-                    open = false
-                    onSelect(null)
-                },
+                onClick = { select(null) },
             )
         }
     }
 }
 
 @Composable
-private fun MethodMenuItem(label: String, checked: Boolean, tag: String, onClick: () -> Unit) {
+private fun MenuDivider() = HorizontalDivider(
+    modifier = Modifier.padding(vertical = Spacing.s1),
+    color = MaterialTheme.colorScheme.outlineVariant,
+)
+
+@Composable
+private fun MethodMenuItem(
+    method: PaymentMethod,
+    selected: PaymentMethod?,
+    onSelect: (Long?) -> Unit,
+    isHeading: Boolean = false,
+    indented: Boolean = false,
+) = MethodMenuItem(
+    label = method.name,
+    icon = paymentMethodIcon(method),
+    checked = method.id == selected?.id,
+    tag = ExpenseEditorTags.method(method.id),
+    isHeading = isHeading,
+    indented = indented,
+    onClick = { onSelect(method.id) },
+)
+
+@Composable
+private fun MethodMenuItem(
+    label: String,
+    @DrawableRes icon: Int,
+    checked: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+    isHeading: Boolean = false,
+    indented: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val content = if (checked) colors.onSecondaryContainer else colors.onSurface
     DropdownMenuItem(
         text = {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (checked) FontWeight.Medium else FontWeight.Normal,
+                fontWeight = if (checked || isHeading) FontWeight.Medium else FontWeight.Normal,
             )
         },
         onClick = onClick,
+        leadingIcon = {
+            Icon(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+        },
         trailingIcon = if (checked) {
             {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
-                )
+                Icon(painter = painterResource(R.drawable.ic_check), contentDescription = null, modifier = Modifier.size(20.dp))
             }
         } else {
             null
         },
+        colors = MenuDefaults.itemColors(textColor = content, leadingIconColor = content, trailingIconColor = content),
+        contentPadding = PaddingValues(start = if (indented) 40.dp else Spacing.s4, end = Spacing.s4),
         modifier = Modifier
-            .semantics { selected = checked }
+            .background(if (checked) colors.secondaryContainer else Color.Transparent)
+            .semantics { this.selected = checked }
             .testTag(tag),
     )
 }

@@ -1,7 +1,10 @@
 package it.pinnella.spicci.ui.flow
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,6 +21,8 @@ import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.DefaultPaymentMethods
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.testContainer
+import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.category.CategoriesTags
 import it.pinnella.spicci.ui.category.NewCategoryTags
@@ -42,8 +47,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.ExternalResource
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -388,6 +393,37 @@ class ListPagesFlowTest {
         compose.onNodeWithTag(ManagedListTags.CONFIRM_DELETE).performClick()
         waitUntil { methods().none { it.id == transfer } }
         assertNull(methods().firstOrNull { it.name == "Bonifico" })
+    }
+
+    /** F25: the group is chosen in the dialog; the generic method is there but cannot be touched. */
+    @Test
+    fun aMethodChangesGroupAndTheGenericOneIsFixed() {
+        val (cash, generic, card) = methods().map { it.id }
+        launchApp()
+        openSettingsPage(SettingsTags.PAYMENT_METHODS)
+        waitForTag(PaymentMethodsTags.method(generic))
+        compose.onNodeWithTag(PaymentMethodsTags.method(generic))
+            .assertTextContains("Generico, sempre disponibile")
+            .assertHasNoClickAction()
+        compose.onNodeWithTag(PaymentMethodsTags.handle(generic), useUnmergedTree = true).assertDoesNotExist()
+
+        compose.onNodeWithTag(PaymentMethodsTags.method(card)).performClick()
+        waitForTag(PaymentMethodsTags.GROUP_ELECTRONIC)
+        compose.onNodeWithTag(PaymentMethodsTags.GROUP_ELECTRONIC).assertIsSelected()
+        compose.onNodeWithTag(PaymentMethodsTags.GROUP_CASH).performClick()
+        compose.onNodeWithTag(PaymentMethodsTags.GROUP_CASH).assertIsSelected()
+        compose.onNodeWithTag(ManagedListTags.DIALOG_SAVE).performClick()
+        // Name and group are two writes, with a step on the main thread between them: let it run.
+        waitUntil {
+            compose.waitForIdle()
+            methods().first { it.id == card }.type == PaymentMethodType.Cash
+        }
+        compose.waitForIdle()
+        // Now the second of the cash section: it can go before Contanti, which stops being the one proposed.
+        compose.onNodeWithTag(PaymentMethodsTags.method(card)).performCustomAccessibilityActionWithLabel("Sposta su")
+        waitUntil { defaultPaymentMethodId(methods()) == card }
+        compose.onNodeWithTag(PaymentMethodsTags.note(card), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(PaymentMethodsTags.note(cash), useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

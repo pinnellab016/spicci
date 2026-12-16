@@ -69,8 +69,8 @@ class CategoriesViewModel(
         itemOf = { ListItem.Subcategory(it) },
         countUsing = expenses::countUsing,
         waitingForUndo = { recentlyDeleted.waiting(clock.millis()) },
-        create = { parentId, name ->
-            when (categories.createSubcategory(checkNotNull(parentId), name)) {
+        create = { dialog ->
+            when (categories.createSubcategory(checkNotNull(dialog.parentId), dialog.name)) {
                 is CreateSubcategoryResult.Created -> ItemChange.Done
                 CreateSubcategoryResult.NameTaken -> ItemChange.NameTaken
             }

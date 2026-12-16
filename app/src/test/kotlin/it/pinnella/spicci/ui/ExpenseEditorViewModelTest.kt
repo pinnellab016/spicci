@@ -253,7 +253,7 @@ class ExpenseEditorViewModelTest {
     fun withoutAnActiveCashMethodNoneIsProposed() {
         runBlocking { db.sql("UPDATE payment_method SET archived = 1 WHERE id = $cash") }
         val vm = editor(EditorMode.New)
-        assertNull(vm.waitFor { it.paymentMethods.isNotEmpty() }.selectedPaymentMethod)
+        assertNull(vm.waitFor { it.paymentMethods.inOrder.isNotEmpty() }.selectedPaymentMethod)
     }
 
     @Test
@@ -261,14 +261,14 @@ class ExpenseEditorViewModelTest {
         val vm = editor(EditorMode.New)
         val state = vm.waitFor { it.selectedPaymentMethod != null }
         assertEquals(cash, state.selectedPaymentMethod?.id)
-        assertEquals(DefaultPaymentMethods, state.paymentMethods.map { it.name })
+        assertEquals(DefaultPaymentMethods, state.paymentMethods.inOrder.map { it.name })
     }
 
     @Test
     fun archivedMethodsAreNotOffered() {
         runBlocking { db.sql("UPDATE payment_method SET archived = 1 WHERE id = $card") }
         val vm = editor(EditorMode.New)
-        assertEquals(DefaultPaymentMethods - "Carta", vm.waitFor { it.paymentMethods.isNotEmpty() }.paymentMethods.map { it.name })
+        assertEquals(DefaultPaymentMethods - "Carta", vm.waitFor { it.paymentMethods.inOrder.isNotEmpty() }.paymentMethods.inOrder.map { it.name })
     }
 
     @Test
@@ -401,7 +401,7 @@ class ExpenseEditorViewModelTest {
         val id = stored(1000, methodId = null, createdAt = 1)
         stored(500, methodId = card, createdAt = 2)
         val vm = editor(EditorMode.Edit(id))
-        vm.waitFor { !it.loading && it.paymentMethods.isNotEmpty() }
+        vm.waitFor { !it.loading && it.paymentMethods.inOrder.isNotEmpty() }
         assertNull(vm.uiState.value.selectedPaymentMethod)
     }
 
@@ -469,11 +469,12 @@ class ExpenseEditorViewModelTest {
             db.sql("UPDATE payment_method SET archived = 1 WHERE id = $card")
         }
         val vm = editor(EditorMode.Edit(id))
-        val state = vm.waitFor { !it.loading && it.paymentMethods.isNotEmpty() }
+        val state = vm.waitFor { !it.loading && it.paymentMethods.inOrder.isNotEmpty() }
         assertEquals(listOf(market), state.subcategories.map { it.id })
         assertEquals(market, state.selectedSubcategoryId)
         assertEquals(card, state.selectedPaymentMethod?.id)
-        assertEquals(card, state.paymentMethods.first().id)
+        // Archived, it still shows in its own group.
+        assertTrue(card in state.paymentMethods.electronic.map { it.id })
     }
 
     @Test

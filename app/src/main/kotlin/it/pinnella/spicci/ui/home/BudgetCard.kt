@@ -47,7 +47,6 @@ import it.pinnella.spicci.ui.theme.Spacing
 /** Test tags of the budget card, also resource ids for Maestro. */
 object BudgetCardTags {
     const val CARD = "budget_card"
-    const val RESIDUAL = "budget_residual"
     const val PROGRESS = "budget_progress"
     const val SPENT = "budget_spent"
     const val BUDGET = "budget_amount"
@@ -57,12 +56,12 @@ object BudgetCardTags {
     const val SET_BUDGET = "set_budget"
 }
 
-/** 13 sp texts of the card ("Speso …", "Budget …", the days line), as in home.html. */
+/** 13 sp texts of the card ("di … di budget", the days line), as in home.html. */
 private val CardSmallText: TextStyle
     @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
 /**
- * The budget card of the Home (F11): home.html, home-budget-superato.html and, without a budget,
+ * The budget card of the Home (F11, F23: the big figure is what was spent): home.html, home-budget-superato.html and, without a budget,
  * home-primo-avvio.html. Red only when over budget, and then always with text and icon too.
  */
 @Composable
@@ -87,40 +86,18 @@ fun BudgetCard(summary: MonthSummary, onSetBudget: () -> Unit, modifier: Modifie
 @Composable
 private fun WithBudget(summary: MonthSummary, budgetCents: Long, residualCents: Long) {
     val colors = MaterialTheme.colorScheme
-    val residualText = formatEuro(residualCents)
-    val residualLabel = stringResource(R.string.home_budget_residual)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.semantics(mergeDescendants = true) { },
-    ) {
-        Text(text = residualLabel, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-        BigAmount(
-            text = residualText,
-            color = if (summary.overBudget) colors.error else colors.onSurface,
-            modifier = Modifier.testTag(BudgetCardTags.RESIDUAL),
-        )
-    }
+    SpentOfMonth(summary.spentCents, color = if (summary.overBudget) colors.error else colors.onSurface)
     ProgressBar(
         permille = summary.spentPermille ?: 0,
         color = if (summary.overBudget) colors.error else colors.primary,
         description = stringResource(R.string.home_budget_progress, summary.spentPercent ?: 0),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
-        Text(
-            text = stringResource(R.string.home_budget_spent, formatEuro(summary.spentCents)),
-            style = CardSmallText,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier
-                .weight(1f)
-                .testTag(BudgetCardTags.SPENT),
-        )
-        Text(
-            text = stringResource(R.string.home_budget_amount, formatEuro(budgetCents)),
-            style = CardSmallText,
-            color = colors.onSurfaceVariant,
-            modifier = Modifier.testTag(BudgetCardTags.BUDGET),
-        )
-    }
+    Text(
+        text = stringResource(R.string.home_budget_of, formatEuro(budgetCents)),
+        style = CardSmallText,
+        color = colors.onSurfaceVariant,
+        modifier = Modifier.testTag(BudgetCardTags.BUDGET),
+    )
     val allowance = summary.dailyAllowanceCents
     val days = summary.remainingDays
     if (summary.overBudget) OverBudgetBadge(overCents = -residualCents)
@@ -132,6 +109,22 @@ private fun WithBudget(summary: MonthSummary, budgetCents: Long, residualCents: 
             pluralStringResource(R.plurals.home_budget_days_only, days, days)
         }
         DaysLeft(text)
+    }
+}
+
+/** "Speso del mese" and the amount, read aloud as one. */
+@Composable
+private fun SpentOfMonth(spentCents: Long, color: Color) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) { },
+    ) {
+        Text(
+            text = stringResource(R.string.home_spent_of_month),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        BigAmount(text = formatEuro(spentCents), color = color, modifier = Modifier.testTag(BudgetCardTags.SPENT))
     }
 }
 
@@ -158,23 +151,7 @@ private fun DaysLeft(text: String) {
 private fun WithoutBudget(summary: MonthSummary, onSetBudget: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     // Rule 4: without a budget the Home still shows what was spent, if anything (or in a past month).
-    if (summary.spentCents > 0 || summary.isPast) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.semantics(mergeDescendants = true) { },
-        ) {
-            Text(
-                text = stringResource(R.string.home_spent_of_month),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onSurfaceVariant,
-            )
-            BigAmount(
-                text = formatEuro(summary.spentCents),
-                color = colors.onSurface,
-                modifier = Modifier.testTag(BudgetCardTags.SPENT),
-            )
-        }
-    }
+    if (summary.spentCents > 0 || summary.isPast) SpentOfMonth(summary.spentCents, color = colors.onSurface)
     if (summary.isPast) {
         // A budget can only be set from the current month on: no button here.
         Text(
@@ -211,7 +188,7 @@ private fun WithoutBudget(summary: MonthSummary, onSetBudget: () -> Unit) {
     }
 }
 
-/** The residual (or the spent amount) at display size; it shrinks rather than being cut at large font scales. */
+/** The spent amount at display size; it shrinks rather than being cut at large font scales. */
 @Composable
 private fun BigAmount(text: String, color: Color, modifier: Modifier = Modifier) {
     BasicText(

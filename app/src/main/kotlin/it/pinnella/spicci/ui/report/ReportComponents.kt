@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.CategoryShare
 import it.pinnella.spicci.ui.components.MonthPicking
+import it.pinnella.spicci.ui.components.MonthPickerHost
 import it.pinnella.spicci.ui.components.MonthTitle
 import it.pinnella.spicci.ui.theme.AmountStyles
 import it.pinnella.spicci.ui.theme.Spacing
@@ -88,7 +89,9 @@ fun ReportMonthSelector(
         IconButton(onClick = onPrevious, modifier = Modifier.testTag(ReportTags.PREVIOUS_MONTH)) {
             Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.report_previous_month), tint = tint)
         }
-        MonthTitle(title, MaterialTheme.typography.titleMedium, ReportTags.MONTH_TITLE, picking, Modifier.weight(1f))
+        MonthPickerHost(picking) { openPicker ->
+            MonthTitle(title, MaterialTheme.typography.titleMedium, ReportTags.MONTH_TITLE, openPicker, Modifier.weight(1f))
+        }
         IconButton(onClick = onNext, enabled = canGoForward, modifier = Modifier.testTag(ReportTags.NEXT_MONTH)) {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),

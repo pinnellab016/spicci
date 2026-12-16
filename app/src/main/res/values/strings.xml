@@ -126,11 +126,8 @@
     <!-- %1$s: month with its preposition, from month_with_preposition ("a ottobre"). A past month without expenses -->
     <string name="home_empty_past_title">Nessuna spesa %1$s</string>
     <!-- Budget card -->
-    <string name="home_budget_residual">Residuo del mese</string>
-    <!-- %1$s: amount such as "987,40 €" -->
-    <string name="home_budget_spent">Speso %1$s</string>
-    <!-- %1$s: amount such as "1.400,00 €" -->
-    <string name="home_budget_amount">Budget %1$s</string>
+    <!-- Under "Speso del mese" and its bar. %1$s: amount such as "1.400,00 €" -->
+    <string name="home_budget_of">di %1$s di budget</string>
     <!-- Read aloud for the progress bar. %1$d: whole percent, not capped at 100 -->
     <string name="home_budget_progress">Speso il %1$d%% del budget</string>
     <!-- Expenses dated after the current month; %1$d: how many -->

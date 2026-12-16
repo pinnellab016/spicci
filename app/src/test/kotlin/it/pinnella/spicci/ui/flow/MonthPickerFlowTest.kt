@@ -104,6 +104,17 @@ class MonthPickerFlowTest {
         compose.onNodeWithTag(HomeTags.NEXT_MONTH).assertIsNotEnabled()
     }
 
+    /** F24: the calendar icon opens the same dialog; it is only on the Home. */
+    @Test
+    fun theCalendarIconOpensThePickerOnTheHomeOnly() {
+        openPickerFrom(HomeTags.OPEN_PICKER)
+        compose.onNodeWithTag(MonthPickerTags.month(YearMonth.of(2026, 3))).performClick()
+        waitForTitle(HomeTags.MONTH_TITLE, "Marzo 2026")
+        compose.onNodeWithTag("tab_report").performClick()
+        compose.waitUntilAtLeastOneExists(hasTestTag(ReportTags.MONTH_TITLE), 5_000)
+        compose.onNodeWithTag(HomeTags.OPEN_PICKER).assertDoesNotExist()
+    }
+
     @Test
     fun cancelChangesNothing() {
         openPickerFrom(HomeTags.MONTH_TITLE)

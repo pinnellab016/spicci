@@ -28,7 +28,8 @@ import it.pinnella.spicci.ui.theme.Spacing
 /**
  * The 64 dp top bar of the mockups: optional close (or back) button on the left, then the title.
  * Without [actions] the title is centred, with an empty 48 dp slot on the right; with actions
- * (Edit expense) or a back button (Monthly budget) the title starts after the left button.
+ * (Edit expense) or a back button (Monthly budget) the title starts after the left button, or 16 dp
+ * from the edge when there is none (Home).
  */
 @Composable
 fun SpicciTopBar(
@@ -39,14 +40,15 @@ fun SpicciTopBar(
     onBack: (() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
+    val noLeftSlot = onBack == null && onClose == null && actions != null
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(64.dp)
-            .padding(horizontal = Spacing.s2),
+            .padding(start = if (noLeftSlot) Spacing.s4 else Spacing.s2, end = Spacing.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        if (!noLeftSlot) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.testTag("back")) {
                     Icon(

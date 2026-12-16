@@ -11,9 +11,10 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
     (legge anche la 1), totali filtrati per metodo. Test (594), lint e permessi verdi in locale.
   - **Sessione B finita il 16/12/2026:** Home con lo speso in grande e l'icona calendario, menu di Nuova spesa e pagina
     Metodi di pagamento a gruppi, filtro dei Report. Test delle parti toccate verdi; schermate confrontate con i mockup.
-  - **Prossima: sessione C (verifica e consegna).** Prima aggiornare i flussi Maestro `05`, `06`, `08` e `10`: cercano
-    `budget_residual`, che non esiste più (ora `budget_spent` e `budget_amount`). Poi suite completa, lint, permessi, Maestro,
-    aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale, `versionCode` 18 (ora 17), APK firmato. La condivisione resta in standby.
+  - **Prossima: sessione C1 (controllo):** suite completa, lint, permessi, revisione, flussi Maestro (`05`, `06`, `08` e `10`
+    cercano `budget_residual`, che non esiste più: ora `budget_spent` e `budget_amount`), testi che parlano del residuo.
+  - Poi sessione C2 (consegna): `versionCode` 18 (ora 17), APK firmato, aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale,
+    Maestro sull'APK finale. La condivisione resta in standby.
 - **Sul telefono dell'utente c'è la 1.1.1 (`versionCode 17`)**, collaudata il 6/12/2026 e pubblicata (tag e GitHub Release).
   Tappe passate: `docs/storia/M0.md` … `M8.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,

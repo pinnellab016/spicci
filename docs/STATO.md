@@ -17,10 +17,10 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   - **Sessione C2 (consegna) il 17/12/2026:** 1.2.0, `versionCode 18`, APK firmato (impronta giusta) consegnato come
     `build/spicci-1.2.0.apk`. Aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale riuscito (spese, totali, metodi e import del
     backup della 1.1.1); Maestro 13 flussi su 13 verdi sull'APK finale; `controlli.sh e73ae10` senza problemi bloccanti.
-  - **Ora: collaudo dell'utente sul telefono vero** (prima un export, poi installare sopra la 1.1.1). Dopo il suo ok:
-    con la sua conferma inviare il ramo a GitHub (CI), unirlo in `main`, tag `v1.2.0` e GitHub Release `spicci-1.2.0.apk`.
+  - **Collaudo dell'utente ok il 17/12/2026** (sul telefono vero c'è la 1.2.0). Ramo inviato a GitHub. Poi:
+    con la sua conferma unirlo in `main`, tag `v1.2.0` e GitHub Release `spicci-1.2.0.apk`.
     La condivisione resta in standby. Sul telefono virtuale c'è la 1.2.0 con i dati di prova di Maestro.
-- **Sul telefono dell'utente c'è la 1.1.1 (`versionCode 17`)**, collaudata il 6/12/2026 e pubblicata (tag e GitHub Release).
+- **Sul telefono dell'utente c'è la 1.2.0 (`versionCode 18`)**, collaudata il 17/12/2026; la 1.1.1 è l'ultima pubblicata (tag e GitHub Release).
   Tappe passate: `docs/storia/M0.md` … `M8.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).

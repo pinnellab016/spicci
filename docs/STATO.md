@@ -1,6 +1,6 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 16 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
+Aggiornato il 17 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
 riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa vanno in `docs/storia/M<n>.md`.
 
 ## Dove siamo
@@ -14,9 +14,12 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   - **Sessione C1 (controllo) finita il 17/12/2026:** revisione del ramo, sei correzioni, suite completa (626 test), lint,
     permessi e `controlli.sh e73ae10` verdi; Maestro `03`, `05`–`08`, `10`, `12` e il nuovo `13` verdi su un APK di prova.
     README, immagini e CLAUDE.md parlano dello speso. Il filtro dei Report riparte da Tutti riaprendo l'app (deciso dall'utente).
-  - **Prossima: sessione C2 (consegna).** Sul telefono virtuale c'è l'APK di prova: disinstallarlo prima di mettere la 1.1.1.
-    `versionCode` 18 (ora 17), APK firmato, aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale,
-    Maestro sull'APK finale. La condivisione resta in standby.
+  - **Sessione C2 (consegna) il 17/12/2026:** 1.2.0, `versionCode 18`, APK firmato (impronta giusta) consegnato come
+    `build/spicci-1.2.0.apk`. Aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale riuscito (spese, totali, metodi e import del
+    backup della 1.1.1); Maestro 13 flussi su 13 verdi sull'APK finale; `controlli.sh e73ae10` senza problemi bloccanti.
+  - **Ora: collaudo dell'utente sul telefono vero** (prima un export, poi installare sopra la 1.1.1). Dopo il suo ok:
+    con la sua conferma inviare il ramo a GitHub (CI), unirlo in `main`, tag `v1.2.0` e GitHub Release `spicci-1.2.0.apk`.
+    La condivisione resta in standby. Sul telefono virtuale c'è la 1.2.0 con i dati di prova di Maestro.
 - **Sul telefono dell'utente c'è la 1.1.1 (`versionCode 17`)**, collaudata il 6/12/2026 e pubblicata (tag e GitHub Release).
   Tappe passate: `docs/storia/M0.md` … `M8.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,

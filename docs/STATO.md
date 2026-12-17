@@ -11,21 +11,17 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
     (legge anche la 1), totali filtrati per metodo. Test (594), lint e permessi verdi in locale.
   - **Sessione B finita il 16/12/2026:** Home con lo speso in grande e l'icona calendario, menu di Nuova spesa e pagina
     Metodi di pagamento a gruppi, filtro dei Report. Test delle parti toccate verdi; schermate confrontate con i mockup.
-  - **Sessione C1 (controllo) IN PAUSA dal 16/12/2026**, interrotta per spegnere il PC. Fatto: revisione del ramo e
-    correzioni (commit `0c2950d`), test toccati verdi. **Resta:**
-    1. Maestro con un APK release di prova (ricostruirlo: `assembleRelease`): i flussi `05`–`08`, `10`, `12` sono aggiornati e il
-       `13` è nuovo, ma **non ancora provati per intero**. Esito parziale in `docs/storia/M9.md`.
-    2. Immagini `docs/img/home.png`, `home-scuro.png`, `report.png` da rifare con Roborazzi (README e CLAUDE.md già aggiornati;
-       `docs/sito` anche, ma è solo sul PC, ignorato da git).
-    3. Il codice è cambiato dopo la suite: ripetere suite completa, `lintDebug`, permessi e `controlli.sh e73ae10`.
-    4. Riscrivere questa parte e chiudere `docs/storia/M9.md`. Poi fermarsi.
-  - Poi sessione C2 (consegna): `versionCode` 18 (ora 17), APK firmato, aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale,
+  - **Sessione C1 (controllo) finita il 17/12/2026:** revisione del ramo, sei correzioni, suite completa (626 test), lint,
+    permessi e `controlli.sh e73ae10` verdi; Maestro `03`, `05`–`08`, `10`, `12` e il nuovo `13` verdi su un APK di prova.
+    README, immagini e CLAUDE.md parlano dello speso. Il filtro dei Report riparte da Tutti riaprendo l'app (deciso dall'utente).
+  - **Prossima: sessione C2 (consegna).** Sul telefono virtuale c'è l'APK di prova: disinstallarlo prima di mettere la 1.1.1.
+    `versionCode` 18 (ora 17), APK firmato, aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale,
     Maestro sull'APK finale. La condivisione resta in standby.
 - **Sul telefono dell'utente c'è la 1.1.1 (`versionCode 17`)**, collaudata il 6/12/2026 e pubblicata (tag e GitHub Release).
   Tappe passate: `docs/storia/M0.md` … `M8.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
-- Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
+- Flussi Maestro `01`–`13` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 - **1.1.1:** correzioni delle revisioni del codice, verifiche e consegna in `docs/storia/M8.md` (ultima sezione).
 

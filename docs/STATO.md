@@ -5,28 +5,18 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 ## Dove siamo
 
-- **In corso M9 (versione 1.2.0), ramo `feat/m9-1.2.0`** (da `main`, non ancora su GitHub). Istruzioni: `docs/sessioni/M9.md`;
-  requisiti F23–F26 in `docs/SPEC.md`; dettagli in `docs/storia/M9.md`.
-  - **Sessione A finita il 16/12/2026:** specifica, mockup approvati, archivio versione 2 con migrazione, backup versione 2
-    (legge anche la 1), totali filtrati per metodo. Test (594), lint e permessi verdi in locale.
-  - **Sessione B finita il 16/12/2026:** Home con lo speso in grande e l'icona calendario, menu di Nuova spesa e pagina
-    Metodi di pagamento a gruppi, filtro dei Report. Test delle parti toccate verdi; schermate confrontate con i mockup.
-  - **Sessione C1 (controllo) finita il 17/12/2026:** revisione del ramo, sei correzioni, suite completa (626 test), lint,
-    permessi e `controlli.sh e73ae10` verdi; Maestro `03`, `05`–`08`, `10`, `12` e il nuovo `13` verdi su un APK di prova.
-    README, immagini e CLAUDE.md parlano dello speso. Il filtro dei Report riparte da Tutti riaprendo l'app (deciso dall'utente).
-  - **Sessione C2 (consegna) il 17/12/2026:** 1.2.0, `versionCode 18`, APK firmato (impronta giusta) consegnato come
-    `build/spicci-1.2.0.apk`. Aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale riuscito (spese, totali, metodi e import del
-    backup della 1.1.1); Maestro 13 flussi su 13 verdi sull'APK finale; `controlli.sh e73ae10` senza problemi bloccanti.
-  - **Collaudo dell'utente ok il 17/12/2026** (sul telefono vero c'è la 1.2.0). Ramo inviato a GitHub. Poi:
-    con la sua conferma unirlo in `main`, tag `v1.2.0` e GitHub Release `spicci-1.2.0.apk`.
-    La condivisione resta in standby. Sul telefono virtuale c'è la 1.2.0 con i dati di prova di Maestro.
-- **Sul telefono dell'utente c'è la 1.2.0 (`versionCode 18`)**, collaudata il 17/12/2026; la 1.1.1 è l'ultima pubblicata (tag e GitHub Release).
-  Tappe passate: `docs/storia/M0.md` … `M8.md`.
+- **M9 (versione 1.2.0) chiusa il 17/12/2026.** Collaudo dell'utente ok sul telefono vero; ramo `feat/m9-1.2.0` unito in
+  `main` con la PR #3 (commit `91d7f3c`), tag `v1.2.0` e GitHub Release con `spicci-1.2.0.apk` (lo stesso APK collaudato).
+  Home con lo speso, metodi di pagamento a gruppi, filtro dei Report (F23–F26); dettagli in `docs/storia/M9.md`.
+- **Sul telefono dell'utente c'è la 1.2.0 (`versionCode 18`)**, pubblicata. Prossima tappa: da decidere con l'utente
+  (idee in `docs/IDEE-FUTURE.md`; la condivisione delle spese è in standby). Sul telefono virtuale c'è la 1.2.0 con dati di prova.
+  Tappe passate: `docs/storia/M0.md` … `M9.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
 - Flussi Maestro `01`–`13` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
 - **1.1.1:** correzioni delle revisioni del codice, verifiche e consegna in `docs/storia/M8.md` (ultima sezione).
+- **1.2.0:** specifica, interfaccia, controllo e consegna in `docs/storia/M9.md`.
 
 ## Punti aperti minori (dalle revisioni del 6/12/2026)
 
@@ -59,7 +49,7 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   "oggi" con `TodayRefreshEffect` (anche Home). Colori e icone si leggono dal database a ogni apertura, mai memorizzati.
   Mesi, speso uguale al budget: solo il mese (deciso dall'utente). Barre di Mesi larghe circa 25 dp e barre non scelte
   con contrasto basso: da riguardare in M7 (`docs/storia/M6.md`).
-- **Database versione 2 (M9)**; sul telefono dell'utente c'è ancora la 1. `Migration1To2` e l'import dei backup versione 1
+- **Database versione 2 (M9)**, anche sul telefono dell'utente dalla 1.2.0. `Migration1To2` e l'import dei backup versione 1
   usano la stessa regola, `upgradePaymentMethods`: **non cambiarla più dopo la consegna della 1.2.0**. Ogni altra modifica dello
   schema: versione 3, migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
 - **Metodi di pagamento (M9)**: il gruppo viene dal tipo salvato, mai dal nome (il nome sceglie solo l'icona). Il generico

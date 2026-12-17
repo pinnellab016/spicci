@@ -1,6 +1,6 @@
 # Spicci
 
-App Android personale per registrare le uscite e mostrare il residuo del budget mensile.
+App Android personale per registrare le uscite e mostrare quanto si è speso del budget mensile.
 Un utente, un telefono, nessun server. L'utente non è uno sviluppatore: decide e collauda l'APK.
 
 Leggere all'inizio di ogni sessione, e solo questi:

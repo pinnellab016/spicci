@@ -1,5 +1,6 @@
 package it.pinnella.spicci.data.backup
 
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -10,8 +11,11 @@ import java.time.YearMonth
 /** `format` of every Spicci backup. */
 const val BACKUP_FORMAT = "spicci-backup"
 
-/** Version of the file layout; independent of the Room database version. */
-const val BACKUP_SCHEMA_VERSION = 1
+/**
+ * Version of the file layout; independent of the Room database version. 2 since 1.2.0: payment methods have a
+ * type (F25). Version 1 files are still read (BackupCodec).
+ */
+const val BACKUP_SCHEMA_VERSION = 2
 
 data class BackupFile(
     /** Moment of the export, to the millisecond. After an import it becomes the "last export". */
@@ -55,6 +59,7 @@ data class BackupSubcategory(
 data class BackupPaymentMethod(
     val id: Long,
     val name: String,
+    val type: PaymentMethodType,
     val position: Int,
     val archived: Boolean,
 )

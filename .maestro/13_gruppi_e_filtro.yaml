@@ -1,0 +1,254 @@
+# F25 e F26 (M9): i metodi di pagamento in due gruppi, nel menu di Nuova spesa e nella loro pagina, e il filtro dei Report.
+# Quattro spese nella stessa categoria: 10 € Contanti, 5 € Carta, 2 € Pagamento elettronico generico, 1 € senza metodo.
+# Contanti (10) più Elettronici (7) fa 17, non 18: le spese senza metodo sono solo in Tutti, e la riga sotto il filtro lo dice.
+# Id dei metodi in un'app appena installata: 1 Contanti, 2 generico, 3 Carta, 4 Bonifico, 5 PayPal; il primo aggiunto è il 6.
+# Gli importi hanno uno spazio non separabile prima di €: "\u00A0" nelle stringhe YAML tra virgolette doppie.
+appId: it.pinnella.spicci
+name: 13 Gruppi e filtro
+---
+- launchApp:
+    clearState: true
+# Budget di 100 €: con un filtro attivo non si deve vedere.
+- tapOn:
+    id: "set_budget"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "key_0"
+- tapOn:
+    id: "save_budget"
+# 10 € in contanti, il metodo proposto.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "new_category"
+- tapOn:
+    id: "category_name"
+- inputText: "Casa"
+- tapOn:
+    id: "create_category"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "key_0"
+- assertVisible: "Contanti"
+- tapOn:
+    id: "save_expense"
+# 5 € con Carta: il menu ha i contanti, il generico con gli elettronici, e Nessuno in fondo.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_5"
+- tapOn:
+    id: "method_chip"
+- assertVisible:
+    id: "method_1"
+- assertVisible:
+    id: "method_2"
+- assertVisible:
+    id: "method_4"
+- assertVisible:
+    id: "method_5"
+- assertVisible:
+    id: "method_none"
+- takeScreenshot: 13_menu_metodi
+- tapOn:
+    id: "method_3"
+- tapOn: "Casa"
+- tapOn:
+    id: "save_expense"
+# 2 € con il generico, scelto da solo.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_2"
+- tapOn:
+    id: "method_chip"
+- tapOn:
+    id: "method_2"
+- tapOn: "Casa"
+- tapOn:
+    id: "save_expense"
+# 1 € senza metodo.
+- tapOn:
+    id: "add_expense"
+- tapOn:
+    id: "key_1"
+- tapOn:
+    id: "method_chip"
+- tapOn:
+    id: "method_none"
+- tapOn: "Casa"
+- tapOn:
+    id: "save_expense"
+- assertVisible:
+    id: "budget_spent"
+    text: "18,00\u00A0€"
+# Report, Categorie: Tutti.
+- tapOn:
+    id: "tab_report"
+- assertVisible:
+    id: "report_total"
+    text: "18,00\u00A0€"
+- assertVisible:
+    id: "report_filter_all"
+    checked: true
+- assertNotVisible:
+    id: "report_filter_note"
+# Contanti ha un solo metodo: niente seconda riga.
+- tapOn:
+    id: "report_filter_cash"
+- assertVisible:
+    id: "report_total"
+    text: "10,00\u00A0€"
+- assertVisible:
+    id: "report_filter_note"
+- assertNotVisible:
+    id: "report_filter_all_of_group"
+# Elettronici, poi solo Carta, poi solo il generico.
+- tapOn:
+    id: "report_filter_electronic"
+- assertVisible:
+    id: "report_total"
+    text: "7,00\u00A0€"
+- assertVisible:
+    id: "report_filter_all_of_group"
+    checked: true
+- tapOn:
+    id: "report_filter_method_3"
+- assertVisible:
+    id: "report_total"
+    text: "5,00\u00A0€"
+- assertVisible:
+    id: "report_filter_method_3"
+    checked: true
+- takeScreenshot: 13_report_filtrato
+- swipe:
+    from:
+        id: "report_filter_method_4"
+    direction: LEFT
+# Scorrere le voci del filtro non cambia mese.
+- assertVisible:
+    id: "report_month_next"
+    enabled: false
+- tapOn:
+    id: "report_filter_method_2"
+- assertVisible:
+    id: "report_total"
+    text: "2,00\u00A0€"
+# Spese di categoria tiene il filtro e lo dice.
+- tapOn: "Casa: 2,00.*"
+- assertVisible:
+    id: "category_expenses_filter"
+    text: "Pagamento: Elettronico non specificato"
+- assertVisible:
+    id: "report_total"
+    text: "2,00\u00A0€"
+- tapOn:
+    id: "back"
+- assertVisible:
+    id: "report_total"
+    text: "2,00\u00A0€"
+# Andamento e Mesi: lo stesso filtro, senza budget.
+- tapOn:
+    id: "report_filter_electronic"
+- tapOn:
+    id: "report_tab_trend"
+- assertVisible:
+    id: "report_total"
+    text: "7,00\u00A0€"
+- assertNotVisible:
+    id: "report_trend_quota"
+- assertNotVisible: "Budget: .*"
+- assertVisible: "Senza confronto con il budget\\..*"
+- tapOn:
+    id: "report_tab_months"
+- tapOn:
+    id: "report_month_bar_.*"
+    index: 11
+- assertVisible:
+    id: "report_total"
+    text: "7,00\u00A0€"
+# Tutti riporta il budget.
+- tapOn:
+    id: "report_filter_all"
+- assertVisible:
+    id: "report_total"
+    text: "18,00\u00A0€"
+- tapOn:
+    id: "report_tab_trend"
+- assertVisible:
+    id: "report_total"
+    text: "18,00\u00A0€"
+- assertVisible: "Budget: 100,00\u00A0€"
+# Metodi di pagamento: il generico è fisso (toccarlo non apre niente), un metodo nuovo va nel gruppo scelto.
+- tapOn:
+    id: "tab_settings"
+- tapOn:
+    id: "settings_payment_methods"
+- assertVisible:
+    id: "payment_method_note_2"
+    text: "Generico, sempre disponibile"
+- tapOn: "Generico, sempre disponibile"
+- assertNotVisible:
+    id: "item_dialog_name"
+- tapOn:
+    id: "payment_methods_add"
+- assertVisible:
+    id: "payment_method_group_electronic"
+    checked: true
+- tapOn:
+    id: "item_dialog_name"
+- inputText: "Buoni"
+- tapOn:
+    id: "payment_method_group_cash"
+- assertVisible:
+    id: "payment_method_group_cash"
+    checked: true
+- tapOn:
+    id: "item_dialog_save"
+- assertVisible:
+    id: "payment_method_row_6"
+# Carta passa nei contanti: le spese già registrate la seguono nel filtro.
+- tapOn:
+    id: "payment_method_row_3"
+- tapOn:
+    id: "payment_method_group_cash"
+- tapOn:
+    id: "item_dialog_save"
+- assertNotVisible:
+    id: "item_dialog_name"
+- takeScreenshot: 13_metodi
+- tapOn:
+    id: "back"
+- assertVisible: "Contanti, Buoni, Carta, Pagamento elettronico, Bonifico, PayPal"
+- tapOn:
+    id: "tab_report"
+- assertVisible:
+    id: "report_filter_all"
+    checked: true
+- tapOn:
+    id: "report_filter_cash"
+- assertVisible:
+    id: "report_total"
+    text: "15,00\u00A0€"
+- assertVisible:
+    id: "report_filter_all_of_group"
+- tapOn:
+    id: "report_filter_electronic"
+- assertVisible:
+    id: "report_total"
+    text: "2,00\u00A0€"
+# Riaprendo l'app si riparte da Tutti.
+- stopApp
+- launchApp
+- tapOn:
+    id: "tab_report"
+- assertVisible:
+    id: "report_total"
+    text: "18,00\u00A0€"
+- assertVisible:
+    id: "report_filter_all"
+    checked: true

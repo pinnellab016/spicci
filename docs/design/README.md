@@ -40,7 +40,7 @@ Ogni categoria creata dall'utente prende uno dei dieci colori `category-*` (lamp
 
 Un solo carattere: Roboto, quello di sistema su Android. Gli importi usano il peso 500 e le cifre non cambiano larghezza tra una riga e l'altra.
 
-- `amount-display` per il residuo nella Home e l'importo in Nuova spesa.
+- `amount-display` per lo speso nella Home e l'importo in Nuova spesa.
 - `title-large` per il titolo della barra superiore.
 - `title-medium` e `body-medium` per titolo e sottotitolo di una riga.
 - `label-medium` per intestazioni di gruppo, avvisi e barra di navigazione.
@@ -64,7 +64,7 @@ L'interfaccia è in italiano e dà del tu. Frasi brevi, niente punti esclamativi
 ## Come usare questa cartella
 
 - `tokens.json`: tutti i valori. Ogni colore ha il valore per il tema chiaro e per quello scuro. I nomi coincidono con i ruoli di `ColorScheme` di Compose; `accent`, `on-accent`, `category-*` e `on-category` sono colori estesi dell'app.
-- `screens/`: i 17 mockup approvati, uno per file HTML. Si aprono nel browser (`screens/index.html`). Lo schermo è 390×844 px e 1 px corrisponde a 1 dp. Colori, misure, raggi e testi si leggono negli stili in linea.
+- `screens/`: i 20 mockup approvati, uno per file HTML (quelli toccati dalla 1.2.0 aggiornati il 16/12/2026). Si aprono nel browser (`screens/index.html`). Lo schermo è 390×844 px e 1 px corrisponde a 1 dp. Colori, misure, raggi e testi si leggono negli stili in linea.
 - I mockup mostrano dati di esempio. Categorie e spese sono inventate: l'app parte senza categorie.
 - Nei mockup le icone sono disegni semplificati. Nell'app si usano icone Material in stile Outlined, copiate come vector drawable.
 - Il tema scuro è disegnato solo per la Home (`home-scuro.html`): le altre schermate lo ricavano dagli stessi token.

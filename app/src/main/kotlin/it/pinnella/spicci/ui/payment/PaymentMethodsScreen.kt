@@ -1,5 +1,6 @@
 package it.pinnella.spicci.ui.payment
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -34,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,8 +45,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.moved
+import it.pinnella.spicci.domain.calc.PaymentMethodGroups
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.model.PaymentMethod
 import it.pinnella.spicci.ui.components.ArchivedRow
+import it.pinnella.spicci.ui.components.ChoiceChip
 import it.pinnella.spicci.ui.components.ConfirmDeleteDialog
 import it.pinnella.spicci.ui.components.DragHandle
 import it.pinnella.spicci.ui.components.ItemDialog
@@ -59,8 +65,10 @@ import sh.calvin.reorderable.ReorderableColumn
 /** Test tags, also resource ids for Maestro. */
 object PaymentMethodsTags {
     const val ADD = "payment_methods_add"
-    const val DEFAULT = "payment_method_default"
+    const val GROUP_CASH = "payment_method_group_cash"
+    const val GROUP_ELECTRONIC = "payment_method_group_electronic"
     fun method(id: Long) = "payment_method_row_$id"
+    fun note(id: Long) = "payment_method_note_$id"
     fun handle(id: Long) = "payment_method_handle_$id"
     fun restore(id: Long) = "restore_payment_method_$id"
 }
@@ -100,6 +108,7 @@ fun PaymentMethodsScreen(viewModel: PaymentMethodsViewModel, onBack: () -> Unit)
             onArchive = if (isNew) null else viewModel::archiveFromDialog,
             onRestore = if (isNew) null else viewModel::restoreFromDialog,
             onDelete = if (isNew) null else viewModel::askDelete,
+            options = { GroupChoice(selected = dialog.group, enabled = !dialog.busy, onSelect = viewModel::onDialogGroupChange) },
         )
         if (dialog.confirmingDelete) {
             ConfirmDeleteDialog(
@@ -112,7 +121,39 @@ fun PaymentMethodsScreen(viewModel: PaymentMethodsViewModel, onBack: () -> Unit)
     }
 }
 
-/** metodi-di-pagamento.html: active methods by drag handle, help text, then "Archiviati". */
+/** F25: the group of the method in the dialog, as two chips of which one is always chosen. */
+@Composable
+private fun GroupChoice(selected: PaymentGroup?, enabled: Boolean, onSelect: (PaymentGroup) -> Unit) {
+    Column {
+        Text(
+            text = stringResource(R.string.payment_method_group),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+            PaymentGroup.entries.forEach { group ->
+                ChoiceChip(
+                    label = stringResource(
+                        when (group) {
+                            PaymentGroup.Cash -> R.string.payment_group_cash
+                            PaymentGroup.Electronic -> R.string.payment_group_electronic_short
+                        },
+                    ),
+                    selected = group == selected,
+                    onClick = { if (enabled) onSelect(group) },
+                    modifier = Modifier.testTag(
+                        when (group) {
+                            PaymentGroup.Cash -> PaymentMethodsTags.GROUP_CASH
+                            PaymentGroup.Electronic -> PaymentMethodsTags.GROUP_ELECTRONIC
+                        },
+                    ),
+                )
+            }
+        }
+    }
+}
+
+/** metodi-di-pagamento.html: the two groups, each ordered by its drag handles, help text, then "Archiviati". */
 @Composable
 fun PaymentMethodsContent(
     state: PaymentMethodsUiState,
@@ -197,32 +238,72 @@ fun PaymentMethodsContent(
     }
 }
 
+/** F25: cash, then "Pagamento elettronico" with the fixed generic method first. */
 @Composable
 private fun ActiveMethods(
-    methods: List<PaymentMethod>,
+    methods: PaymentMethodGroups,
     revision: Int,
     defaultId: Long?,
     onOpen: (PaymentMethod) -> Unit,
     onReorder: (List<Long>) -> Unit,
 ) {
-    // The order shown at once after a drop, until the database sends the same order back.
+    // The order shown at once after a drop, until the database sends the same order back. One state for the two
+    // groups: a move in one never sends back an old order of the other.
     var order by remember(methods, revision) { mutableStateOf(methods) }
-    val move = { from: Int, to: Int ->
-        val next = order.moved(from, to)
+    val reorder = { next: PaymentMethodGroups ->
         if (next != order) {
             order = next
-            onReorder(next.map { it.id })
+            onReorder(next.inOrder.map { it.id })
         }
     }
+    MethodSection(title = stringResource(R.string.payment_group_cash)) {
+        if (order.cash.isEmpty()) {
+            Text(
+                text = stringResource(R.string.payment_group_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s2),
+            )
+        }
+        ReorderableMethods(order.cash, defaultId, onOpen) { reorder(order.copy(cash = it)) }
+    }
+    MethodSection(title = stringResource(R.string.payment_group_electronic)) {
+        order.generic?.let { GenericRow(it) }
+        ReorderableMethods(order.electronic, defaultId, onOpen) { reorder(order.copy(electronic = it)) }
+    }
+}
+
+@Composable
+private fun MethodSection(title: String, content: @Composable () -> Unit) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .padding(horizontal = Spacing.s4)
+                .semantics { heading() },
+        )
+        content()
+    }
+}
+
+@Composable
+private fun ReorderableMethods(
+    methods: List<PaymentMethod>,
+    defaultId: Long?,
+    onOpen: (PaymentMethod) -> Unit,
+    onOrder: (List<PaymentMethod>) -> Unit,
+) {
     val editLabel = stringResource(R.string.payment_methods_edit)
-    ReorderableColumn(list = order, onSettle = { from, to -> move(from, to) }) { index, method, isDragging ->
+    ReorderableColumn(list = methods, onSettle = { from, to -> onOrder(methods.moved(from, to)) }) { index, method, isDragging ->
         key(method.id) {
             ReorderableItem {
                 Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = if (isDragging) 4.dp else 0.dp) {
-                    val moves = moveActions(index, order.size) { to -> move(index, to) }
+                    val moves = moveActions(index, methods.size) { to -> onOrder(methods.moved(index, to)) }
                     MethodRow(
                         method = method,
-                        isDefault = method.id == defaultId,
+                        note = if (method.id == defaultId) stringResource(R.string.payment_methods_default) else null,
                         handle = {
                             DragHandle(
                                 modifier = Modifier
@@ -231,6 +312,7 @@ private fun ActiveMethods(
                                 iconSize = 20.dp,
                             )
                         },
+                        endIcon = R.drawable.ic_chevron_right,
                         modifier = Modifier
                             .clickable(onClickLabel = editLabel) { onOpen(method) }
                             .semantics { customActions = moves },
@@ -241,11 +323,23 @@ private fun ActiveMethods(
     }
 }
 
+/** "Pagamento elettronico" without saying which: always there, no handle, a padlock instead of the arrow. */
+@Composable
+private fun GenericRow(method: PaymentMethod) = MethodRow(
+    method = method,
+    note = stringResource(R.string.payment_methods_generic_note),
+    handle = { Spacer(Modifier.width(44.dp)) },
+    endIcon = R.drawable.ic_lock,
+    modifier = Modifier.semantics(mergeDescendants = true) { },
+)
+
 @Composable
 private fun MethodRow(
     method: PaymentMethod,
-    isDefault: Boolean,
+    /** Second line: the proposed method, or the generic one. */
+    note: String?,
     handle: @Composable () -> Unit,
+    @DrawableRes endIcon: Int,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -265,7 +359,7 @@ private fun MethodRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                painter = painterResource(paymentMethodIcon(method.name)),
+                painter = painterResource(paymentMethodIcon(method)),
                 contentDescription = null,
                 tint = colors.onSecondaryContainer,
                 modifier = Modifier.size(20.dp),
@@ -285,17 +379,17 @@ private fun MethodRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (isDefault) {
+            if (note != null) {
                 Text(
-                    text = stringResource(R.string.payment_methods_default),
+                    text = note,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
                     color = colors.onSurfaceVariant,
-                    modifier = Modifier.testTag(PaymentMethodsTags.DEFAULT),
+                    modifier = Modifier.testTag(PaymentMethodsTags.note(method.id)),
                 )
             }
         }
         Icon(
-            painter = painterResource(R.drawable.ic_chevron_right),
+            painter = painterResource(endIcon),
             contentDescription = null,
             tint = colors.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

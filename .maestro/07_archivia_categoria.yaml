@@ -34,7 +34,7 @@ name: 07 Archivia categoria
 - tapOn:
     id: "tab_settings"
 - assertVisible: "1 categoria, 0 sottocategorie"
-- assertVisible: "Contanti, Carta, Bonifico"
+- assertVisible: "Contanti, Pagamento elettronico, Carta, Bonifico, PayPal"
 - assertVisible: "Versione .* · dati solo su questo telefono"
 # Categorie: una seconda categoria dal pulsante +.
 - tapOn:
@@ -122,8 +122,9 @@ name: 07 Archivia categoria
     id: "item_dialog_archive"
 - assertVisible: "Archiviati"
 - tapOn:
-    id: "restore_payment_method_3"
+    id: "restore_payment_method_4"
 - assertNotVisible: "Archiviati"
 - tapOn:
     id: "back"
-- assertVisible: "Contanti, Carta, Bonifico"
+# Ripristinato, Bonifico va in fondo al suo gruppo.
+- assertVisible: "Contanti, Pagamento elettronico, Carta, PayPal, Bonifico"

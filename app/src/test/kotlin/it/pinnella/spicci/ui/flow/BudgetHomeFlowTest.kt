@@ -105,7 +105,7 @@ class BudgetHomeFlowTest {
         compose.waitForIdle()
     }
 
-    /** The residual sits inside a block read as one by screen readers: wait for the card, then look inside. */
+    /** The amount sits inside a block read as one by screen readers: wait for the card, then look inside. */
     private fun waitForCard() = waitForTag(BudgetCardTags.CARD)
 
     private fun addExpense(cents: Long, date: LocalDate) = runBlocking {
@@ -132,7 +132,8 @@ class BudgetHomeFlowTest {
 
         compose.onNodeWithText("Home").performClick()
         waitForCard()
-        compose.onNodeWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).assertTextEquals(euro("1.400,00 €"))
+        compose.onNodeWithTag(BudgetCardTags.SPENT, useUnmergedTree = true).assertTextEquals(euro("0,00 €"))
+        compose.onNodeWithTag(BudgetCardTags.BUDGET).assertTextEquals(euro("di 1.400,00 € di budget"))
         // 15 November: 16 days left, today included; 1.400,00 / 16 = 87,50 €.
         compose.onNodeWithTag(BudgetCardTags.DAYS_LEFT)
             .assertTextContains(euro("Restano 16 giorni · 87,50 € al giorno"))
@@ -155,9 +156,9 @@ class BudgetHomeFlowTest {
         waitForCard()
         // The card can show for a moment without a budget, before the saved one arrives from the database.
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag(BudgetCardTags.BUDGET).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).assertTextEquals(euro("10,00 €"))
+        compose.onNodeWithTag(BudgetCardTags.BUDGET).assertTextEquals(euro("di 10,00 € di budget"))
     }
 
     @Test
@@ -167,7 +168,9 @@ class BudgetHomeFlowTest {
         launchApp()
         waitForTag(BudgetCardTags.OVER)
         compose.onNodeWithTag(BudgetCardTags.OVER).assertTextContains(euro("Budget superato di 8,30 €"))
-        compose.onNodeWithTag(BudgetCardTags.RESIDUAL, useUnmergedTree = true).assertTextEquals("−8,30${NO_BREAK_SPACE}€")
+        compose.onNodeWithTag(BudgetCardTags.SPENT, useUnmergedTree = true).assertTextEquals(euro("18,30 €"))
+        // F23: the residual is never written as a figure.
+        compose.onNodeWithText("−", substring = true).assertDoesNotExist()
         // The days left stay (F11); the amount per day goes (rule 11).
         compose.onNodeWithTag(BudgetCardTags.DAYS_LEFT).assertTextEquals("Restano 16 giorni")
         compose.onNodeWithText("al giorno", substring = true).assertDoesNotExist()

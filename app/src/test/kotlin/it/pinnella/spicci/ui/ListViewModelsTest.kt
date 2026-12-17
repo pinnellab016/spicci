@@ -18,6 +18,7 @@ import it.pinnella.spicci.ui.components.ItemProblem
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
 import it.pinnella.spicci.ui.expense.UNDO_WINDOW_MILLIS
 import it.pinnella.spicci.ui.expense.deleteExpenseWithUndo
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.ui.payment.PaymentMethodsUiState
 import it.pinnella.spicci.ui.payment.PaymentMethodsViewModel
 import java.time.Clock
@@ -133,10 +134,10 @@ class ListViewModelsTest {
         assertFalse(page.uiState.value.dialog!!.confirmingDelete)
 
         val methodsPage = methodsPage()
-        val card = methodsPage.await { it.active.isNotEmpty() }.active.first { it.name == "Carta" }
+        val card = methodsPage.await { it.loaded }.active.electronic.first { it.name == "Carta" }
         methodsPage.open(card)
         assertFalse(methodsPage.await { it.dialog?.deleteChecked == true }.dialog!!.canDelete)
-        val cash = methodsPage.uiState.value.active.first { it.name == "Contanti" }
+        val cash = methodsPage.uiState.value.active.cash.first { it.name == "Contanti" }
         methodsPage.dismissDialog()
         methodsPage.open(cash)
         assertTrue(methodsPage.await { it.dialog?.deleteChecked == true }.dialog!!.canDelete)
@@ -195,6 +196,104 @@ class ListViewModelsTest {
         val stored = runBlocking { categories.observeAllSubcategories().first() }.first { it.id == archived.id }
         assertEquals("Farmacia di turno", stored.name)
         assertFalse(stored.archived)
+    }
+
+    // --- F25: the groups of the payment methods ---
+
+    private fun storedMethods() = runBlocking { methods.observeAll().first() }
+
+    @Test
+    fun aNewMethodGoesIntoTheGroupChosenInTheDialog() {
+        val page = methodsPage()
+        page.await { it.loaded }
+        page.openNew()
+        assertEquals(PaymentGroup.Electronic, page.await { it.dialog != null }.dialog!!.group)
+        page.onDialogNameChange("Barattolo")
+        page.onDialogGroupChange(PaymentGroup.Cash)
+        page.confirmDialog()
+        val state = page.await { it.dialog == null && it.active.cash.size == 2 }
+        assertEquals(listOf("Contanti", "Barattolo"), state.active.cash.map { it.name })
+    }
+
+    @Test
+    fun saveStoresNameAndGroupTogether() {
+        val page = methodsPage()
+        val card = page.await { it.loaded }.active.electronic.first { it.name == "Carta" }
+        page.open(card)
+        assertEquals(PaymentGroup.Electronic, page.await { it.dialog != null }.dialog!!.group)
+        page.onDialogNameChange("Borsellino")
+        page.onDialogGroupChange(PaymentGroup.Cash)
+        page.confirmDialog()
+        val state = page.await { it.dialog == null && it.active.cash.size == 2 }
+        assertEquals("Borsellino", state.active.cash.last().name)
+        assertEquals(card.id, state.active.cash.last().id)
+    }
+
+    @Test
+    fun aTakenNameLeavesTheGroupAlone() {
+        val page = methodsPage()
+        val card = page.await { it.loaded }.active.electronic.first { it.name == "Carta" }
+        page.open(card)
+        page.onDialogNameChange("Bonifico")
+        page.onDialogGroupChange(PaymentGroup.Cash)
+        page.confirmDialog()
+        val dialog = page.await { it.dialog?.problem != null }.dialog!!
+        assertEquals(ItemProblem.NameTaken, dialog.problem)
+        assertEquals(PaymentGroup.Cash, dialog.group)
+        assertEquals(PaymentGroup.Electronic, storedMethods().first { it.id == card.id }.type.group)
+    }
+
+    @Test
+    fun archiveKeepsTheGroupChosenInTheDialog() {
+        val page = methodsPage()
+        val card = page.await { it.loaded }.active.electronic.first { it.name == "Carta" }
+        page.open(card)
+        page.onDialogGroupChange(PaymentGroup.Cash)
+        page.archiveFromDialog()
+        page.await { it.dialog == null && it.archived.isNotEmpty() }
+        val stored = storedMethods().first { it.id == card.id }
+        assertTrue(stored.archived)
+        assertEquals(PaymentGroup.Cash, stored.type.group)
+    }
+
+    @Test
+    fun aRefusedRestoreLeavesTheGroupAlone() {
+        val page = methodsPage()
+        val card = page.await { it.loaded }.active.electronic.first { it.name == "Carta" }
+        runBlocking {
+            methods.archive(card.id)
+            methods.create("carta", PaymentGroup.Electronic)
+        }
+        page.open(page.await { it.archived.isNotEmpty() }.archived.single())
+        page.onDialogGroupChange(PaymentGroup.Cash)
+        page.restoreFromDialog()
+        assertEquals(ItemProblem.RestoreNameTaken, page.await { it.dialog?.problem != null }.dialog!!.problem)
+        assertEquals(PaymentGroup.Electronic, storedMethods().first { it.id == card.id }.type.group)
+        // With a free name the same dialog restores it in the group chosen.
+        page.onDialogNameChange("Carta vecchia")
+        page.restoreFromDialog()
+        page.await { it.dialog == null && it.archived.isEmpty() }
+        val stored = storedMethods().first { it.id == card.id }
+        assertFalse(stored.archived)
+        assertEquals(PaymentGroup.Cash, stored.type.group)
+    }
+
+    @Test
+    fun theGenericMethodHasNoDialog() {
+        val page = methodsPage()
+        page.open(page.await { it.loaded }.active.generic!!)
+        assertNull(page.uiState.value.dialog)
+    }
+
+    @Test
+    fun movingTheOnlyCashMethodLeavesNoDefault() {
+        val page = methodsPage()
+        page.open(page.await { it.loaded }.active.cash.single())
+        page.onDialogGroupChange(PaymentGroup.Electronic)
+        page.confirmDialog()
+        val state = page.await { it.dialog == null && it.active.cash.isEmpty() }
+        assertNull(state.defaultId)
+        assertEquals("Contanti", state.active.electronic.last().name)
     }
 
     @Test

@@ -2,6 +2,7 @@ package it.pinnella.spicci.data.backup
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import it.pinnella.spicci.data.TestMethodNames
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
 import it.pinnella.spicci.data.prefs.LastExportStore
@@ -13,6 +14,7 @@ import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.ItemChange
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.data.testPreferences
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -65,7 +67,7 @@ class BackupAfterListChangesTest {
     private fun export(database: AppDatabase, store: LastExportStore = LastExportStore(testPreferences())): Pair<ExportResult, ByteArray> =
         runBlocking {
             val out = ByteArrayOutputStream()
-            BackupService(database, store, clock, "0.6.0").export { out } to out.toByteArray()
+            BackupService(database, store, clock, "0.6.0", TestMethodNames).export { out } to out.toByteArray()
         }
 
     @Test
@@ -79,7 +81,7 @@ class BackupAfterListChangesTest {
         val home = (categories.create("Casa", 8, "home") as CreateCategoryResult.Created).id
         val gym = (categories.create("Palestra", 2, "fitness", listOf("Corsi")) as CreateCategoryResult.Created).id
         val bills = (categories.createSubcategory(home, "Bollette") as CreateSubcategoryResult.Created).id
-        val satispay = (methods.create(" Satispay ") as CreatePaymentMethodResult.Created).id
+        val satispay = (methods.create(" Satispay ", PaymentGroup.Electronic) as CreatePaymentMethodResult.Created).id
         val subs = categories.observeAllSubcategories().first()
         val market = subs.first { it.name == "Mercato" }.id
         val courses = subs.first { it.name == "Corsi" }.id
@@ -122,7 +124,7 @@ class BackupAfterListChangesTest {
 
         // Into an empty database: every table identical, ids included.
         val other = inMemoryDatabase().also { opened += it }
-        val service = BackupService(other, LastExportStore(testPreferences()), clock, "0.6.0")
+        val service = BackupService(other, LastExportStore(testPreferences()), clock, "0.6.0", TestMethodNames)
         val check = service.check { ByteArrayInputStream(bytes) }
         assertTrue("Import check: $check", check is ImportCheck.Ready)
         assertTrue(service.import((check as ImportCheck.Ready).file))

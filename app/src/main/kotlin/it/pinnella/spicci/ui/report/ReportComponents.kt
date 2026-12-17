@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,8 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.pinnella.spicci.R
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.calc.CategoryShare
 import it.pinnella.spicci.ui.components.MonthPicking
+import it.pinnella.spicci.ui.components.MonthPickerHost
 import it.pinnella.spicci.ui.components.MonthTitle
 import it.pinnella.spicci.ui.theme.AmountStyles
 import it.pinnella.spicci.ui.theme.Spacing
@@ -53,6 +56,11 @@ object ReportTags {
     const val NEXT_MONTH = "report_month_next"
     const val TOTAL = "report_total"
     const val SUBTITLE = "report_subtitle"
+    const val FILTER_ALL = "report_filter_all"
+    const val FILTER_ALL_OF_GROUP = "report_filter_all_of_group"
+    const val FILTER_NOTE = "report_filter_note"
+    fun filterGroup(group: PaymentGroup) = "report_filter_${group.name.lowercase()}"
+    fun filterMethod(id: Long) = "report_filter_method_$id"
     const val EMPTY = "report_empty"
     const val TREND_CHART = "report_trend_chart"
     const val TREND_QUOTA = "report_trend_quota"
@@ -81,14 +89,16 @@ fun ReportMonthSelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         IconButton(onClick = onPrevious, modifier = Modifier.testTag(ReportTags.PREVIOUS_MONTH)) {
             Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.report_previous_month), tint = tint)
         }
-        MonthTitle(title, MaterialTheme.typography.titleMedium, ReportTags.MONTH_TITLE, picking, Modifier.weight(1f))
+        MonthPickerHost(picking) { openPicker ->
+            MonthTitle(title, MaterialTheme.typography.titleMedium, ReportTags.MONTH_TITLE, openPicker, Modifier.weight(1f))
+        }
         IconButton(onClick = onNext, enabled = canGoForward, modifier = Modifier.testTag(ReportTags.NEXT_MONTH)) {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),

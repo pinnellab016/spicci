@@ -1,4 +1,4 @@
-# F10 e F11: dalla Home senza budget si imposta il budget; la scheda mostra residuo, speso, budget, giorni e quota;
+# F10, F11 e F23: dalla Home senza budget si imposta il budget; la scheda mostra speso, budget, giorni e quota;
 # il budget superato si dice con testo e icona; le Impostazioni mostrano il budget e lo cambiano.
 # Gli importi hanno uno spazio non separabile prima di €: "\u00A0" nelle stringhe YAML tra virgolette doppie.
 appId: it.pinnella.spicci
@@ -23,15 +23,17 @@ name: 05 Budget e Home
     id: "key_0"
 - tapOn:
     id: "save_budget"
-# Di nuovo sulla Home: il residuo è il budget intero.
+# Di nuovo sulla Home: ancora niente speso, sotto il budget intero.
 - assertVisible:
     id: "budget_card"
 - assertVisible:
-    id: "budget_residual"
-    text: "100,00\u00A0€"
-- assertVisible: "Budget 100,00\u00A0€"
+    id: "budget_spent"
+    text: "0,00\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 100,00\u00A0€ di budget"
 - assertVisible: "(Resta 1 giorno|Restano [0-9]+ giorni) · .* al giorno"
-# Una spesa di 60 €: residuo 40 €.
+# Una spesa di 60 €.
 - tapOn:
     id: "add_expense"
 - tapOn:
@@ -48,9 +50,11 @@ name: 05 Budget e Home
 - tapOn:
     id: "save_expense"
 - assertVisible:
-    id: "budget_residual"
-    text: "40,00\u00A0€"
-- assertVisible: "Speso 60,00\u00A0€"
+    id: "budget_spent"
+    text: "60,00\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 100,00\u00A0€ di budget"
 # Un'altra spesa di 52,50 €: budget superato di 12,50 €, con testo e icona, senza quota giornaliera.
 - tapOn:
     id: "add_expense"
@@ -66,8 +70,11 @@ name: 05 Budget e Home
 - tapOn:
     id: "save_expense"
 - assertVisible:
-    id: "budget_residual"
-    text: "−12,50\u00A0€"
+    id: "budget_spent"
+    text: "112,50\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 100,00\u00A0€ di budget"
 - assertVisible: "Budget superato di 12,50\u00A0€"
 # I giorni rimanenti restano, la quota giornaliera no.
 - assertVisible: "(Resta 1 giorno|Restano [0-9]+ giorni)"
@@ -94,8 +101,11 @@ name: 05 Budget e Home
 - tapOn:
     id: "tab_home"
 - assertVisible:
-    id: "budget_residual"
-    text: "87,50\u00A0€"
+    id: "budget_spent"
+    text: "112,50\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 200,00\u00A0€ di budget"
 - assertNotVisible:
     id: "budget_over"
 - assertVisible:

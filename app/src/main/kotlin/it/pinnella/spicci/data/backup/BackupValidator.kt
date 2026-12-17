@@ -1,5 +1,6 @@
 package it.pinnella.spicci.data.backup
 
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import it.pinnella.spicci.domain.money.AmountInput
 import it.pinnella.spicci.domain.validation.isValidBudgetAmount
 import it.pinnella.spicci.domain.validation.normalizeName
@@ -35,6 +36,8 @@ enum class BackupError {
     InvalidName,
     /** Two active entries with the same name, compared as the app compares them. */
     DuplicateActiveName,
+    /** Not exactly one generic electronic method, or an archived one (F25). */
+    GenericMethodNotOne,
     /** A note that is empty, on more lines, or with outer spaces: the app never writes one. */
     InvalidNote,
 }
@@ -109,6 +112,8 @@ fun validateBackup(file: BackupFile): List<BackupIssue> = buildList {
     // Payment methods.
     file.paymentMethods.forEachIndexed { index, method -> checkName(method.name, "paymentMethods[$index].name") }
     checkActiveNamesDistinct("paymentMethods", file.paymentMethods.filterNot { it.archived }.map { it.name })
+    val generic = file.paymentMethods.filter { it.type == PaymentMethodType.ElectronicGeneric }
+    if (generic.size != 1 || generic.single().archived) issue(BackupError.GenericMethodNotOne, "paymentMethods")
 
     // Budgets.
     file.budgets.forEachIndexed { index, budget ->

@@ -147,6 +147,21 @@ interface ExpenseDao {
     )
     fun observeDayCategoryTotals(fromEpochDay: Long, toEpochDay: Long): Flow<List<DayCategoryTotalRow>>
 
+    /** Same as [observeDayCategoryTotals], only the expenses paid with one of [methodIds] (F26). */
+    @Query(
+        """
+        SELECT dateEpochDay, categoryId, SUM(amountCents) AS totalCents
+        FROM expense
+        WHERE dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay AND paymentMethodId IN (:methodIds)
+        GROUP BY dateEpochDay, categoryId
+        """,
+    )
+    fun observeDayCategoryTotalsPaidWith(
+        fromEpochDay: Long,
+        toEpochDay: Long,
+        methodIds: List<Long>,
+    ): Flow<List<DayCategoryTotalRow>>
+
     /** Expenses of one category in a day range (Spese di categoria), newest day first, archived subcategories included. */
     @Query(
         """
@@ -156,6 +171,22 @@ interface ExpenseDao {
         """,
     )
     fun observeCategoryBetween(categoryId: Long, fromEpochDay: Long, toEpochDay: Long): Flow<List<ExpenseEntity>>
+
+    /** Same as [observeCategoryBetween], only the expenses paid with one of [methodIds] (F26). */
+    @Query(
+        """
+        SELECT * FROM expense
+        WHERE categoryId = :categoryId AND dateEpochDay BETWEEN :fromEpochDay AND :toEpochDay
+            AND paymentMethodId IN (:methodIds)
+        ORDER BY dateEpochDay DESC, createdAt DESC, id DESC
+        """,
+    )
+    fun observeCategoryBetweenPaidWith(
+        categoryId: Long,
+        fromEpochDay: Long,
+        toEpochDay: Long,
+        methodIds: List<Long>,
+    ): Flow<List<ExpenseEntity>>
 
     /** Per category: expenses dated from [fromEpochDay] on, and the latest creation moment. */
     @Query(
@@ -204,6 +235,9 @@ interface PaymentMethodDao {
 
     @Query("UPDATE payment_method SET name = :name WHERE id = :id")
     suspend fun setName(id: Long, name: String): Int
+
+    @Query("UPDATE payment_method SET type = :type, position = :position WHERE id = :id")
+    suspend fun setType(id: Long, type: String, position: Int): Int
 
     @Query("UPDATE payment_method SET archived = :archived, position = :position WHERE id = :id")
     suspend fun setArchived(id: Long, archived: Boolean, position: Int): Int

@@ -11,6 +11,7 @@ import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.BudgetRepository
 import it.pinnella.spicci.data.repo.CategoryRepository
 import it.pinnella.spicci.data.repo.ExpenseRepository
+import it.pinnella.spicci.data.repo.PaymentMethodRepository
 import it.pinnella.spicci.domain.calc.MonthPickerRange
 import it.pinnella.spicci.domain.calc.monthPickerRange
 import it.pinnella.spicci.domain.calc.pickedMonthKey
@@ -19,6 +20,7 @@ import it.pinnella.spicci.domain.calc.CategoryShare
 import it.pinnella.spicci.domain.calc.MonthBar
 import it.pinnella.spicci.domain.calc.MonthSummary
 import it.pinnella.spicci.domain.calc.MonthsChartGeometry
+import it.pinnella.spicci.domain.calc.PaymentFilter
 import it.pinnella.spicci.domain.calc.TrendChartGeometry
 import it.pinnella.spicci.domain.calc.budgetFor
 import it.pinnella.spicci.domain.calc.categoryBreakdown
@@ -36,6 +38,7 @@ import it.pinnella.spicci.domain.calc.totalsByMonth
 import it.pinnella.spicci.domain.calc.totalsIn
 import it.pinnella.spicci.domain.calc.trendChartGeometry
 import it.pinnella.spicci.domain.calc.uniformPaceCents
+import it.pinnella.spicci.domain.model.Budget
 import it.pinnella.spicci.domain.model.Category
 import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.home.shownMonth
@@ -65,6 +68,8 @@ data class CategoriesReportState(
     val totalCents: Long = 0,
     /** Categories with expenses in the month, highest first (F12). Empty: the month has no expenses. */
     val rows: List<CategoryRow> = emptyList(),
+    /** F26: only some payment methods are counted. */
+    val filtered: Boolean = false,
     /** False until the first read from the database, so the empty text does not flash. */
     val loaded: Boolean = false,
 )
@@ -85,6 +90,8 @@ data class TrendReportState(
     val geometry: TrendChartGeometry? = null,
     /** The same summary as the Home: overrun and the amount per day to stay in the budget. */
     val summary: MonthSummary? = null,
+    /** F26: only some payment methods are counted, and there is no budget. */
+    val filtered: Boolean = false,
     val loaded: Boolean = false,
 )
 
@@ -98,6 +105,8 @@ data class MonthsReportState(
     /** F14: the categories of the selected month or the month before, with their change. */
     val deltas: List<CategoryDelta> = emptyList(),
     val categories: Map<Long, Category> = emptyMap(),
+    /** F26: only some payment methods are counted, and there is no budget. */
+    val filtered: Boolean = false,
     val loaded: Boolean = false,
 ) {
     val selectedBar: MonthBar? get() = bars.firstOrNull { it.month == selected }
@@ -106,6 +115,9 @@ data class MonthsReportState(
     val hasExpenses: Boolean get() = bars.any { it.totalCents > 0 }
 }
 
+/** What one month of Categorie or Andamento reads. [methodIds]: see methodIdsFor. */
+private data class MonthQuery(val day: LocalDate, val month: YearMonth, val methodIds: Set<Long>?)
+
 /**
  * The Report tab (F12, F13, F14). Every total comes from the totals per (day, category), the same query
  * as the Home (criterion 8), and archived categories are never filtered out (rule 9). Only the tab on
@@ -113,10 +125,15 @@ data class MonthsReportState(
  *
  * The month of Categorie and Andamento is the user's own pick, kept in [SavedStateHandle] under
  * [KEY_MONTH] ("no pick" follows today, as in the Home); the month chosen in Mesi under [KEY_BAR].
+ *
+ * F26: the filter by payment method is one for the three tabs. It is not in the saved state: an app closed and opened
+ * again starts from every expense (chosen by the user). With a filter on, no budget is shown, because the budget is
+ * about every expense.
  */
 class ReportViewModel(
     private val expenses: ExpenseRepository,
     private val categories: CategoryRepository,
+    private val paymentMethods: PaymentMethodRepository,
     private val budgets: BudgetRepository,
     private val clock: Clock,
     private val savedState: SavedStateHandle,
@@ -136,24 +153,40 @@ class ReportViewModel(
         day to shownMonth(picked?.let(YearMonth::parse), YearMonth.from(day))
     }.distinctUntilChanged()
 
+    private val pickedFilter = MutableStateFlow<PaymentFilter>(PaymentFilter.All)
+
+    val filterState: StateFlow<ReportFilterState> = combine(pickedFilter, paymentMethods.observeAll(), ::reportFilterState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReportFilterState())
+
+    /** The methods counted; null without a filter. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val categoriesState: StateFlow<CategoriesReportState> = monthAndDay
-        .flatMapLatest { (day, month) -> categoriesFor(day, month) }
+    private val methodIds: Flow<Set<Long>?> = pickedFilter.flatMapLatest(paymentMethods::observeIdsFor).distinctUntilChanged()
+
+    private val monthQuery: Flow<MonthQuery> = combine(monthAndDay, methodIds) { (day, month), ids -> MonthQuery(day, month, ids) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val categoriesState: StateFlow<CategoriesReportState> = monthQuery
+        .flatMapLatest(::categoriesFor)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialCategories())
 
     /** The months next to the one of Categorie, ready for the swipe (see [MonthNeighbors]). */
     val categoriesNeighbors: StateFlow<MonthNeighbors<CategoriesReportState>> = neighborsOf(::categoriesFor)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val trendState: StateFlow<TrendReportState> = monthAndDay
-        .flatMapLatest { (day, month) -> trendFor(day, month) }
+    val trendState: StateFlow<TrendReportState> = monthQuery
+        .flatMapLatest(::trendFor)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialTrend())
 
     /** The months next to the one of Andamento, ready for the swipe (see [MonthNeighbors]). */
     val trendNeighbors: StateFlow<MonthNeighbors<TrendReportState>> = neighborsOf(::trendFor)
 
-    private fun categoriesFor(day: LocalDate, month: YearMonth): Flow<CategoriesReportState> =
-        combine(expenses.observeDayCategoryTotals(month, month), categories.observeAll()) { totals, all ->
+    /** F26: with a filter the reports look as they do without a budget. */
+    private fun budgetsFor(methodIds: Set<Long>?): Flow<List<Budget>> =
+        if (methodIds == null) budgets.observeAll() else flowOf(emptyList())
+
+    private fun categoriesFor(query: MonthQuery): Flow<CategoriesReportState> {
+        val (day, month, ids) = query
+        return combine(expenses.observeDayCategoryTotals(month, month, ids), categories.observeAll()) { totals, all ->
             val byCategory = totalsByCategory(totals)
             val byId = all.associateBy { it.id }
             CategoriesReportState(
@@ -162,12 +195,15 @@ class ReportViewModel(
                 totalCents = spentCents(totals),
                 rows = categoryBreakdown(byCategory, all.associate { it.id to it.position })
                     .map { CategoryRow(it, byId[it.categoryId]) },
+                filtered = ids != null,
                 loaded = true,
             )
         }
+    }
 
-    private fun trendFor(day: LocalDate, month: YearMonth): Flow<TrendReportState> =
-        combine(expenses.observeDayCategoryTotals(month, month), budgets.observeAll()) { totals, allBudgets ->
+    private fun trendFor(query: MonthQuery): Flow<TrendReportState> {
+        val (day, month, ids) = query
+        return combine(expenses.observeDayCategoryTotals(month, month, ids), budgetsFor(ids)) { totals, allBudgets ->
             val budget = budgetFor(month, allBudgets)
             val points = cumulativeByDay(month, totalsByDay(totals), day)
             val shownDay = points.last().day
@@ -183,35 +219,37 @@ class ReportViewModel(
                 paceTodayCents = if (isCurrent && budget != null) uniformPaceCents(budget, shownDay, month.lengthOfMonth()) else null,
                 geometry = trendChartGeometry(month, points, budget),
                 summary = monthSummary(month, day, spentCents(totals), budget),
+                filtered = ids != null,
                 loaded = true,
             )
         }
+    }
 
     /** The month before the one shown and the one after (none after the current month), read with [stateOf]. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun <T> neighborsOf(stateOf: (LocalDate, YearMonth) -> Flow<T>): StateFlow<MonthNeighbors<T>> =
-        monthAndDay
-            .flatMapLatest { (day, month) ->
-                val next = month.plusMonths(1)
+    private fun <T> neighborsOf(stateOf: (MonthQuery) -> Flow<T>): StateFlow<MonthNeighbors<T>> =
+        monthQuery
+            .flatMapLatest { query ->
+                val next = query.month.plusMonths(1)
                 combine(
-                    stateOf(day, month.minusMonths(1)),
-                    if (next <= YearMonth.from(day)) stateOf(day, next) else flowOf(null),
+                    stateOf(query.copy(month = query.month.minusMonths(1))),
+                    if (next <= YearMonth.from(query.day)) stateOf(query.copy(month = next)) else flowOf(null),
                 ) { previous, following -> MonthNeighbors(previous, following) }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthNeighbors(null, null))
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val monthsState: StateFlow<MonthsReportState> = combine(today, pickedBar) { day, picked ->
-        day to picked?.let(YearMonth::parse)
+    val monthsState: StateFlow<MonthsReportState> = combine(today, pickedBar, methodIds) { day, picked, ids ->
+        Triple(day, picked?.let(YearMonth::parse), ids)
     }
         .distinctUntilChanged()
-        .flatMapLatest { (day, picked) ->
+        .flatMapLatest { (day, picked, ids) ->
             val current = YearMonth.from(day)
             val selected = comparisonSelection(picked, current)
             // 13 months: the 12 bars and the month before the first, for the change of the oldest bar.
             combine(
-                expenses.observeDayCategoryTotals(current.minusMonths(12), current),
-                budgets.observeAll(),
+                expenses.observeDayCategoryTotals(current.minusMonths(12), current, ids),
+                budgetsFor(ids),
                 categories.observeAll(),
             ) { totals, allBudgets, all ->
                 val bars = monthlyComparison(current, totalsByMonth(totals), allBudgets)
@@ -227,6 +265,7 @@ class ReportViewModel(
                         positions = all.associate { it.id to it.position },
                     ),
                     categories = all.associateBy { it.id },
+                    filtered = ids != null,
                     loaded = true,
                 )
             }
@@ -259,6 +298,11 @@ class ReportViewModel(
     private fun currentMonthAndDay(): Pair<LocalDate, YearMonth> {
         val day = today.value
         return day to shownMonth(pickedMonth.value?.let(YearMonth::parse), YearMonth.from(day))
+    }
+
+    /** F26: a tap on a chip of the filter. */
+    fun selectFilter(filter: PaymentFilter) {
+        pickedFilter.value = filter
     }
 
     fun selectTab(tab: ReportTab) {
@@ -308,6 +352,7 @@ class ReportViewModel(
                 ReportViewModel(
                     container.expenseRepository,
                     container.categoryRepository,
+                    container.paymentMethodRepository,
                     container.budgetRepository,
                     container.clock,
                     createSavedStateHandle(),

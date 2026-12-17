@@ -7,10 +7,12 @@ import it.pinnella.spicci.data.db.BudgetEntity
 import it.pinnella.spicci.data.db.CategoryEntity
 import it.pinnella.spicci.data.db.ExpenseEntity
 import it.pinnella.spicci.data.db.PaymentMethodEntity
+import it.pinnella.spicci.data.db.PaymentMethodNames
 import it.pinnella.spicci.data.db.SubcategoryEntity
 import it.pinnella.spicci.data.prefs.LastExportStore
 import it.pinnella.spicci.data.repo.monthFromKey
 import it.pinnella.spicci.data.repo.monthKey
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import java.io.ByteArrayOutputStream
 import java.io.FileOutputStream
 import java.io.InputStream
@@ -70,6 +72,8 @@ class BackupService(
     private val clock: Clock,
     /** Informative, written into the file. */
     private val appVersion: String,
+    /** For the methods added while reading a version 1 file (F25). */
+    private val methodNames: PaymentMethodNames,
 ) {
     private val dao = db.backupDao()
 
@@ -116,7 +120,7 @@ class BackupService(
         try {
             file = snapshot()
             val bytes = encodeBackup(file)
-            notExportableReason(file, bytes)?.let { return@withContext ExportResult.NotExportable(it) }
+            notExportableReason(file, bytes, methodNames)?.let { return@withContext ExportResult.NotExportable(it) }
             open().use { stream ->
                 stream.write(bytes)
                 stream.flush()
@@ -149,7 +153,7 @@ class BackupService(
             return@withContext ImportCheck.Unreadable
         }
         if (bytes == null) return@withContext ImportCheck.TooLarge
-        when (val decoded = decodeBackup(bytes)) {
+        when (val decoded = decodeBackup(bytes, methodNames)) {
             DecodeResult.NewerVersion -> ImportCheck.NewerVersion
             is DecodeResult.Invalid -> ImportCheck.Invalid(decoded.reason)
             is DecodeResult.Decoded -> {
@@ -201,10 +205,10 @@ class BackupService(
 }
 
 /** Why [bytes], the encoding of [file], must not be written; null when it can be. */
-private fun notExportableReason(file: BackupFile, bytes: ByteArray): String? {
+private fun notExportableReason(file: BackupFile, bytes: ByteArray, methodNames: PaymentMethodNames): String? {
     val issues = validateBackup(file)
     if (issues.isNotEmpty()) return issues.joinToString()
-    return when (val decoded = decodeBackup(bytes)) {
+    return when (val decoded = decodeBackup(bytes, methodNames)) {
         is DecodeResult.Decoded -> if (decoded.file == file) null else "does not read back identical"
         DecodeResult.NewerVersion -> "reads back as a newer version"
         is DecodeResult.Invalid -> "does not read back: ${decoded.reason}"
@@ -243,8 +247,13 @@ private fun CategoryEntity.toBackup() =
 private fun SubcategoryEntity.toBackup() =
     BackupSubcategory(id = id, categoryId = categoryId, name = name, position = position, archived = archived)
 
-private fun PaymentMethodEntity.toBackup() =
-    BackupPaymentMethod(id = id, name = name, position = position, archived = archived)
+private fun PaymentMethodEntity.toBackup() = BackupPaymentMethod(
+    id = id,
+    name = name,
+    type = checkNotNull(PaymentMethodType.fromKey(type)) { "Unknown payment method type: $type" },
+    position = position,
+    archived = archived,
+)
 
 private fun BudgetEntity.toBackup() = BackupBudget(validFrom = monthFromKey(validFromMonth), amountCents = amountCents)
 
@@ -266,7 +275,7 @@ private fun BackupSubcategory.toEntity() =
     SubcategoryEntity(id = id, categoryId = categoryId, name = name, position = position, archived = archived)
 
 private fun BackupPaymentMethod.toEntity() =
-    PaymentMethodEntity(id = id, name = name, position = position, archived = archived)
+    PaymentMethodEntity(id = id, name = name, type = type.key, position = position, archived = archived)
 
 private fun BackupBudget.toEntity() = BudgetEntity(validFromMonth = monthKey(validFrom), amountCents = amountCents)
 

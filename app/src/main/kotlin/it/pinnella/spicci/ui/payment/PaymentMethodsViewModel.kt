@@ -10,8 +10,12 @@ import it.pinnella.spicci.data.repo.CreatePaymentMethodResult
 import it.pinnella.spicci.data.repo.ExpenseRepository
 import it.pinnella.spicci.data.repo.ItemChange
 import it.pinnella.spicci.data.repo.PaymentMethodRepository
+import it.pinnella.spicci.domain.calc.PaymentMethodGroups
 import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
+import it.pinnella.spicci.domain.calc.paymentMethodGroups
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.model.PaymentMethod
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import it.pinnella.spicci.domain.validation.ListItem
 import it.pinnella.spicci.ui.components.ItemDialogLogic
 import it.pinnella.spicci.ui.components.ItemDialogState
@@ -29,8 +33,8 @@ import kotlinx.coroutines.launch
 enum class PaymentMethodsMessage { RestoreTaken, Failed }
 
 data class PaymentMethodsUiState(
-    /** Active methods in their order: the list the user reorders, and the order of New expense. */
-    val active: List<PaymentMethod> = emptyList(),
+    /** Active methods by group (F25), in their order: the lists the user reorders, and the order of New expense. */
+    val active: PaymentMethodGroups = PaymentMethodGroups(),
     /** Section "Archiviati". */
     val archived: List<PaymentMethod> = emptyList(),
     /** F18: the method New expense proposes ("Predefinito"), the same rule as New expense: [defaultPaymentMethodId]. */
@@ -58,8 +62,8 @@ class PaymentMethodsViewModel(
         itemOf = { ListItem.PaymentMethod(it) },
         countUsing = expenses::countUsing,
         waitingForUndo = { recentlyDeleted.waiting(clock.millis()) },
-        create = { _, name ->
-            when (methods.create(name)) {
+        create = { dialog ->
+            when (methods.create(dialog.name, checkNotNull(dialog.group))) {
                 is CreatePaymentMethodResult.Created -> ItemChange.Done
                 CreatePaymentMethodResult.NameTaken -> ItemChange.NameTaken
             }
@@ -68,6 +72,7 @@ class PaymentMethodsViewModel(
         archive = methods::archive,
         restore = methods::restore,
         delete = methods::delete,
+        setGroup = methods::setGroup,
     )
 
     val uiState: StateFlow<PaymentMethodsUiState> = combine(
@@ -77,7 +82,7 @@ class PaymentMethodsViewModel(
         revision,
     ) { all, dialog, shownMessage, shownRevision ->
         PaymentMethodsUiState(
-            active = all.filter { !it.archived },
+            active = paymentMethodGroups(all.filter { !it.archived }),
             archived = all.filter { it.archived },
             defaultId = defaultPaymentMethodId(all),
             dialog = dialog,
@@ -87,7 +92,7 @@ class PaymentMethodsViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PaymentMethodsUiState())
 
-    /** [orderedIds]: every active method in the new order (drag handle, "Sposta su", "Sposta giù"). */
+    /** [orderedIds]: every active method, cash, generic and electronic, in the new order (drag handle, "Sposta su", "Sposta giù"). */
     fun reorder(orderedIds: List<Long>) = write {
         if (!methods.reorder(orderedIds)) revision.value++
     }
@@ -97,17 +102,21 @@ class PaymentMethodsViewModel(
         if (methods.restore(id) == ItemChange.NameTaken) message.value = PaymentMethodsMessage.RestoreTaken
     }
 
+    /** The generic electronic method is fixed: it has no dialog. */
     fun open(method: PaymentMethod) {
+        if (method.type == PaymentMethodType.ElectronicGeneric) return
         message.value = null
-        dialogLogic.openExisting(method.id, method.name, method.archived)
+        dialogLogic.openExisting(method.id, method.name, method.archived, method.type.group)
     }
 
+    /** Electronic is proposed: there is little to add to cash. */
     fun openNew() {
         message.value = null
-        dialogLogic.openNew()
+        dialogLogic.openNew(group = PaymentGroup.Electronic)
     }
 
     fun onDialogNameChange(name: String) = dialogLogic.onNameChange(name)
+    fun onDialogGroupChange(group: PaymentGroup) = dialogLogic.onGroupChange(group)
     fun confirmDialog() = dialogLogic.confirm()
     fun archiveFromDialog() = dialogLogic.archive()
     fun restoreFromDialog() = dialogLogic.restore()

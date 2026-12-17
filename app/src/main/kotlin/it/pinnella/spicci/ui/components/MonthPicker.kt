@@ -59,17 +59,33 @@ object MonthPickerTags {
     fun month(month: YearMonth) = "month_picker_$month"
 }
 
-/** F22: the month shown, the range the picker offers and what to do with the chosen month. */
+/** F22: the month shown, the range the picker offers and what to do with the chosen month ([MonthPickerHost] shows it). */
 class MonthPicking(val month: YearMonth, val range: MonthPickerRange, val onPick: (YearMonth) -> Unit)
 
 /**
- * The title of the month between the arrows (Home, Categorie, Andamento). With [picking] a tap opens the month
- * picker (no extra sign, as in the mockup: chosen by the user); without, it is plain text as before.
+ * F22, F24: the month picker, and what opens it. [content] gets the action that opens the one dialog, so the title of
+ * the month and the calendar icon of the Home share it; null without [picking].
  */
 @Composable
-fun MonthTitle(title: String, style: TextStyle, tag: String, picking: MonthPicking?, modifier: Modifier = Modifier) {
+fun MonthPickerHost(picking: MonthPicking?, content: @Composable (openPicker: (() -> Unit)?) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val openPicker = { open = true }
+    content(if (picking == null) null else ({ open = true }))
+    if (open && picking != null) {
+        MonthPickerDialog(
+            selected = picking.month,
+            range = picking.range,
+            onPick = { open = false; picking.onPick(it) },
+            onDismiss = { open = false },
+        )
+    }
+}
+
+/**
+ * The title of the month between the arrows (Home, Categorie, Andamento). With [onOpenPicker] a tap opens the month
+ * picker (no extra sign, as in the mockup: chosen by the user); without, it is plain text.
+ */
+@Composable
+fun MonthTitle(title: String, style: TextStyle, tag: String, onOpenPicker: (() -> Unit)?, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.month_picker_open)
     // The title fades from one month to the next, with the content below sliding. Both titles take the whole width
     // and stay centred in it, so the new one does not jump when the old one (longer or shorter) is gone.
@@ -90,7 +106,7 @@ fun MonthTitle(title: String, style: TextStyle, tag: String, picking: MonthPicki
                 // The text itself is the button: one node with the tag and the title, for tests, Maestro and TalkBack.
                 modifier = Modifier
                     .clip(RoundedCornerShape(24.dp))
-                    .then(if (picking != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = openPicker) else Modifier)
+                    .then(if (onOpenPicker != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onOpenPicker) else Modifier)
                     .padding(horizontal = 8.dp, vertical = 12.dp)
                     .testTag(tag)
                     .semantics {
@@ -100,14 +116,6 @@ fun MonthTitle(title: String, style: TextStyle, tag: String, picking: MonthPicki
                     },
             )
         }
-    }
-    if (open && picking != null) {
-        MonthPickerDialog(
-            selected = picking.month,
-            range = picking.range,
-            onPick = { open = false; picking.onPick(it) },
-            onDismiss = { open = false },
-        )
     }
 }
 

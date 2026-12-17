@@ -1,32 +1,37 @@
 # Spicci — Stato dei lavori
 
-Aggiornato il 6 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
+Aggiornato il 17 dicembre 2026. **Questo file resta corto (una pagina, al massimo circa 10 KB):** a fine sessione si
 riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa vanno in `docs/storia/M<n>.md`.
 
 ## Dove siamo
 
-- **La v1 è finita e collaudata** (versione 1.0.0, tag `v1.0.0` pubblicato il 3/12/2026, CI verde). Verifiche, tredici
-  criteri, revisione indipendente e copia del keystore in `docs/storia/M7.md`; `mapping.txt` della 1.0.0 in
-  `docs/release/mapping-1.0.0-vc15.txt.gz`.
-- **M8 (1.1.0, `versionCode 16`) costruita il 3/12/2026, collaudata dall'utente il 6/12/2026 (tutto funziona):** F20 note visibili come terza riga nella Home e in
-  Spese di categoria; F21 Impostazioni → Elimina spese (mese, anno, tutto l'archivio, con conferma e parola ELIMINA, raggruppate per anno); F22 toccando il titolo del mese si sceglie mese e anno.
-  Ritocchi scelti dall'utente su anteprime: pulsante + azzurro polvere, Nuova spesa che cresce dal + (dissolvenza dal
-  50%), righe delle spese con margine uniforme. Tutto su GitHub, CI verde, tag `v1.1.0` pubblicato.
-  Dettagli in `docs/storia/M8.md`. Suggerimenti per una futura v2 (spese ricorrenti, CSV, ricerca, inizio mese, widget): `docs/SPEC.md`.
+- **In corso M9 (versione 1.2.0), ramo `feat/m9-1.2.0`** (da `main`, non ancora su GitHub). Istruzioni: `docs/sessioni/M9.md`;
+  requisiti F23–F26 in `docs/SPEC.md`; dettagli in `docs/storia/M9.md`.
+  - **Sessione A finita il 16/12/2026:** specifica, mockup approvati, archivio versione 2 con migrazione, backup versione 2
+    (legge anche la 1), totali filtrati per metodo. Test (594), lint e permessi verdi in locale.
+  - **Sessione B finita il 16/12/2026:** Home con lo speso in grande e l'icona calendario, menu di Nuova spesa e pagina
+    Metodi di pagamento a gruppi, filtro dei Report. Test delle parti toccate verdi; schermate confrontate con i mockup.
+  - **Sessione C1 (controllo) finita il 17/12/2026:** revisione del ramo, sei correzioni, suite completa (626 test), lint,
+    permessi e `controlli.sh e73ae10` verdi; Maestro `03`, `05`–`08`, `10`, `12` e il nuovo `13` verdi su un APK di prova.
+    README, immagini e CLAUDE.md parlano dello speso. Il filtro dei Report riparte da Tutti riaprendo l'app (deciso dall'utente).
+  - **Sessione C2 (consegna) il 17/12/2026:** 1.2.0, `versionCode 18`, APK firmato (impronta giusta) consegnato come
+    `build/spicci-1.2.0.apk`. Aggiornamento 1.1.1 → 1.2.0 sul telefono virtuale riuscito (spese, totali, metodi e import del
+    backup della 1.1.1); Maestro 13 flussi su 13 verdi sull'APK finale; `controlli.sh e73ae10` senza problemi bloccanti.
+  - **Collaudo dell'utente ok il 17/12/2026** (sul telefono vero c'è la 1.2.0). Ramo inviato a GitHub. Poi:
+    con la sua conferma unirlo in `main`, tag `v1.2.0` e GitHub Release `spicci-1.2.0.apk`.
+    La condivisione resta in standby. Sul telefono virtuale c'è la 1.2.0 con i dati di prova di Maestro.
+- **Sul telefono dell'utente c'è la 1.2.0 (`versionCode 18`)**, collaudata il 17/12/2026; la 1.1.1 è l'ultima pubblicata (tag e GitHub Release).
+  Tappe passate: `docs/storia/M0.md` … `M8.md`.
 - **L'app si usa con dati veri.** Gli aggiornamenti si installano **sopra** la precedente (stessa firma), mai disinstallare,
   e prima si fa un export. Sul telefono virtuale i dati sono di prova (le 5.000 spese dopo Maestro `10`).
-- Flussi Maestro `01`–`12` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
+- Flussi Maestro `01`–`13` (il `10` vuole il file di prova copiato nel telefono: vedi la sua intestazione).
   Decisioni prese nei collaudi: `docs/storia/decisioni.md`.
-- **1.1.1 (`versionCode 17`) consegnata e collaudata dall'utente il 6/12/2026 (funziona tutto):** correzioni delle revisioni del
-  codice (export su Google Drive non più cancellato, emoji spezzate conservate, id ≤ `Int.MAX_VALUE`; la Home non si
-  chiude con budget 0,01 € e spesa enorme), unite con le PR #1 e #2. Verifiche tutte verdi (`docs/storia/M8.md`, ultima
-  sezione). APK in `app\build\outputs\apk\release\app-release.apk`. Tag `v1.1.1` e GitHub Release
-  (`spicci-1.1.1.apk`) dopo il collaudo; rami `fix/*` cancellati.
+- **1.1.1:** correzioni delle revisioni del codice, verifiche e consegna in `docs/storia/M8.md` (ultima sezione).
 
 ## Punti aperti minori (dalle revisioni del 6/12/2026)
 
 - **Da decidere con l'utente:** le spese con data futura contano tra le "più usate" (oggi per sempre)?
-- "Carta cashback" letta come contanti (`paymentMethodKind`); `validateBackup` non controlla le posizioni 0…n-1;
+- `validateBackup` non controlla le posizioni 0…n-1;
   totale oltre Long dà `Failed`; `schemaVersion` enorme dà "non valido"; `expensesTotal` in `data/`; annotare che
   assi (`formatWholeEuros`) e tastierino (`displayText`) non passano da `formatEuro`.
 
@@ -34,7 +39,7 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
 
 | Cosa | File | Quando leggerlo |
 | --- | --- | --- |
-| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M8.md` | Solo se serve un dettaglio di una tappa passata |
+| Storia di ogni tappa (verifiche, revisioni, confronto con i mockup, collaudo) | `docs/storia/M0.md` … `M9.md` | Solo se serve un dettaglio di una tappa passata |
 | Problemi già risolti e scostamenti dal piano | `docs/storia/problemi-e-scostamenti.md` | Quando un problema sembra già visto |
 | Trucchi per test, Maestro, Roborazzi | `docs/NOTE-TECNICHE.md` | Solo quando si scrivono test, flussi o screenshot |
 | Controlli automatici di fine tappa | `scripts/controlli.sh` | In revisione e prima della consegna |
@@ -54,15 +59,21 @@ riscrive "Dove siamo" e si aggiornano le altre sezioni; i dettagli di ogni tappa
   "oggi" con `TodayRefreshEffect` (anche Home). Colori e icone si leggono dal database a ogni apertura, mai memorizzati.
   Mesi, speso uguale al budget: solo il mese (deciso dall'utente). Barre di Mesi larghe circa 25 dp e barre non scelte
   con contrasto basso: da riguardare in M7 (`docs/storia/M6.md`).
-- **Il database esiste sul telefono** (versione 1, invariata in M2, M3 e M4). Ogni modifica dello schema: versione 2,
-  migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
+- **Database versione 2 (M9)**; sul telefono dell'utente c'è ancora la 1. `Migration1To2` e l'import dei backup versione 1
+  usano la stessa regola, `upgradePaymentMethods`: **non cambiarla più dopo la consegna della 1.2.0**. Ogni altra modifica dello
+  schema: versione 3, migrazione, test di migrazione, schema esportato. Mai migrazioni distruttive.
+- **Metodi di pagamento (M9)**: il gruppo viene dal tipo salvato, mai dal nome (il nome sceglie solo l'icona). Il generico
+  "Pagamento elettronico" è uno solo, attivo e fisso (`ItemChange.Fixed`): si può solo riordinare con gli altri. Filtro dei
+  report: `methodIdsFor`, dove `null` vuol dire nessun filtro e un insieme vuoto nessuna spesa.
+  Il filtro scelto vive solo nel `ReportViewModel` (riaprendo l'app si riparte da Tutti, deciso dall'utente) e vale per le tre schede e per
+  Spese di categoria. Con un filtro attivo il budget non si mostra mai.
 - **Budget**: una riga per mese di inizio validità (`validFromMonth` = `yyyymm`); `budgetFor` prende l'ultima con mese
   ≤ al mese richiesto. Si scrive solo dal mese corrente (`BudgetRepository.setFromCurrentMonth`), che cancella anche i
   valori dei mesi successivi. Un budget con mese futuro può arrivare da un import: vale da quel mese.
 - **Backup (M4)**: ogni regola nuova sui dati (M5: rinomina, archiviazione, metodi di pagamento) deve restare
   compatibile con `validateBackup`, altrimenti l'export rifiuta i dati ("dati non esportabili"). In particolare: nomi
-  sempre con `trim()` e unici tra gli attivi con `normalizeName`, `colorIndex` 0–9, id da 1. **Cambiare il formato del
-  file vuol dire `schemaVersion` 2** e una funzione pura di aggiornamento v1 → v2 (piano, sezione 5).
+  sempre con `trim()` e unici tra gli attivi con `normalizeName`, `colorIndex` 0–9, id da 1. Il formato è la
+  `schemaVersion` 2 (M9); la 1 si legge ancora. Cambiarlo di nuovo vuol dire versione 3 e un aggiornamento dalla 2.
 - Home e Budget mensile aggiornano "oggi" alla ripresa e con un timer fino alla mezzanotte successiva
   (`millisUntilNextDay`). Il mese scelto nella Home sta in `SavedStateHandle` con la chiave `month` (assente = mese corrente).
 - Per provare un aggiornamento senza perdere i dati e far girare anche Maestro (che li azzera): prima l'aggiornamento e

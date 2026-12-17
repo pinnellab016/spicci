@@ -64,7 +64,9 @@ import it.pinnella.spicci.domain.model.Subcategory
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.ui.components.CategoryBadge
 import it.pinnella.spicci.ui.components.MONTH_TRANSITION_MS
+import it.pinnella.spicci.ui.components.MonthPickerHost
 import it.pinnella.spicci.ui.components.MonthPicking
+import it.pinnella.spicci.ui.components.SpicciTopBar
 import it.pinnella.spicci.ui.components.MonthTitle
 import it.pinnella.spicci.ui.components.MonthNeighbors
 import it.pinnella.spicci.ui.components.MonthTransition
@@ -84,6 +86,7 @@ object HomeTags {
     const val ADD_EXPENSE = "add_expense"
     const val EMPTY = "home_empty"
     const val LIST = "expense_list"
+    const val OPEN_PICKER = "home_calendar"
     const val MONTH_TITLE = "month_title"
     const val PREVIOUS_MONTH = "month_previous"
     const val NEXT_MONTH = "month_next"
@@ -152,7 +155,7 @@ fun HomeContent(
     onDeleteExpense: (Long) -> Unit = {},
     /** The months next to the one shown, for the swipe. */
     neighbors: MonthNeighbors<HomeUiState> = MonthNeighbors(null, null),
-    /** F22: a tap on the title opens the month picker; null in tests and screenshots that do not need it. */
+    /** F22, F24: the title and the calendar icon open the month picker; null in tests and screenshots that do not need it. */
     picking: MonthPicking? = null,
     addButtonModifier: Modifier = Modifier,
 ) {
@@ -161,13 +164,29 @@ fun HomeContent(
     val swipe = rememberMonthSwipe(state.canGoForward, onPreviousMonth, onNextMonth)
     Box(Modifier.fillMaxSize().monthSwipe(swipe)) {
         Column(Modifier.fillMaxSize()) {
-            MonthSelector(
-                title = formatMonthTitle(state.month),
-                canGoForward = state.canGoForward,
-                onPrevious = onPreviousMonth,
-                onNext = onNextMonth,
-                picking = picking,
-            )
+            MonthPickerHost(picking) { openPicker ->
+                SpicciTopBar(
+                    title = stringResource(R.string.app_name),
+                    actions = {
+                        if (openPicker != null) {
+                            IconButton(onClick = openPicker, modifier = Modifier.testTag(HomeTags.OPEN_PICKER)) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_calendar),
+                                    contentDescription = stringResource(R.string.month_picker_open),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                )
+                MonthSelector(
+                    title = formatMonthTitle(state.month),
+                    canGoForward = state.canGoForward,
+                    onPrevious = onPreviousMonth,
+                    onNext = onNextMonth,
+                    onOpenPicker = openPicker,
+                )
+            }
             // Expenses dated after the current month are in no total: say so, in text and icon (decided in M7).
             if (state.loaded && !state.canGoForward && state.futureCount > 0) FutureExpensesNote(state.futureCount)
             MonthTransition(state, monthOf = { it.month }, modifier = Modifier.weight(1f), swipe = swipe, neighbors = neighbors) { shown ->
@@ -230,12 +249,12 @@ private fun HomeBody(
 
 /** F5: the title of the month with the arrows on its sides, as in home.html. Forward stops at the current month. */
 @Composable
-private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -> Unit, onNext: () -> Unit, picking: MonthPicking?) {
+private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -> Unit, onNext: () -> Unit, onOpenPicker: (() -> Unit)?) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .heightIn(min = 48.dp)
             .padding(horizontal = Spacing.s2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.s1),
@@ -247,7 +266,7 @@ private fun MonthSelector(title: String, canGoForward: Boolean, onPrevious: () -
                 tint = tint,
             )
         }
-        MonthTitle(title, MaterialTheme.typography.titleLarge, HomeTags.MONTH_TITLE, picking, Modifier.weight(1f))
+        MonthTitle(title, MaterialTheme.typography.titleMedium, HomeTags.MONTH_TITLE, onOpenPicker, Modifier.weight(1f))
         IconButton(
             onClick = onNext,
             enabled = canGoForward,

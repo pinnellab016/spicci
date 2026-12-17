@@ -1,5 +1,5 @@
 # F5: selettore del mese. Indietro senza limite, avanti fino al mese corrente (freccia spenta sul mese corrente).
-# Un mese passato mostra speso e residuo senza giorni né quota; un mese senza spese ha il messaggio con il nome del mese.
+# Un mese passato mostra lo speso senza giorni né quota; un mese senza spese ha il messaggio con il nome del mese.
 # Il mese mostrato resta dopo Nuova spesa, e una spesa di oggi salvata mentre si guarda un mese passato non sposta la Home.
 # Gli importi hanno uno spazio non separabile prima di €: "\u00A0" nelle stringhe YAML tra virgolette doppie.
 appId: it.pinnella.spicci
@@ -38,8 +38,11 @@ name: 06 Mesi passati
 - tapOn:
     id: "save_expense"
 - assertVisible:
-    id: "budget_residual"
-    text: "255,00\u00A0€"
+    id: "budget_spent"
+    text: "45,00\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 300,00\u00A0€ di budget"
 # Sul mese corrente la freccia avanti è spenta.
 - assertVisible:
     id: "month_next"
@@ -55,12 +58,15 @@ name: 06 Mesi passati
 - tapOn: "OK"
 - tapOn:
     id: "save_expense"
-# La spesa sparisce dal mese corrente; il budget resta intero.
+# La spesa sparisce dal mese corrente; lo speso torna a zero.
 - assertVisible: "Ancora nessuna spesa .*"
 - assertVisible:
-    id: "budget_residual"
-    text: "300,00\u00A0€"
-# Mese precedente: la spesa c'è, con speso e residuo, senza giorni né quota.
+    id: "budget_spent"
+    text: "0,00\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 300,00\u00A0€ di budget"
+# Mese precedente: la spesa c'è, con lo speso, senza giorni né quota.
 - tapOn:
     id: "month_previous"
 - assertVisible:
@@ -103,8 +109,11 @@ name: 06 Mesi passati
 - tapOn:
     id: "month_next"
 - assertVisible:
-    id: "budget_residual"
-    text: "293,00\u00A0€"
+    id: "budget_spent"
+    text: "7,00\u00A0€"
+- assertVisible:
+    id: "budget_amount"
+    text: "di 300,00\u00A0€ di budget"
 - assertVisible:
     id: "month_next"
     enabled: false

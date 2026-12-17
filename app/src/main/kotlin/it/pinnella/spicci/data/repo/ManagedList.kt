@@ -13,6 +13,9 @@ enum class ItemChange {
     /** Delete refused: the item has expenses, or an expense waiting for "Annulla" uses it. */
     HasExpenses,
 
+    /** The generic electronic payment method (F25) cannot be changed by the user. */
+    Fixed,
+
     /** The item is no longer there. */
     NotFound,
 }

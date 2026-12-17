@@ -8,6 +8,7 @@ import it.pinnella.spicci.data.backup.BackupFile
 import it.pinnella.spicci.data.backup.BackupPaymentMethod
 import it.pinnella.spicci.data.backup.BackupSubcategory
 import it.pinnella.spicci.data.backup.expensesTotal
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -39,7 +40,11 @@ object SampleData {
         Cat("Vecchi abbonamenti", 8, "card", listOf("Palestra"), 1, archived = true),
     )
 
-    private val methods = listOf("Contanti", "Carta", "Bonifico", "Buoni pasto")
+    private val methods = listOf("Contanti", "Pagamento elettronico", "Carta", "Bonifico", "Buoni pasto")
+    private val methodTypes = listOf(
+        PaymentMethodType.Cash, PaymentMethodType.ElectronicGeneric, PaymentMethodType.Electronic,
+        PaymentMethodType.Electronic, PaymentMethodType.Electronic,
+    )
     private val archivedMethods = setOf("Buoni pasto")
     private val notes = listOf(null, null, null, "Spesa settimanale", "Offerta", "Con Anna", "Rimborsabile", "Regalo")
 
@@ -58,7 +63,7 @@ object SampleData {
             }
         }
         val subsByCategory = subs.groupBy { it.categoryId }
-        val backupMethods = methods.mapIndexed { i, name -> BackupPaymentMethod(i + 1L, name, i, name in archivedMethods) }
+        val backupMethods = methods.mapIndexed { i, name -> BackupPaymentMethod(i + 1L, name, methodTypes[i], i, name in archivedMethods) }
 
         val first = YearMonth.from(today).minusMonths(MONTHS - 1L).atDay(1).toEpochDay()
         val days = today.toEpochDay() - first + 1

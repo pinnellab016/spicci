@@ -42,14 +42,14 @@ Spicci registra le uscite personali su un solo telefono Android e mostra in ogni
 | F8 | Categorie | Archiviare una categoria o sottocategoria già usata: sparisce dall'inserimento, resta in storico e report. Si elimina solo se non ha spese. |
 | F9 | Categorie | L'inserimento propone per prime le categorie e sottocategorie più usate. |
 | F10 | Budget | Impostare un budget mensile unico. La modifica vale dal mese corrente; i mesi passati conservano il proprio. |
-| F11 | Budget | La Home mostra speso, residuo e avanzamento del mese (quota di budget spesa), più i giorni rimanenti e la quota giornaliera disponibile. Il rosso compare solo a budget superato. |
+| F11 | Budget | La Home mostra speso, budget e avanzamento del mese (quota di budget spesa), più i giorni rimanenti e la quota giornaliera disponibile. Il rosso compare solo a budget superato. (Dalla 1.2.0 il numero grande è lo speso e il residuo non compare più in cifre: F23.) |
 | F12 | Report | Ripartizione per categoria del mese, con importo e percentuale. Toccando una categoria si vedono sottocategorie e spese. |
 | F13 | Report | Andamento sul budget: spesa cumulata giorno per giorno, confrontata con il budget e con un ritmo di spesa uniforme. |
 | F14 | Report | Confronto tra mesi: totale degli ultimi 12 mesi rispetto al budget, e variazione per categoria sul mese precedente. |
 | F15 | Backup | Export di tutti i dati in un unico file, salvato dove sceglie l'utente. |
 | F16 | Backup | Import da file: sostituisce tutti i dati dopo conferma esplicita. Un file non valido non modifica nulla. |
 | F17 | Backup | Le Impostazioni mostrano la data dell'ultimo export e avvisano dopo 30 giorni senza backup. |
-| F18 | Pagamenti | Elenco modificabile dei metodi di pagamento (predefiniti: Contanti, Carta, Bonifico). L'inserimento propone Contanti. |
+| F18 | Pagamenti | Elenco modificabile dei metodi di pagamento (predefiniti: Contanti, Carta, Bonifico; dalla 1.2.0 anche PayPal, e i metodi sono divisi in due gruppi: F25). L'inserimento propone Contanti. |
 | F19 | Spese | Duplicare una spesa esistente: la copia prende la data di oggi e si può modificare prima di salvare. |
 
 ## Schermate
@@ -58,16 +58,16 @@ Tre schermate nella barra di navigazione in basso (Home, Report, Impostazioni); 
 
 | Schermata | Contenuto |
 | --- | --- |
-| Home | Mese selezionato, residuo e avanzamento sul budget, giorni rimanenti e quota giornaliera, elenco delle spese per giorno, pulsante + |
+| Home | Barra con il nome dell'app e il calendario (F24), mese selezionato, speso e avanzamento sul budget, giorni rimanenti e quota giornaliera, elenco delle spese per giorno, pulsante + |
 | Nuova spesa | Tastierino dell'app per l'importo (non la tastiera di sistema, con tasto virgola), chip di data e metodo, categorie in una riga scorrevole ordinata per uso con "Nuova" in fondo, chip delle sottocategorie, nota, pulsante Salva. Serve anche per modifica e duplicazione. |
 | Modifica spesa | La stessa schermata, con le azioni Duplica ed Elimina nella barra superiore |
 | Nuova categoria | Nome, dieci colori, icone, sottocategorie facoltative |
-| Report | Tre schede: Categorie, Andamento, Mesi |
+| Report | Tre schede: Categorie, Andamento, Mesi, con il filtro per metodo di pagamento (F26) |
 | Spese di categoria | Sottocategorie con i loro totali e spese della categoria nel mese |
 | Impostazioni | Budget mensile, Categorie, Metodi di pagamento, Backup, Informazioni |
 | Budget mensile | Importo con tastierino; avviso che la modifica vale dal mese corrente |
 | Categorie | Elenco ordinabile con trascinamento, sottocategorie espandibili, sezione Archiviate |
-| Metodi di pagamento | Elenco ordinabile; rinomina e archiviazione |
+| Metodi di pagamento | Due sezioni ordinabili, Contanti e Pagamento elettronico (F25); rinomina, cambio di gruppo e archiviazione |
 | Backup | Data dell'ultimo export, Esporta dati, Importa da file con avviso di sostituzione |
 
 Stati della Home da realizzare: normale, tema scuro, budget superato, primo avvio (nessun budget e nessuna spesa), dopo un'eliminazione (snackbar con Annulla).
@@ -79,7 +79,7 @@ Stati della Home da realizzare: normale, tema scuro, budget superato, primo avvi
 | Spesa | Importo in centesimi, data (giorno senza ora), categoria, sottocategoria, metodo di pagamento, nota, momento di creazione | Importo maggiore di zero. La sottocategoria appartiene alla categoria scelta. |
 | Categoria | Nome, colore, icona, posizione, archiviata | Nome unico tra le categorie attive. |
 | Sottocategoria | Nome, categoria di appartenenza, posizione, archiviata | Appartiene a una sola categoria. Nome unico tra le attive della categoria. |
-| Metodo di pagamento | Nome, posizione, archiviato | Nome unico tra gli attivi. |
+| Metodo di pagamento | Nome, tipo (contanti, elettronico, elettronico generico), posizione, archiviato | Nome unico tra gli attivi. Un solo elettronico generico, sempre attivo. |
 | Budget mensile | Mese di inizio validità, importo in centesimi | Un solo valore per mese. Vale da quel mese fino al valore successivo. Sempre maggiore di zero. |
 
 ## Regole di calcolo
@@ -104,7 +104,7 @@ Ogni regola diventa almeno un test.
 - **Nomi unici.** Confronto senza distinguere maiuscole e spazi iniziali o finali. Per riattivare una voce archiviata con un nome ormai occupato, va prima rinominata.
 - **Spesa con categoria archiviata.** In Modifica la categoria resta visibile e selezionata; Duplica chiede una categoria attiva.
 - **Metodi di pagamento.** Stessa regola delle categorie: si elimina se mai usato, altrimenti si archivia.
-- **Metodo predefinito (F18).** Nuova spesa parte sempre con Contanti, qualunque fosse l'ultimo metodo usato (deciso dall'utente dopo M6, al posto dell'"ultimo usato"). "Contanti" è il primo metodo attivo, per posizione, il cui nome dice contanti (anche se rinominato, ad esempio "Cash"); se non c'è, nessun metodo è proposto. Si cambia, o si toglie, toccando il metodo. Duplica, con il metodo della spesa archiviato, propone Contanti.
+- **Metodo predefinito (F18).** Nuova spesa parte sempre con Contanti, qualunque fosse l'ultimo metodo usato (deciso dall'utente dopo M6, al posto dell'"ultimo usato"). "Contanti" è il primo metodo attivo, per posizione, del gruppo Contanti (dalla 1.2.0 conta il gruppo scelto, non più il nome); se non c'è, nessun metodo è proposto. Si cambia, o si toglie, toccando il metodo. Duplica, con il metodo della spesa archiviato, propone Contanti.
 - **Più usate (F9).** Conteggio delle spese degli ultimi 90 giorni; a parità, l'uso più recente, poi la posizione.
   "Uso più recente" è la spesa **inserita** più di recente (momento di creazione), qualunque sia la sua data
   (deciso dopo M2).
@@ -241,6 +241,42 @@ Chieste dall'utente il 3/12/2026, a v1 chiusa e collaudata; decise lo stesso gio
   (0,4 secondi): Nuova spesa sta dentro il pulsante e cresce con lui, ma si vede solo il blu fino a metà percorso, poi la
   pagina compare in dissolvenza (deciso su anteprime a rallentatore). Chiudendo fa lo stesso percorso al contrario. Le
   altre pagine non cambiano animazione.
+
+## Aggiunte della tappa M9 (versione 1.2.0)
+
+Chieste dall'utente il 16/12/2026 e decise lo stesso giorno, su bozze viste in chat. Corrispondenza con le idee
+dell'utente: totale in evidenza = F23; barra in alto con il calendario = F24; pagamenti elettronici = F25; report per
+metodo di pagamento = F26. **La condivisione delle spese è in standby** e non fa parte della 1.2.0.
+
+- **F23 · Speso in evidenza.** Nel riquadro della Home il numero grande è lo **speso del mese**. Sotto: la barra, "di
+  1.400,00 € di budget", i giorni rimanenti con la quota al giorno. Il residuo non compare più in cifre (resta nei
+  calcoli: quota giornaliera e sforamento). A budget superato: speso in rosso, barra piena rossa, avviso "Budget superato
+  di X €" con icona, giorni rimanenti senza quota. Senza budget il riquadro resta com'era.
+- **F24 · Barra in alto nella Home.** Due righe: la prima con "Spicci" a sinistra e l'icona calendario a destra; la
+  seconda con il mese e le frecce. Il calendario apre la finestra "Scegli il mese" (F22). Toccare il titolo del mese e
+  scorrere col dito restano come prima. L'icona c'è **solo nella Home**. L'icona Condividi non si mostra finché la
+  condivisione non viene sviluppata.
+- **F25 · Contanti e Pagamento elettronico.** Ogni metodo appartiene a uno dei due gruppi.
+  - Predefiniti: Contanti nel primo gruppo; Carta, Bonifico e PayPal nel secondo. L'utente può aggiungere metodi in
+    entrambi e cambiare gruppo a un metodo; il cambio vale anche per le spese già registrate con quel metodo.
+  - **"Pagamento elettronico" generico** è una voce selezionabile come le altre, per quando non si vuole dire quale. È
+    fissa: non si rinomina, archivia, elimina, sposta né cambia gruppo.
+  - Nuova spesa: un solo menu. Prima i metodi del gruppo Contanti, poi "Pagamento elettronico" e, rientrati, i metodi
+    elettronici, in fondo "Nessuno". Nessun tocco in più rispetto a prima.
+  - Pagina Metodi di pagamento: due sezioni, ognuna ordinabile; le voci archiviate stanno insieme in fondo.
+  - **Passaggio dalla 1.1.1**: i metodi esistenti si dividono in base al nome (contanti se il nome lo dice, altrimenti
+    elettronici), anche quelli archiviati; si aggiungono il generico e, se non c'è già neanche tra gli archiviati, PayPal.
+    Un metodo attivo che si chiama già "Pagamento elettronico" diventa il generico. Le spese non cambiano.
+    La stessa regola vale per i backup creati prima della 1.2.0.
+- **F26 · Report per metodo di pagamento.** Filtro Tutti, Contanti, Elettronici; se il gruppo scelto ha più voci, una
+  seconda riga restringe a una sola (il generico si chiama "Non specificato"). Sta **sotto la riga del mese** in
+  Categorie e Andamento, in cima alla scheda Mesi. Vale per le tre schede e per Spese di categoria. Riaprendo l'app si
+  riparte da Tutti.
+  - Con un filtro attivo **il budget non si mostra** in Andamento e Mesi: riguarda tutte le spese.
+  - Le spese senza metodo compaiono solo in Tutti, quindi Contanti più Elettronici può essere meno del totale; una riga
+    sotto il filtro lo dice. La Home non si filtra mai.
+- **Backup**: il file passa a `schemaVersion` 2 (ogni metodo porta il suo tipo). I file precedenti si importano ancora; un
+  file della 1.2.0 non si apre con la 1.1.1 ("file creato da una versione più recente dell'app").
 
 ## Criteri di accettazione
 

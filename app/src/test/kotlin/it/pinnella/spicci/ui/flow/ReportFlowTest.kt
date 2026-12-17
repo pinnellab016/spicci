@@ -2,24 +2,30 @@ package it.pinnella.spicci.ui.flow
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.testContainer
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.money.NO_BREAK_SPACE
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.expense.ExpenseEditorTags
@@ -266,5 +272,109 @@ class ReportFlowTest {
         waitForTag(ReportTags.MONTH_TITLE)
         compose.onNodeWithTag(ReportTags.MONTH_TITLE).assertTextEquals("Ottobre 2026")
         assertEquals(1, compose.onAllNodesWithTag(ReportTags.TOTAL).fetchSemanticsNodes().size)
+    }
+
+    // --- F26: the filter by payment method ---
+
+    private fun methodId(name: String) = runBlocking { container.paymentMethodRepository.observeAll().first().first { it.name == name }.id }
+
+    /** On top of the 808,30 € without a method: 20,00 € in cash, 30,00 € by card, 5,00 € electronic without saying which. */
+    private fun addPaidExpenses() = runBlocking {
+        listOf("Contanti" to 2_000L, "Carta" to 3_000L, "Pagamento elettronico" to 500L).forEach { (name, cents) ->
+            container.expenseRepository.add(
+                ExpenseDraft(cents, today, alimentari, paymentMethodId = methodId(name)), today, createdAtMillis = cents,
+            )
+        }
+    }
+
+    private fun waitForTotal(text: String) {
+        compose.waitUntilAtLeastOneExists(hasTestTag(ReportTags.TOTAL) and hasText(euro(text)), 5_000)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun theFilterNarrowsByGroupAndThenByMethodOnEveryTab() {
+        addPaidExpenses()
+        openReport()
+        waitForTotal("863,30 €")
+        compose.onNodeWithTag(ReportTags.FILTER_ALL).assertIsSelected()
+        compose.onNodeWithTag(ReportTags.FILTER_NOTE).assertDoesNotExist()
+
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Electronic)).performClick()
+        waitForTotal("35,00 €")
+        compose.onNodeWithTag(ReportTags.FILTER_NOTE).assertTextEquals("Le spese senza metodo di pagamento sono solo in Tutti.")
+        compose.onNodeWithTag(ReportTags.FILTER_ALL_OF_GROUP).assertIsSelected()
+        val generic = ReportTags.filterMethod(methodId("Pagamento elettronico"))
+        compose.onNodeWithTag(generic).performScrollTo().assertTextEquals("Non specificato").performClick()
+        waitForTotal("5,00 €")
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Electronic)).assertIsSelected()
+        compose.onNodeWithTag(ReportTags.FILTER_ALL_OF_GROUP).assertIsNotSelected()
+
+        // The same filter on the other tabs, where the budget goes away.
+        compose.onNodeWithTag(ReportTags.TAB_TREND).performClick()
+        waitForTotal("5,00 €")
+        compose.onNodeWithTag(ReportTags.FILTER_NOTE)
+            .assertTextEquals("Senza confronto con il budget. Le spese senza metodo di pagamento sono solo in Tutti.")
+        compose.onNodeWithTag(ReportTags.TREND_QUOTA).assertDoesNotExist()
+        compose.onAllNodesWithText("Budget:", substring = true).assertCountEquals(0)
+        // Mesi opens on the last complete month: November has to be tapped.
+        compose.onNodeWithTag(ReportTags.TAB_MONTHS).performClick()
+        waitForTotal("0,00 €")
+        compose.onNodeWithTag(ReportTags.monthBar(YearMonth.of(2026, 11))).performClick()
+        waitForTotal("5,00 €")
+        compose.onNodeWithTag(ReportTags.SUBTITLE).assertTextEquals("Novembre 2026")
+
+        compose.onNodeWithTag(ReportTags.FILTER_ALL).performClick()
+        waitForTotal("863,30 €")
+        compose.onNodeWithTag(ReportTags.SUBTITLE).assertTextContains("sotto il budget", substring = true)
+    }
+
+    @Test
+    fun cashAloneHasNoSecondRowAndTheCategoryPageKeepsTheFilter() {
+        addPaidExpenses()
+        openReport()
+        waitForTotal("863,30 €")
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Cash)).performClick()
+        waitForTotal("20,00 €")
+        compose.onNodeWithTag(ReportTags.FILTER_ALL_OF_GROUP).assertDoesNotExist()
+        compose.onNodeWithTag(ReportTags.category(casa)).assertDoesNotExist()
+        compose.onNodeWithTag(ReportTags.category(alimentari)).performClick()
+        waitForTag(CategoryExpensesTags.FILTER)
+        compose.onNodeWithTag(CategoryExpensesTags.FILTER).assertTextEquals("Pagamento: Contanti")
+        compose.onNodeWithTag(ReportTags.TOTAL).assertTextEquals(euro("20,00 €"))
+        // Its only cash expense goes: the page does not deny the ones paid in other ways.
+        val cashExpense = runBlocking {
+            container.expenseRepository.observeCategoryMonth(alimentari, YearMonth.from(today), setOf(methodId("Contanti"))).first().single()
+        }
+        runBlocking { container.expenseRepository.delete(cashExpense.id) }
+        waitForText("Nessuna spesa in questo mese con questo filtro.")
+        runBlocking { container.expenseRepository.restore(cashExpense) }
+        waitForTag(CategoryExpensesTags.expense(cashExpense.id))
+        // Back on the report the filter is still there.
+        compose.onNodeWithTag("back").performClick()
+        waitForTotal("20,00 €")
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Cash)).assertIsSelected()
+        // An empty month says it is the filter.
+        compose.onNodeWithTag(ReportTags.PREVIOUS_MONTH).performClick()
+        waitForText("Nessuna spesa a ottobre con questo filtro")
+    }
+
+    /** The chips scroll under the finger: the month changes only when the drag starts elsewhere. */
+    @Test
+    fun scrollingTheChipsDoesNotChangeTheMonth() {
+        runBlocking {
+            listOf("Satispay", "Carta prepagata", "Buoni pasto").forEach {
+                container.paymentMethodRepository.create(it, PaymentGroup.Electronic)
+            }
+        }
+        addPaidExpenses()
+        openReport()
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Electronic)).performClick()
+        waitForTotal("35,00 €")
+        compose.onNodeWithTag(ReportTags.filterMethod(methodId("Carta"))).performTouchInput { swipeLeft(startX = right, endX = left - 600f) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ReportTags.filterMethod(methodId("Carta"))).performTouchInput { swipeRight(startX = left, endX = right + 600f) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ReportTags.MONTH_TITLE).assertTextEquals("Novembre 2026")
     }
 }

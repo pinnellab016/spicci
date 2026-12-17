@@ -1,7 +1,10 @@
 package it.pinnella.spicci.ui.flow
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -15,8 +18,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import it.pinnella.spicci.AppContainer
+import it.pinnella.spicci.data.DefaultPaymentMethods
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.testContainer
+import it.pinnella.spicci.domain.calc.defaultPaymentMethodId
+import it.pinnella.spicci.domain.model.PaymentGroup
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.category.CategoriesTags
 import it.pinnella.spicci.ui.category.NewCategoryTags
@@ -41,8 +48,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
-import org.junit.rules.ExternalResource
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -187,8 +194,16 @@ class ListPagesFlowTest {
         compose.onNodeWithTag("tab_settings").performClick()
         waitForTag(SettingsTags.CATEGORIES)
         compose.onNodeWithText("2 categorie, 2 sottocategorie").assertIsDisplayed()
-        compose.onNodeWithText("Contanti, Carta, Bonifico").assertIsDisplayed()
+        compose.onNodeWithText("Contanti, Pagamento elettronico, Carta, Bonifico, PayPal").assertIsDisplayed()
         compose.onNodeWithText("Versione 0.5.0-test · dati solo su questo telefono").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsListTheMethodsInTheOrderOfNewExpense() {
+        runBlocking { container.paymentMethodRepository.create("Buoni", PaymentGroup.Cash) }
+        launchApp()
+        compose.onNodeWithTag("tab_settings").performClick()
+        waitForText("Contanti, Buoni, Pagamento elettronico, Carta, Bonifico, PayPal")
     }
 
     // --- Categorie ---
@@ -352,7 +367,7 @@ class ListPagesFlowTest {
         compose.onNodeWithTag(ManagedListTags.DIALOG_NAME).performTextReplacement("Satispay")
         compose.onNodeWithTag(ManagedListTags.DIALOG_SAVE).performClick()
         waitUntil { methods().any { it.name == "Satispay" } }
-        assertEquals(listOf("Contanti", "Carta", "Bonifico", "Satispay"), methods().map { it.name })
+        assertEquals(DefaultPaymentMethods + "Satispay", methods().map { it.name })
     }
 
     @Test
@@ -371,7 +386,7 @@ class ListPagesFlowTest {
         assertTrue(methods().first { it.id == card }.archived)
         compose.onNodeWithTag(PaymentMethodsTags.restore(card)).performScrollTo().performClick()
         waitUntil { !methods().first { it.id == card }.archived }
-        assertEquals(listOf("Contanti", "Bonifico", "Carta"), methods().filter { !it.archived }.sortedBy { it.position }.map { it.name })
+        assertEquals(DefaultPaymentMethods - "Carta" + "Carta", methods().filter { !it.archived }.sortedBy { it.position }.map { it.name })
     }
 
     @Test
@@ -389,14 +404,45 @@ class ListPagesFlowTest {
         assertNull(methods().firstOrNull { it.name == "Bonifico" })
     }
 
+    /** F25: the group is chosen in the dialog; the generic method is there but cannot be touched. */
+    @Test
+    fun aMethodChangesGroupAndTheGenericOneIsFixed() {
+        val (cash, generic, card) = methods().map { it.id }
+        launchApp()
+        openSettingsPage(SettingsTags.PAYMENT_METHODS)
+        waitForTag(PaymentMethodsTags.method(generic))
+        compose.onNodeWithTag(PaymentMethodsTags.method(generic))
+            .assertTextContains("Generico, sempre disponibile")
+            .assertHasNoClickAction()
+        compose.onNodeWithTag(PaymentMethodsTags.handle(generic), useUnmergedTree = true).assertDoesNotExist()
+
+        compose.onNodeWithTag(PaymentMethodsTags.method(card)).performClick()
+        waitForTag(PaymentMethodsTags.GROUP_ELECTRONIC)
+        compose.onNodeWithTag(PaymentMethodsTags.GROUP_ELECTRONIC).assertIsSelected()
+        compose.onNodeWithTag(PaymentMethodsTags.GROUP_CASH).performClick()
+        compose.onNodeWithTag(PaymentMethodsTags.GROUP_CASH).assertIsSelected()
+        compose.onNodeWithTag(ManagedListTags.DIALOG_SAVE).performClick()
+        // Name and group are two writes, with a step on the main thread between them: let it run.
+        waitUntil {
+            compose.waitForIdle()
+            methods().first { it.id == card }.type == PaymentMethodType.Cash
+        }
+        compose.waitForIdle()
+        // Now the second of the cash section: it can go before Contanti, which stops being the one proposed.
+        compose.onNodeWithTag(PaymentMethodsTags.method(card)).performCustomAccessibilityActionWithLabel("Sposta su")
+        waitUntil { defaultPaymentMethodId(methods()) == card }
+        compose.onNodeWithTag(PaymentMethodsTags.note(card), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(PaymentMethodsTags.note(cash), useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test
     fun methodsMoveWithTheAccessibilityActions() {
-        val (cash, card, transfer) = methods().map { it.id }
+        val (cash, generic, card, transfer, payPal) = methods().map { it.id }
         launchApp()
         openSettingsPage(SettingsTags.PAYMENT_METHODS)
         waitForTag(PaymentMethodsTags.method(transfer))
         compose.onNodeWithTag(PaymentMethodsTags.method(transfer)).performCustomAccessibilityActionWithLabel("Sposta su")
-        waitUntil { methods().filter { !it.archived }.sortedBy { it.position }.map { it.id } == listOf(cash, transfer, card) }
+        waitUntil { methods().filter { !it.archived }.sortedBy { it.position }.map { it.id } == listOf(cash, generic, transfer, card, payPal) }
         assertFalse(methods().any { it.archived })
         assertNotNull(methods().first { it.id == card })
     }

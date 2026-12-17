@@ -4,16 +4,19 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
 import it.pinnella.spicci.AppContainer
 import it.pinnella.spicci.data.repo.CreateCategoryResult
 import it.pinnella.spicci.data.repo.CreateSubcategoryResult
 import it.pinnella.spicci.data.testContainer
+import it.pinnella.spicci.domain.model.PaymentGroup
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.ui.navigation.AppScaffold
 import it.pinnella.spicci.ui.report.CategoryExpensesTags
@@ -102,19 +105,19 @@ class ReportScreenshotTest {
             container.expenseRepository.add(ExpenseDraft(cents, date, category, sub, method), today, createdAtMillis = date.toEpochDay())
         }
         // November, as report-categorie.html: 987,40 € in five categories.
-        add(65_000, LocalDate.of(2026, 11, 1), house)
+        add(65_000, LocalDate.of(2026, 11, 1), house, method = card)
         add(4_110, LocalDate.of(2026, 11, 4), groceries, supermarket, card)
         add(1_200, LocalDate.of(2026, 11, 8), groceries, null, card)
         add(6_240, LocalDate.of(2026, 11, 10), groceries, supermarket, card)
         add(2_450, LocalDate.of(2026, 11, 12), groceries, market, cash)
         add(1_830, LocalDate.of(2026, 11, 15), groceries, supermarket, card)
-        add(9_200, LocalDate.of(2026, 11, 7), transport)
-        add(4_710, LocalDate.of(2026, 11, 9), leisure)
+        add(9_200, LocalDate.of(2026, 11, 7), transport, method = card)
+        add(4_710, LocalDate.of(2026, 11, 9), leisure, method = cash)
         add(4_000, LocalDate.of(2026, 11, 13), health)
         // October (1.462,40 €) and September, as report-mesi.html.
-        add(65_000, LocalDate.of(2026, 10, 3), house)
-        add(41_230, LocalDate.of(2026, 10, 12), groceries)
-        add(17_210, LocalDate.of(2026, 10, 18), leisure)
+        add(65_000, LocalDate.of(2026, 10, 3), house, method = card)
+        add(41_230, LocalDate.of(2026, 10, 12), groceries, method = card)
+        add(17_210, LocalDate.of(2026, 10, 18), leisure, method = cash)
         add(14_800, LocalDate.of(2026, 10, 20), transport)
         add(8_000, LocalDate.of(2026, 10, 25), health)
         add(65_000, LocalDate.of(2026, 9, 3), house)
@@ -127,7 +130,7 @@ class ReportScreenshotTest {
             YearMonth.of(2025, 12) to 128_400L, YearMonth.of(2026, 1) to 110_600L, YearMonth.of(2026, 2) to 107_700L,
             YearMonth.of(2026, 3) to 117_400L, YearMonth.of(2026, 4) to 113_200L, YearMonth.of(2026, 5) to 122_900L,
             YearMonth.of(2026, 6) to 109_600L, YearMonth.of(2026, 7) to 136_000L, YearMonth.of(2026, 8) to 145_200L,
-        ).forEach { (month, cents) -> add(cents, month.atDay(10), house) }
+        ).forEach { (month, cents) -> add(cents, month.atDay(10), house, method = card) }
     }
 
     private fun categories(dark: Boolean, fontScale: Float = 1f) {
@@ -158,6 +161,34 @@ class ReportScreenshotTest {
         shoot("spese-di-categoria", dark)
     }
 
+    /** report-categorie-filtro.html, report-andamento-filtro.html; Mesi and Spese di categoria have no mockup with a filter. */
+    private fun filtered(dark: Boolean, fontScale: Float = 1f) {
+        launch(dark, fontScale)
+        waitForTag(ReportTags.category(groceries))
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Electronic)).performScrollTo().performClick()
+        waitForTag(ReportTags.FILTER_ALL_OF_GROUP)
+        waitForText("Speso a novembre in 3 categorie")
+        shoot("report-categorie-filtro", dark, fontScale)
+        compose.onNodeWithTag(ReportTags.TAB_MONTHS).performClick()
+        waitForTag(ReportTags.MONTHS_CHART)
+        shoot("report-mesi-filtro", dark, fontScale)
+        compose.onNodeWithTag(ReportTags.TAB_TREND).performClick()
+        waitForTag(ReportTags.TREND_CHART)
+        compose.onNodeWithTag(ReportTags.filterGroup(PaymentGroup.Cash)).performScrollTo().performClick()
+        waitForText("71,60\u00A0€")
+        shoot("report-andamento-filtro", dark, fontScale)
+        compose.onNodeWithTag(ReportTags.TAB_CATEGORIES).performClick()
+        waitForTag(ReportTags.category(groceries))
+        compose.onNodeWithTag(ReportTags.category(groceries)).performClick()
+        waitForTag(CategoryExpensesTags.FILTER)
+        shoot("spese-di-categoria-filtro", dark, fontScale)
+    }
+
+    private fun waitForText(text: String) = compose.waitUntilAtLeastOneExists(hasText(text), 5_000)
+
+    @Test fun filteredLight() = filtered(dark = false)
+    @Test fun filteredDark() = filtered(dark = true)
+    @Test fun filteredHugeFontLight() = filtered(dark = false, fontScale = 2f)
     @Test fun categoriesLight() = categories(dark = false)
     @Test fun categoriesDark() = categories(dark = true)
     @Test fun categoriesBigFontLight() = categories(dark = false, fontScale = 1.5f)

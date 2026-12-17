@@ -2,6 +2,8 @@ package it.pinnella.spicci.data.repo
 
 import it.pinnella.spicci.data.db.AppDatabase
 import it.pinnella.spicci.data.inMemoryDatabase
+import it.pinnella.spicci.domain.model.PaymentGroup
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import it.pinnella.spicci.domain.validation.ExpenseDraft
 import it.pinnella.spicci.domain.validation.ListItem
 import it.pinnella.spicci.ui.expense.RecentlyDeleted
@@ -125,13 +127,13 @@ class ListManagementTest {
 
     @Test
     fun methodNamesFollowTheSameRules() = runBlocking {
-        assertEquals(CreatePaymentMethodResult.NameTaken, methods.create(" carta "))
-        val satispay = (methods.create(" Satispay ") as CreatePaymentMethodResult.Created).id
+        assertEquals(CreatePaymentMethodResult.NameTaken, methods.create(" carta ", PaymentGroup.Electronic))
+        val satispay = (methods.create(" Satispay ", PaymentGroup.Electronic) as CreatePaymentMethodResult.Created).id
         assertEquals("Satispay", allMethods().first { it.id == satispay }.name)
         val cash = allMethods().first { it.name == "Contanti" }.id
         assertEquals(ItemChange.NameTaken, methods.rename(cash, "SATISPAY"))
         methods.archive(cash)
-        assertTrue(methods.create("Contanti") is CreatePaymentMethodResult.Created)
+        assertTrue(methods.create("Contanti", PaymentGroup.Cash) is CreatePaymentMethodResult.Created)
         assertEquals(ItemChange.NameTaken, methods.restore(cash))
         assertEquals(ItemChange.Done, methods.rename(cash, "Contanti vecchi"))
         assertEquals(ItemChange.Done, methods.restore(cash))
@@ -198,11 +200,65 @@ class ListManagementTest {
 
     @Test
     fun methodsReorderAndNewOnesGoAtTheEnd() = runBlocking {
-        val (cash, card, transfer) = activeMethods().map { it.id }
-        assertTrue(methods.reorder(listOf(card, transfer, cash)))
-        val satispay = (methods.create("Satispay") as CreatePaymentMethodResult.Created).id
-        assertEquals(listOf(card, transfer, cash, satispay), activeMethods().map { it.id })
-        assertEquals(listOf(0, 1, 2, 3), activeMethods().map { it.position })
+        val (cash, generic, card, transfer, payPal) = activeMethods().map { it.id }
+        assertTrue(methods.reorder(listOf(card, transfer, cash, payPal, generic)))
+        val satispay = (methods.create("Satispay", PaymentGroup.Electronic) as CreatePaymentMethodResult.Created).id
+        assertEquals(listOf(card, transfer, cash, payPal, generic, satispay), activeMethods().map { it.id })
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), activeMethods().map { it.position })
+    }
+
+    // --- Payment groups (F25) ---
+
+    private fun method(id: Long) = allMethods().first { it.id == id }
+
+    @Test
+    fun aNewMethodGoesInTheChosenGroup() = runBlocking {
+        val piggyBank = (methods.create("Salvadanaio", PaymentGroup.Cash) as CreatePaymentMethodResult.Created).id
+        val satispay = (methods.create("Satispay", PaymentGroup.Electronic) as CreatePaymentMethodResult.Created).id
+        assertEquals(PaymentMethodType.Cash, method(piggyBank).type)
+        assertEquals(PaymentMethodType.Electronic, method(satispay).type)
+        // A name is taken across the two groups.
+        assertEquals(CreatePaymentMethodResult.NameTaken, methods.create("satispay", PaymentGroup.Cash))
+    }
+
+    @Test
+    fun changingGroupMovesTheMethodToTheEndAndKeepsItsExpenses() = runBlocking {
+        val food = category("Alimentari")
+        val card = allMethods().first { it.name == "Carta" }.id
+        val expense = expenses.add(ExpenseDraft(500, today, food, null, card), today, 1_000)
+        assertEquals(ItemChange.Done, methods.setGroup(card, PaymentGroup.Cash))
+        assertEquals(PaymentMethodType.Cash, method(card).type)
+        assertEquals(card, activeMethods().last().id)
+        assertEquals(activeMethods().indices.toList(), activeMethods().map { it.position })
+        assertEquals(card, expenses.get(expense)!!.paymentMethodId)
+        // The same group again: nothing moves.
+        val before = allMethods()
+        assertEquals(ItemChange.Done, methods.setGroup(allMethods().first { it.name == "Contanti" }.id, PaymentGroup.Cash))
+        assertEquals(before, allMethods())
+    }
+
+    @Test
+    fun anArchivedMethodChangesGroupAndStaysArchived() = runBlocking {
+        val card = allMethods().first { it.name == "Carta" }.id
+        methods.archive(card)
+        val active = activeMethods()
+        assertEquals(ItemChange.Done, methods.setGroup(card, PaymentGroup.Cash))
+        assertTrue(method(card).archived)
+        assertEquals(active, activeMethods())
+        assertEquals(ItemChange.NotFound, methods.setGroup(999, PaymentGroup.Cash))
+    }
+
+    @Test
+    fun theGenericElectronicMethodIsFixed() = runBlocking {
+        val before = allMethods()
+        val generic = before.single { it.type == PaymentMethodType.ElectronicGeneric }.id
+        assertEquals(ItemChange.Fixed, methods.rename(generic, "Altro"))
+        assertEquals(ItemChange.Fixed, methods.setGroup(generic, PaymentGroup.Cash))
+        assertEquals(ItemChange.Fixed, methods.setGroup(generic, PaymentGroup.Electronic))
+        assertEquals(ItemChange.Fixed, methods.archive(generic))
+        assertEquals(ItemChange.Fixed, methods.restore(generic))
+        assertEquals(ItemChange.Fixed, methods.delete(generic, waitingForUndo = null))
+        assertEquals(before, allMethods())
     }
 
     // --- Archive (criterion 7) and deletion ---
@@ -222,21 +278,21 @@ class ListManagementTest {
     fun deleteIsRefusedWithExpenses() = runBlocking {
         val food = category("Alimentari", "Mercato")
         val market = subcategoriesOf(food).single().id
-        val card = activeMethods()[1].id
+        val card = activeMethods().first { it.name == "Carta" }.id
         expense(food, market, card)
         assertEquals(ItemChange.HasExpenses, categories.delete(food, waitingForUndo = null))
         assertEquals(ItemChange.HasExpenses, categories.deleteSubcategory(market, waitingForUndo = null))
         assertEquals(ItemChange.HasExpenses, methods.delete(card, waitingForUndo = null))
         assertNotNull(categories.get(food))
         assertEquals(1, subcategoriesOf(food).size)
-        assertEquals(3, allMethods().size)
+        assertEquals(5, allMethods().size)
     }
 
     @Test
     fun deleteIsRefusedWhileTheOnlyExpenseWaitsForUndoThenAllowedAndUndoStillWorks() = runBlocking {
         val food = category("Alimentari", "Mercato")
         val market = subcategoriesOf(food).single().id
-        val card = activeMethods()[1].id
+        val card = activeMethods().first { it.name == "Carta" }.id
         val id = expense(food, market, card)
         var now = 1_000_000L
         val clock = object : Clock() {
@@ -304,9 +360,9 @@ class ListManagementTest {
         val (s1, s2, s3) = subcategoriesOf(food).map { it.id }
         assertEquals(ItemChange.Done, categories.deleteSubcategory(s2, waitingForUndo = null))
         assertEquals(listOf(s1 to 0, s3 to 1), subcategoriesOf(food).map { it.id to it.position })
-        val (cash, card, transfer) = activeMethods().map { it.id }
+        val (cash, generic, card, transfer, payPal) = activeMethods().map { it.id }
         assertEquals(ItemChange.Done, methods.delete(card, waitingForUndo = null))
-        assertEquals(listOf(cash to 0, transfer to 1), activeMethods().map { it.id to it.position })
+        assertEquals(listOf(cash to 0, generic to 1, transfer to 2, payPal to 3), activeMethods().map { it.id to it.position })
     }
 
     @Test
@@ -322,7 +378,7 @@ class ListManagementTest {
     fun countUsingCountsEachKindOfItem() = runBlocking {
         val food = category("Alimentari", "Mercato")
         val market = subcategoriesOf(food).single().id
-        val card = activeMethods()[1].id
+        val card = activeMethods().first { it.name == "Carta" }.id
         expense(food, market, card)
         expense(food, null, card)
         expense(food)

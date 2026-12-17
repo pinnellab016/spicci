@@ -36,9 +36,36 @@ data class Subcategory(
     val archived: Boolean,
 )
 
+/** F25: the two groups of payment methods. */
+enum class PaymentGroup { Cash, Electronic }
+
+/**
+ * F25: what a payment method is. [key] is the text stored in the database and in the backup file:
+ * never change it.
+ */
+enum class PaymentMethodType(val key: String, val group: PaymentGroup) {
+    Cash("cash", PaymentGroup.Cash),
+    Electronic("electronic", PaymentGroup.Electronic),
+
+    /** "Pagamento elettronico" without saying which: exactly one, always active, never changed by the user. */
+    ElectronicGeneric("electronic_generic", PaymentGroup.Electronic);
+
+    companion object {
+        /** Null for a text the app never writes. */
+        fun fromKey(key: String): PaymentMethodType? = entries.firstOrNull { it.key == key }
+
+        /** The type of a method the user puts in [group]. */
+        fun of(group: PaymentGroup): PaymentMethodType = when (group) {
+            PaymentGroup.Cash -> Cash
+            PaymentGroup.Electronic -> Electronic
+        }
+    }
+}
+
 data class PaymentMethod(
     val id: Long,
     val name: String,
+    val type: PaymentMethodType,
     val position: Int,
     val archived: Boolean,
 )

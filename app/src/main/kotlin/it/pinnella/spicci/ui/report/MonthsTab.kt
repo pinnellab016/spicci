@@ -48,6 +48,7 @@ import it.pinnella.spicci.R
 import it.pinnella.spicci.domain.calc.CategoryDelta
 import it.pinnella.spicci.domain.calc.MonthBar
 import it.pinnella.spicci.domain.calc.MonthsChartGeometry
+import it.pinnella.spicci.domain.calc.PaymentFilter
 import it.pinnella.spicci.domain.money.formatEuro
 import it.pinnella.spicci.domain.money.formatSignedEuro
 import it.pinnella.spicci.domain.money.formatWholeEuros
@@ -63,19 +64,35 @@ import java.time.YearMonth
 
 /** Mesi (F14), report-mesi.html: the last 12 months against their budgets, and the change per category of the month chosen. */
 @Composable
-fun MonthsTab(state: MonthsReportState, onSelectMonth: (YearMonth) -> Unit) {
+fun MonthsTab(
+    state: MonthsReportState,
+    onSelectMonth: (YearMonth) -> Unit,
+    /** F26: the filter by payment method, with its chips at the top. */
+    filter: ReportFilterState = ReportFilterState(),
+    onFilter: (PaymentFilter) -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = Spacing.s4, end = Spacing.s4, top = Spacing.s1, bottom = Spacing.s4),
+            .padding(top = Spacing.s1, bottom = Spacing.s4),
+    ) {
+        ReportFilter(filter, onFilter, hidesBudget = true, modifier = Modifier.padding(bottom = if (filter.active) Spacing.s3 else Spacing.s1))
+        MonthsBody(state, onSelectMonth)
+    }
+}
+
+@Composable
+private fun MonthsBody(state: MonthsReportState, onSelectMonth: (YearMonth) -> Unit) {
+    Column(
+        modifier = Modifier.padding(horizontal = Spacing.s4),
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {
         val geometry = state.geometry
         val bar = state.selectedBar
         if (!state.loaded || geometry == null || bar == null) return@Column
         if (!state.hasExpenses) {
-            ReportEmptyText(stringResource(R.string.report_empty_months))
+            ReportEmptyText(stringResource(if (state.filtered) R.string.report_empty_months_filtered else R.string.report_empty_months))
             return@Column
         }
         ReportHeadline(amount = formatEuro(bar.totalCents), caption = monthsCaption(bar))

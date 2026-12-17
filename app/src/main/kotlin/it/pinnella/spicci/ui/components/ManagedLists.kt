@@ -73,7 +73,7 @@ enum class ItemProblem { NameTaken, RestoreNameTaken, HasExpenses, Failed }
 /**
  * The small dialog of a subcategory or payment method (docs/SPEC.md, "Gestione di categorie e
  * metodi"): the name to rename it, then Archivia (or Ripristina) and Elimina. Without [onArchive]
- * and [onRestore] it is the dialog of a new item. Elimina shows only when [canDelete].
+ * and [onRestore] it is the dialog of a new item. Elimina shows only when [canDelete]. [options] sit under the name.
  */
 @Composable
 fun ItemDialog(
@@ -90,6 +90,7 @@ fun ItemDialog(
     onArchive: (() -> Unit)? = null,
     onRestore: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
+    options: (@Composable () -> Unit)? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -122,6 +123,7 @@ fun ItemDialog(
                         .focusRequester(focusRequester)
                         .testTag(ManagedListTags.DIALOG_NAME),
                 )
+                options?.invoke()
                 if (message != null) {
                     Text(
                         text = message,

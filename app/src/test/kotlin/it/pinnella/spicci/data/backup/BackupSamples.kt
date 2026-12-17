@@ -1,8 +1,20 @@
 package it.pinnella.spicci.data.backup
 
+import it.pinnella.spicci.domain.model.PaymentMethodType
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+
+/** Every valid file has exactly one (F25). */
+val GenericMethod = BackupPaymentMethod(
+    id = 3, name = "Pagamento elettronico", type = PaymentMethodType.ElectronicGeneric, position = 1, archived = false,
+)
 
 /**
  * A valid backup with everything the round trip must keep: archived category and method, an
@@ -29,9 +41,10 @@ fun sampleBackup(): BackupFile = BackupFile(
         BackupSubcategory(id = 5, categoryId = 3, name = "Teatro", position = 0, archived = false),
     ),
     paymentMethods = listOf(
-        BackupPaymentMethod(id = 1, name = "Contanti", position = 0, archived = false),
-        BackupPaymentMethod(id = 2, name = "Carta", position = 1, archived = false),
-        BackupPaymentMethod(id = 4, name = "Satispay", position = 2, archived = true),
+        BackupPaymentMethod(id = 1, name = "Contanti", type = PaymentMethodType.Cash, position = 0, archived = false),
+        BackupPaymentMethod(id = 2, name = "Carta", type = PaymentMethodType.Electronic, position = 2, archived = false),
+        GenericMethod,
+        BackupPaymentMethod(id = 4, name = "Satispay", type = PaymentMethodType.Electronic, position = 2, archived = true),
     ),
     budgets = listOf(
         BackupBudget(validFrom = YearMonth.of(2026, 9), amountCents = 100_000),
@@ -66,7 +79,15 @@ fun millis(instant: String): Long = Instant.parse(instant).toEpochMilli()
 fun emptyBackup(): BackupFile = sampleBackup().copy(
     categories = emptyList(),
     subcategories = emptyList(),
-    paymentMethods = emptyList(),
+    paymentMethods = listOf(GenericMethod),
     budgets = emptyList(),
     expenses = emptyList(),
 ).withCountsAndTotal()
+
+/** [sampleBackup] as 1.1.1 wrote it: schema version 1, methods without type, neither the generic one nor PayPal. */
+fun version1Json(): JsonObject {
+    val file = sampleBackup().let { it.copy(paymentMethods = it.paymentMethods - GenericMethod) }.withCountsAndTotal()
+    val json = Json.parseToJsonElement(encodeBackup(file).decodeToString()).jsonObject
+    val methods = json.getValue("paymentMethods").jsonArray.map { JsonObject(it.jsonObject - "type") }
+    return JsonObject(json + mapOf("schemaVersion" to JsonPrimitive(1), "paymentMethods" to JsonArray(methods)))
+}

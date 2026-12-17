@@ -58,8 +58,8 @@ name: 08 Report
 - tapOn:
     id: "save_expense"
 - assertVisible:
-    id: "budget_residual"
-    text: "80,00 €"
+    id: "budget_spent"
+    text: "20,00 €"
 # Swipe sulla Home: il dito a destra va al mese precedente (senza spese), a sinistra torna al mese corrente.
 - swipe:
     start: 15%, 60%
@@ -69,8 +69,8 @@ name: 08 Report
     start: 85%, 60%
     end: 15%, 60%
 - assertVisible:
-    id: "budget_residual"
-    text: "80,00 €"
+    id: "budget_spent"
+    text: "20,00 €"
 # Categorie: totale, due categorie, percentuali arrotondate senza correggere la somma.
 - tapOn:
     id: "tab_report"

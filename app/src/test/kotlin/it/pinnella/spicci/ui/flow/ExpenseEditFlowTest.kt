@@ -71,7 +71,7 @@ class ExpenseEditFlowTest {
             food = (categories.create("Alimentari", 4, "cart") as CreateCategoryResult.Created).id
             fun_ = (categories.create("Svago", 9, "star") as CreateCategoryResult.Created).id
             market = (categories.createSubcategory(food, "Supermercato") as CreateSubcategoryResult.Created).id
-            card = container.paymentMethodRepository.observeAll().first()[1].id
+            card = container.paymentMethodRepository.observeAll().first().first { it.name == "Carta" }.id
         }
     }
 
